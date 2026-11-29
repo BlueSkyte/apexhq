@@ -5894,10 +5894,11 @@ const CHR = (() => {
   const emit = () => { save(); subs.forEach(f => f()); };
   const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
   const unlock = () => { try { if (AC) { ctx = ctx || new AC(); if (ctx.state === 'suspended') ctx.resume(); } } catch (e) { /* audio indisponible */ } };
+  const sonOn = () => { try { return localStorage.getItem('apexhq:chrono:son') !== '0'; } catch (e) { return true; } };
   const beep = () => {
     try {
-      if (!ctx) return;
-      [0, 0.28, 0.56].forEach((t, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), at = ctx.currentTime + t; o.frequency.value = i === 2 ? 1175 : 880; o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.4, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.22); o.start(at); o.stop(at + 0.24); });
+      if (!sonOn() || !ctx) return; if (ctx.state === 'suspended') ctx.resume();
+      [0, 0.28, 0.56].forEach((t, i) => { const o = ctx.createOscillator(), g = ctx.createGain(), at = ctx.currentTime + t; o.frequency.value = i === 2 ? 1175 : 880; o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.75, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.22); o.start(at); o.stop(at + 0.24); });
     } catch (e) { /* silence */ }
   };
   const left = () => (s.endAt ? Math.max(0, s.endAt - Date.now()) : s.left != null ? s.left : s.dur * 1000);
@@ -5923,6 +5924,8 @@ const CHR = (() => {
     startWatch: () => { unlock(); if (!s.startAt) { s.startAt = Date.now(); emit(); } },
     pauseWatch: () => { if (s.startAt) { s.acc += Date.now() - s.startAt; s.startAt = null; emit(); } },
     resetWatch: () => { s.startAt = null; s.acc = 0; emit(); },
+    son: sonOn,
+    setSon: v => { try { localStorage.setItem('apexhq:chrono:son', v ? '1' : '0'); } catch (e) { /* non mémorisé */ } emit(); },
     auto: () => { try { return localStorage.getItem('apexhq:chrono:auto') !== '0'; } catch (e) { return true; } },
     setAuto: v => { try { localStorage.setItem('apexhq:chrono:auto', v ? '1' : '0'); } catch (e) { /* non mémorisé */ } emit(); },
   };
@@ -5937,15 +5940,21 @@ const SeanceNotif = (() => {
   const LN = () => (typeof notifPlugin === 'function' ? notifPlugin() : null);
   const pret = async () => { const L = LN(); if (!L) return null; if (perm == null) { try { const p = await L.requestPermissions(); perm = !p || !p.display || p.display === 'granted'; } catch (e) { perm = false; } } return perm ? L : null; };
   const hm = t => { const d = new Date(t); return d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0'); };
+  let canaux = false;
+  const creerCanaux = async L => {
+    if (canaux) return; canaux = true;
+    try { await L.createChannel({ id: 'macrolya-repos', name: 'Fin de repos', description: 'Son et vibration à la fin du repos entre deux séries', importance: 5, visibility: 1, vibration: true }); } catch (e) { /* iPhone : sans objet */ }
+    try { await L.createChannel({ id: 'macrolya-seance', name: 'Séance en cours', description: 'Rappel silencieux pendant la séance', importance: 2, visibility: 1, vibration: false }); } catch (e) { /* iPhone : sans objet */ }
+  };
   const retirer = async ids => { const L = LN(); if (L) { try { await L.cancel({ notifications: ids.map(id => ({ id })) }); } catch (e) { /* déjà partie */ } } };
   const repos = async endAt => {
-    if (!endAt) return; const L = await pret(); if (!L) return;
+    if (!endAt) return; const L = await pret(); if (!L) return; await creerCanaux(L);
     const fait = info ? info.exo + ' · série ' + info.serie + ' faite' : 'Série faite', suite = info ? info.exo + ' · série ' + (info.serie + 1) : 'prochaine série';
     try {
       await retirer([201]);
       await L.schedule({ notifications: [
-        { id: 200, title: '🏋️ Séance en cours', body: fait + ' · reprise à ' + hm(endAt), ongoing: true, autoCancel: false, schedule: { at: new Date(Date.now() + 400), allowWhileIdle: true } },
-        { id: 201, title: '⏱ Repos terminé', body: 'À toi : ' + suite, schedule: { at: new Date(endAt), allowWhileIdle: true } }] });
+        { id: 200, title: '🏋️ Séance en cours', body: fait + ' · reprise à ' + hm(endAt), channelId: 'macrolya-seance', ongoing: true, autoCancel: false, schedule: { at: new Date(Date.now() + 400), allowWhileIdle: true } },
+        { id: 201, title: '⏱ Repos terminé', body: 'À toi : ' + suite, channelId: 'macrolya-repos', schedule: { at: new Date(endAt), allowWhileIdle: true } }] });
     } catch (e) { /* notifications indisponibles : le chrono de l'app reste */ }
   };
   return { info: x => { info = x; }, repos, stopRepos: () => retirer([201]), fin: () => { info = null; retirer([200, 201]); } };
@@ -5993,6 +6002,7 @@ function Chrono() {
       </div>
       ${repos && html`<div className="chips" role="group" aria-label="Durée du repos">${PRESETS.map(p => html`<button key=${p} type="button" className="chip" aria-pressed=${s.dur === p && !s.endAt} onClick=${() => c.startRest(p)}>${chrFmt(p * 1000)}</button>`)}</div>
         <label className="chk-l" htmlFor="chr-auto"><input id="chr-auto" type="checkbox" checked=${c.auto()} onChange=${e => c.setAuto(e.target.checked)} /><span>Lancer le repos après chaque série notée</span></label>
+        <label className="chk-l" htmlFor="chr-son"><input id="chr-son" type="checkbox" checked=${c.son()} onChange=${e => c.setSon(e.target.checked)} /><span>Son à la fin du repos (et notification si tu quittes l’app)</span></label>
         ${run || s.left != null ? html`<button type="button" className="btn ghost sm" onClick=${c.resetRest}>Arrêter</button>` : null}`}
     </section>`}
     <button type="button" className=${cx('chr-pill', run && 'run', low && 'low', fini && 'done')} aria-expanded=${open} aria-label=${open ? 'Replier le chrono' : 'Ouvrir le chrono'} onClick=${c.toggle}>
