@@ -1714,9 +1714,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     });
     /* à score égal : les aliments de base (poids cru, valeurs fiables) avant les plats, puis le nom le plus court */
     const base = f => (f.est || f.cq || f.c === 'ecart' ? 0 : 1);
-    return out.sort((a, b) => b[0] - a[0] || base(b[1]) - base(a[1]) || a[1].n.length - b[1].n.length).slice(0, max || 20).map(x => x[1]);
+    return sansDoublons(out.sort((a, b) => b[0] - a[0] || base(b[1]) - base(a[1]) || a[1].n.length - b[1].n.length).map(x => x[1])).slice(0, max || 20);
   }
-  Object.assign(A, { chercherAliments });
+  /* un même plat ne doit pas apparaître deux fois (version « monde » et version Ciqual) : on garde la 1re, la mieux classée */
+  function sansDoublons(l) { const vu = {}, out = []; l.forEach(f => { const k = norm(f.n); if (vu[k] == null) { vu[k] = out.length; out.push(f); } else if (f.cq && (!out[vu[k]].cq || (/^c\d/.test(f.id) && !/^c\d/.test(out[vu[k]].id)))) out[vu[k]] = f; /* à égalité de nom, la version importée de la table Ciqual */ }); return out; }
+  Object.assign(A, { chercherAliments, sansDoublons });
 })();
 
 /* ---- 12c-foods-ciqual.js ---- */
@@ -2086,6 +2088,128 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
   OVER.forEach(r => { const f = A.FOODS[r[0]]; if (f) { f.k = r[1]; f.p = r[2]; f.g = r[3]; f.l = r[4]; f.f = r[5]; f.cq = 1; } });
 })();
 
+/* ---- 12d-foods-extra.js ---- */
+/* Macrolya — aliments de base qui manquaient (crèmes, fromages, fruits, légumes, poissons, graines…).
+   Valeurs pour 100 g, arrondies d'après la table Ciqual (ANSES) ; poids CRU pour viandes, poissons et féculents.
+   [id, nom, mots de recherche, kcal, P, G, L, fibres, quantité par défaut, [unité, g] ou null, catégorie, rôle, liquide] */
+(function () {
+  'use strict';
+  const A = Apex;
+  const X = [
+    // crèmes et laitages
+    ['cf15', 'Crème fraîche épaisse 15 % MG', 'creme fraiche legere allegee', 160, 2.9, 3.8, 15, 0, 30, null, 'lait', 'L'],
+    ['cf30', 'Crème fraîche épaisse 30 % MG', 'creme fraiche entiere', 300, 2.2, 2.6, 31, 0, 30, null, 'lait', 'L'],
+    ['cf20', 'Crème fraîche épaisse 20 % MG', 'creme fraiche', 205, 2.7, 3.5, 20, 0, 30, null, 'lait', 'L'],
+    ['cl30', 'Crème liquide 30 % MG', 'creme entiere chantilly', 300, 2.2, 3, 30, 0, 50, null, 'lait', 'L', 1],
+    ['cl15', 'Crème liquide légère 15 % MG', 'creme allegee', 160, 2.9, 4, 15, 0, 50, null, 'lait', 'L', 1],
+    ['mascarpone', 'Mascarpone', 'creme fromage tiramisu', 400, 4.5, 3.5, 41, 0, 30, null, 'lait', 'L'],
+    ['petitsuisse', 'Petit-suisse nature', 'petit suisse', 120, 8.5, 4, 7.5, 0, 2, ['petit-suisse', 60], 'lait', 'P'],
+    ['kefir', 'Kéfir de lait nature', 'kefir', 45, 3.4, 4.5, 1.5, 0, 200, null, 'lait', 'P', 1],
+    ['yaourtgrec', 'Yaourt grec nature', 'yaourt a la grecque', 120, 5, 4.5, 9, 0, 1, ['pot', 150], 'lait', ''],
+    ['laitentier', 'Lait entier', 'lait', 65, 3.2, 4.7, 3.7, 0, 200, null, 'lait', '', 1],
+    ['laitecreme', 'Lait écrémé', 'lait', 33, 3.3, 4.8, 0.1, 0, 200, null, 'lait', '', 1],
+    ['cottage', 'Cottage cheese', 'fromage frais granule', 95, 11, 3, 4, 0, 150, null, 'lait', 'P'],
+    // fromages
+    ['parmesan', 'Parmesan', 'parmigiano grana padano', 390, 33, 0, 29, 0, 1, ['c. à soupe râpé', 8], 'lait', 'L'],
+    ['gruyere', 'Gruyère', 'fromage', 413, 29, 0, 33, 0, 1, ['tranche', 30], 'lait', 'L'],
+    ['brie', 'Brie', 'fromage', 330, 21, 0.5, 27.5, 0, 1, ['part', 30], 'lait', 'L'],
+    ['roquefort', 'Roquefort', 'fromage bleu', 360, 19, 1, 31, 0, 1, ['part', 30], 'lait', 'L'],
+    ['babybel', 'Mini Babybel', 'mini babybel fromage', 305, 21, 0, 24, 0, 2, ['babybel', 22], 'lait', 'L'],
+    ['raclette', 'Fromage à raclette', 'raclette', 340, 24, 0.5, 27, 0, 1, ['tranche', 25], 'lait', 'L'],
+    ['reblochon', 'Reblochon', 'fromage', 330, 20, 0.5, 27, 0, 1, ['part', 40], 'lait', 'L'],
+    ['cheddar', 'Cheddar', 'fromage', 400, 25, 0.5, 33, 0, 1, ['tranche', 20], 'lait', 'L'],
+    ['fromagerape', 'Fromage râpé (emmental)', 'gruyere emmental rape', 380, 28, 0, 30, 0, 1, ['poignée', 30], 'lait', 'L'],
+    // charcuterie, viandes, poissons
+    ['lardons', 'Lardons fumés (crus)', 'lardon bacon poitrine', 260, 17, 0.5, 21, 0, 100, null, 'prot', 'L'],
+    ['chipolata', 'Chipolata (crue)', 'saucisse', 290, 13, 1, 26, 0, 2, ['chipolata', 45], 'prot', 'L'],
+    ['cuissepoulet', 'Cuisse de poulet (crue, avec peau)', 'poulet', 200, 17, 0, 15, 0, 1, ['cuisse', 180], 'prot', 'P'],
+    ['sardine', 'Sardines au naturel (égouttées)', 'sardine boite', 185, 24, 0, 10, 0, 1, ['boîte', 95], 'prot', 'P'],
+    ['maquereau', 'Maquereau (cru)', 'poisson', 216, 18, 0, 16, 0, 150, null, 'prot', 'P'],
+    ['truite', 'Truite (crue)', 'poisson', 145, 20, 0, 7, 0, 150, null, 'prot', 'P'],
+    ['hareng', 'Hareng (cru)', 'poisson', 200, 17, 0, 14, 0, 120, null, 'prot', 'P'],
+    ['merlu', 'Merlu / colin (cru)', 'colin lieu poisson blanc', 80, 17, 0, 1.2, 0, 180, null, 'prot', 'P'],
+    ['dorade', 'Dorade / bar (cru)', 'poisson bar loup', 110, 20, 0, 3.5, 0, 180, null, 'prot', 'P'],
+    ['sole', 'Sole (crue)', 'poisson', 85, 17.5, 0, 1.6, 0, 150, null, 'prot', 'P'],
+    ['surimi', 'Surimi', 'batonnet crabe', 95, 8, 12, 0.8, 0, 100, null, 'prot', 'P'],
+    ['calamar', 'Calamar (cru)', 'encornet seiche', 85, 15, 2, 1.3, 0, 150, null, 'prot', 'P'],
+    ['huitres', 'Huîtres', 'huitre', 70, 9, 4, 1.7, 0, 6, ['huître', 15], 'prot', 'P'],
+    ['foiegras', 'Foie gras', 'foie', 450, 7, 3, 44, 0, 1, ['tranche', 40], 'prot', 'L'],
+    ['rillettes', 'Rillettes de porc', 'pate charcuterie', 400, 15, 0.5, 38, 0, 30, null, 'prot', 'L'],
+    ['pate', 'Pâté de campagne', 'terrine charcuterie', 270, 14, 2, 23, 0, 30, null, 'prot', 'L'],
+    ['boudin', 'Boudin noir', 'charcuterie', 305, 12, 5, 26, 0, 1, ['boudin', 150], 'prot', 'L'],
+    // féculents et céréales
+    ['boulgour', 'Boulgour (cru)', 'ble concasse', 340, 11.5, 63, 1.5, 8, 80, null, 'feck', 'G'],
+    ['semoule', 'Semoule de blé (crue)', 'couscous', 355, 12.5, 72, 1.5, 4, 80, null, 'feck', 'G'],
+    ['polenta', 'Polenta (crue)', 'mais semoule', 355, 8, 76, 1.2, 4, 80, null, 'feck', 'G'],
+    ['sarrasin', 'Sarrasin / kasha (cru)', 'ble noir', 345, 12.5, 65, 3, 10, 80, null, 'feck', 'G'],
+    ['epeautre', 'Épeautre (cru)', 'cereale', 340, 14, 62, 2.5, 9, 80, null, 'feck', 'G'],
+    ['orge', 'Orge perlé (cru)', 'cereale', 345, 9.5, 71, 1.7, 10, 80, null, 'feck', 'G'],
+    ['millet', 'Millet (cru)', 'cereale', 360, 11, 70, 4, 4, 80, null, 'feck', 'G'],
+    ['poischiches2', 'Pois cassés (secs)', 'legumineuse', 335, 23, 52, 1.5, 17, 60, null, 'feck', 'G'],
+    ['flageolets', 'Flageolets (cuits)', 'haricots legumineuse', 105, 7, 14, 0.6, 5, 150, null, 'feck', 'G'],
+    ['feves', 'Fèves (cuites)', 'legumineuse', 95, 7, 11, 0.6, 5, 150, null, 'feck', 'G'],
+    ['popcorn', 'Pop-corn nature (soufflé)', 'mais popcorn', 380, 12, 60, 5, 14, 30, null, 'feck', 'G'],
+    ['biscotte', 'Biscottes', 'pain grille', 400, 11, 72, 7, 4, 4, ['biscotte', 10], 'feck', 'G'],
+    ['crackers', 'Crackers salés', 'cracker biscuit apero', 440, 10, 65, 15, 3, 25, null, 'feck', 'G'],
+    ['painseigle', 'Pain de seigle', 'pain', 240, 7, 47, 1.5, 6, 2, ['tranche', 35], 'feck', 'G'],
+    ['painepices', 'Pain d’épices', 'gateau miel', 330, 4, 75, 2, 2, 2, ['tranche', 30], 'feck', 'G'],
+    ['sarrasinflocons', 'Flocons de sarrasin', 'cereale petit dejeuner', 350, 12, 66, 3, 9, 50, null, 'feck', 'G'],
+    // fruits
+    ['fraise', 'Fraises', 'fraise', 35, 0.7, 6, 0.4, 2, 150, null, 'fruit', 'G'],
+    ['framboise', 'Framboises', 'framboise', 45, 1.3, 5, 0.6, 6.5, 125, null, 'fruit', 'G'],
+    ['myrtille', 'Myrtilles', 'myrtille bleuet', 50, 0.6, 10, 0.4, 2.8, 125, null, 'fruit', 'G'],
+    ['cerise', 'Cerises', 'cerise', 62, 1, 13, 0.3, 1.5, 150, null, 'fruit', 'G'],
+    ['abricot', 'Abricots', 'abricot', 48, 0.9, 9.5, 0.1, 2, 3, ['abricot', 45], 'fruit', 'G'],
+    ['clementine', 'Clémentine / mandarine', 'mandarine', 47, 0.9, 9.5, 0.2, 1.7, 2, ['clémentine', 70], 'fruit', 'G'],
+    ['pamplemousse', 'Pamplemousse', 'agrume', 38, 0.7, 8, 0.1, 1.5, 1, ['pamplemousse', 250], 'fruit', 'G'],
+    ['pasteque', 'Pastèque', 'melon eau', 30, 0.6, 6.5, 0.2, 0.3, 250, null, 'fruit', 'G'],
+    ['melon', 'Melon', 'cantaloup', 34, 0.8, 7.5, 0.2, 1, 200, null, 'fruit', 'G'],
+    ['figue', 'Figues fraîches', 'figue', 70, 0.9, 15, 0.3, 3, 2, ['figue', 50], 'fruit', 'G'],
+    ['nectarine', 'Pêche / nectarine', 'peche', 45, 0.9, 9, 0.2, 2, 1, ['pêche', 150], 'fruit', 'G'],
+    ['prune', 'Prunes', 'prune mirabelle', 55, 0.6, 12, 0.2, 1.5, 4, ['prune', 40], 'fruit', 'G'],
+    ['raisinsec', 'Raisins secs', 'fruit sec raisin', 300, 2.5, 66, 0.5, 5, 30, null, 'fruit', 'G'],
+    ['datte', 'Dattes', 'fruit sec', 280, 2.5, 65, 0.4, 7, 3, ['datte', 25], 'fruit', 'G'],
+    ['canneberge', 'Canneberges séchées', 'cranberry fruit sec', 310, 0.3, 77, 1, 5, 30, null, 'fruit', 'G'],
+    ['grenade', 'Grenade (graines)', 'fruit', 80, 1.5, 17, 1, 4, 100, null, 'fruit', 'G'],
+    ['litchi', 'Litchis', 'fruit', 70, 0.8, 15, 0.4, 1.3, 100, null, 'fruit', 'G'],
+    ['coco', 'Noix de coco (chair)', 'coco rapee', 350, 3.5, 5, 35, 9, 20, null, 'lip', 'L'],
+    // légumes
+    ['concombre', 'Concombre', 'legume salade', 12, 0.6, 1.8, 0.1, 0.7, 150, null, 'leg', ''],
+    ['radis', 'Radis', 'legume', 15, 0.8, 2.2, 0.1, 1.6, 80, null, 'leg', ''],
+    ['celeri', 'Céleri', 'legume celeri branche rave', 20, 0.9, 2.5, 0.2, 2, 100, null, 'leg', ''],
+    ['petitspois', 'Petits pois (cuits)', 'pois legume', 75, 5.5, 9, 0.7, 5.5, 150, null, 'leg', ''],
+    ['mais', 'Maïs doux (en conserve)', 'mais legume', 95, 3, 17, 1.4, 3, 100, null, 'leg', 'G'],
+    ['navet', 'Navet (cuit)', 'legume', 22, 0.8, 3.8, 0.2, 2, 150, null, 'leg', ''],
+    ['potiron', 'Potiron / courge (cuit)', 'courge butternut potimarron', 25, 0.9, 4.5, 0.2, 1.8, 200, null, 'leg', ''],
+    ['fenouil', 'Fenouil', 'legume', 18, 1.1, 2, 0.2, 3, 150, null, 'leg', ''],
+    ['asperge', 'Asperges (cuites)', 'legume', 20, 2.2, 1.9, 0.2, 1.6, 150, null, 'leg', ''],
+    ['artichaut', 'Artichaut (cuit)', 'legume', 30, 2.5, 4, 0.2, 5, 150, null, 'leg', ''],
+    ['mache', 'Mâche / roquette', 'salade verte', 20, 2, 1, 0.4, 2, 50, null, 'leg', ''],
+    ['ail', 'Ail', 'gousse condiment', 130, 6.5, 24, 0.5, 2, 1, ['gousse', 4], 'leg', ''],
+    ['gingembre', 'Gingembre frais', 'condiment epice', 80, 1.8, 15, 0.8, 2, 10, null, 'leg', ''],
+    // lipides, graines, noix
+    ['pistaches', 'Pistaches (grillées)', 'oleagineux noix', 590, 21, 8, 50, 10, 30, null, 'lip', 'L'],
+    ['noisettes', 'Noisettes', 'oleagineux noix', 660, 14, 7, 62, 10, 30, null, 'lip', 'L'],
+    ['cacahuetes', 'Cacahuètes grillées', 'arachide oleagineux', 600, 25, 9, 50, 8, 30, null, 'lip', 'L'],
+    ['chia', 'Graines de chia', 'graine', 480, 16.5, 7.7, 30, 38, 1, ['c. à soupe', 12], 'lip', 'L'],
+    ['lin', 'Graines de lin', 'graine', 480, 18, 2, 36.5, 27, 1, ['c. à soupe', 10], 'lip', 'L'],
+    ['sesame', 'Graines de sésame', 'graine', 590, 18, 8, 50, 12, 10, null, 'lip', 'L'],
+    ['courge', 'Graines de courge', 'graine', 560, 30, 5, 46, 6, 20, null, 'lip', 'L'],
+    ['tournesol', 'Graines de tournesol', 'graine', 590, 21, 12, 48, 8, 20, null, 'lip', 'L'],
+    ['pecan', 'Noix de pécan / macadamia', 'oleagineux noix', 700, 9, 5, 72, 8, 30, null, 'lip', 'L'],
+    ['tahini', 'Tahini (purée de sésame)', 'puree sesame', 620, 18, 10, 54, 9, 1, ['c. à soupe', 15], 'lip', 'L'],
+    ['margarine', 'Margarine (60 % MG)', 'beurre tartine', 540, 0.2, 0.5, 60, 0, 10, null, 'lip', 'L'],
+    // suppléments, condiments
+    ['caseine', 'Caséine en poudre', 'proteine poudre', 365, 80, 4, 1.5, 0, 1, ['dose', 30], 'supp', 'P'],
+    ['creatine', 'Créatine monohydrate', 'complement', 0, 0, 0, 0, 0, 1, ['dose 5 g', 5], 'supp', ''],
+    ['sojasauce', 'Sauce soja', 'condiment', 55, 6, 6, 0.1, 0, 15, null, 'lip', '', 1],
+    ['jusraisin', 'Jus de raisin', 'jus', 65, 0.4, 16, 0.1, 0.1, 200, null, 'fruit', 'G', 1],
+    ['justomate', 'Jus de tomate', 'jus', 17, 0.8, 3, 0.1, 0.6, 200, null, 'fruit', '', 1],
+    ['laitriz', 'Lait de riz', 'boisson vegetale', 50, 0.1, 10, 1, 0, 200, null, 'lait', 'G', 1]
+  ];
+  X.forEach(r => { if (!A.FOODS[r[0]]) A.FOODS[r[0]] = { id: r[0], n: r[1], al: r[2], c: r[10], r: r[11] || '', k: r[3], p: r[4], g: r[5], l: r[6], f: r[7], d: r[8], u: r[9], etq: 0, ext: 1, ml: r[12] ? 1 : 0 }; });
+})();
+
 /* ---- 13-meals-logic.js ---- */
 /* Macrolya — programmes de repas sur une semaine : menus conseillés, semaine personnalisée, mode libre.
    Fonctions pures (testées par test-meals.js). Étend le moteur Apex ; remplace planDuJour pour accepter une date. */
@@ -2236,7 +2360,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
   function alimentsPourIA(cfg) {
     const foods = A.allFoods(cfg), q = cfg.q || {}, ex = q.regime || q.exclus ? A.exclusIds(q, foods) : {};
     const wheyOk = !cfg.q || !!q.whey;
-    return Object.keys(foods).map(k => foods[k]).filter(f => (f.id === 'clearwhey' ? wheyOk : !f.est && !f.cq && f.c !== 'ecart' && f.c !== 'supp') && !ex[f.id]);
+    return Object.keys(foods).map(k => foods[k]).filter(f => (f.id === 'clearwhey' ? wheyOk : !f.est && !f.cq && !f.ext && f.c !== 'ecart' && f.c !== 'supp') && !ex[f.id]);
   }
 
   /* ---------- règles par type de repas (appliquées par l'app, pas seulement demandées à l'IA) ---------- */
@@ -3308,50 +3432,91 @@ const aiMsg = e => {
   return 'Échec de la demande. Réessaie.';
 };
 
-/* ---------- Dictée (app publiée) ----------
-   Reconnaissance vocale du navigateur quand elle existe (Chrome, Safari : gratuit, instantané) ;
-   sinon enregistrement du micro (30 s max) transcrit par l'IA (compte comme un message). Même interface que la dictée de Claude. */
+/* ---- 16b-dictee.js ---- */
+/* Macrolya — dictée vocale (app publiée).
+   Navigateur (Chrome, Safari) : reconnaissance vocale du téléphone, texte en direct. App Android / iPhone, ou si elle ne répond pas
+   dans les 4 s : enregistrement du micro (30 s max), converti en WAV 16 kHz puis transcrit par l'IA (compte comme 1 message).
+   Garde-fous : un second appui arrête TOUJOURS la dictée (même si le téléphone ne répond plus), et toute erreur remet le micro à zéro. */
 const Dictee = (() => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const peut = !!SR || !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
-  if (!peut) return null;
+  const natif = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const recOk = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  const viaSR = !!SR && !natif;
+  if (!viaSR && !recOk) return null;
   const L = { f: [], p: [], s: [] }, on = (k, cb) => { L[k].push(cb); return () => { L[k] = L[k].filter(x => x !== cb); }; };
   const emit = (k, e) => L[k].slice().forEach(cb => { try { cb(e); } catch (x) { /* écouteur fautif ignoré */ } });
   const err = c => Object.assign(new Error(c), { code: c });
-  let etat = 'idle', rec = null, mr = null, flux = null, minuteur = null;
-  const set = s => { etat = s; emit('s', { state: s }); };
+  const dire = m => { try { if (typeof toast === 'function') toast(m); } catch (e) { /* sans effet */ } };
+  let etat = 'idle', rec = null, mr = null, flux = null, minuteur = null, veille = null;
+  const set = (s2, extra) => { etat = s2; emit('s', Object.assign({ state: s2 }, extra || {})); };
+  const coupeFlux = () => { if (flux) { try { flux.getTracks().forEach(t => t.stop()); } catch (e) { /* déjà arrêté */ } flux = null; } };
+  const nettoyer = () => { clearTimeout(minuteur); clearTimeout(veille); coupeFlux(); rec = null; mr = null; };
   const b64 = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = ko; r.readAsDataURL(b); });
+
+  /* enregistrement quelconque (webm, mp4…) → WAV 16 kHz mono : le format que l'IA lit toujours */
+  async function enWav(blob) {
+    const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+    try {
+      const ab = await blob.arrayBuffer();
+      const buf = await new Promise((ok, ko) => { const p = ctx.decodeAudioData(ab, ok, ko); if (p && p.then) p.then(ok, ko); });
+      const n = Math.max(1, Math.round(buf.duration * 16000)), off = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, n, 16000), src = off.createBufferSource();
+      src.buffer = buf; src.connect(off.destination); src.start();
+      const out = (await off.startRendering()).getChannelData(0);
+      const wav = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, t) => { for (let i = 0; i < t.length; i++) wav.setUint8(o + i, t.charCodeAt(i)); };
+      w(0, 'RIFF'); wav.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
+      wav.setUint32(24, 16000, true); wav.setUint32(28, 32000, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true); w(36, 'data'); wav.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, out[i])); wav.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
+      return new Blob([wav], { type: 'audio/wav' });
+    } finally { try { ctx.close(); } catch (e) { /* déjà fermé */ } }
+  }
+  async function transcrire(parts, type) {
+    const sample = Store.caps().sample; if (!sample) { dire('IA non connectée : active-la dans Paramètres'); return; }
+    const brut = new Blob(parts, { type }); if (brut.size < 1500) { dire('Je n’ai rien entendu : réessaie en parlant plus près du micro'); return; }
+    let audio; try { audio = await enWav(brut); } catch (e) { audio = brut; }
+    const mime = audio.type.split(';')[0], data = await b64(audio);
+    try {
+      const r = await sample('Transcris mot pour mot, en français, ce que dit la personne dans cet enregistrement. Réponds uniquement par le texte transcrit, sans guillemets ni commentaire ; si tu n’entends aucune parole, réponds exactement : (rien)', { image: { mime, data }, cache: false, maxTokens: 512, temp: 0 });
+      const t = String((r && r.text) || '').trim();
+      if (!t || /^\(rien\)$/i.test(t)) dire('Je n’ai rien entendu : réessaie'); else emit('f', { text: ' ' + t });
+    } catch (e) { dire((typeof aiMsg === 'function' && aiMsg(e)) || 'Transcription impossible : réessaie'); }
+  }
+  async function startEnregistreur() {
+    try { flux = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { nettoyer(); set('idle'); throw err('not_granted'); }
+    const parts = []; let type = 'audio/webm';
+    try { mr = new MediaRecorder(flux); type = (mr.mimeType || type).split(';')[0]; } catch (e) { nettoyer(); set('idle'); throw err('unavailable'); }
+    mr.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+    mr.onerror = () => { nettoyer(); set('idle'); emit('p', { text: '' }); dire('Le micro a rencontré un problème : réessaie'); };
+    mr.onstop = async () => {
+      clearTimeout(minuteur); coupeFlux(); mr = null; set('processing'); emit('p', { text: 'Je transcris…' });
+      try { await transcrire(parts, type); } finally { emit('p', { text: '' }); set('idle'); }
+    };
+    mr.start(); set('listening'); emit('p', { text: '🎙 Je t’écoute… appuie sur le micro pour terminer' });
+    minuteur = setTimeout(stop, 30000);
+  }
   async function start() {
     if (etat !== 'idle') return;
-    if (SR) {
-      rec = new SR(); rec.lang = 'fr-FR'; rec.interimResults = true; rec.continuous = true;
-      let refus = false;
-      rec.onresult = ev => { let part = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) emit('f', { text: ' ' + r[0].transcript.trim() }); else part += r[0].transcript; } emit('p', { text: part }); };
-      rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') refus = true; };
-      rec.onend = () => { rec = null; set('idle'); if (refus) emit('s', { state: 'idle', refus: true }); };
-      try { rec.start(); set('listening'); } catch (e) { rec = null; throw err('unavailable'); }
-      return;
-    }
-    try { flux = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { throw err('not_granted'); }
-    const parts = []; mr = new MediaRecorder(flux);
-    mr.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
-    mr.onstop = async () => {
-      clearTimeout(minuteur); flux.getTracks().forEach(t => t.stop()); const type = ((mr && mr.mimeType) || 'audio/webm').split(';')[0]; mr = null; set('processing');
-      try {
-        const b = new Blob(parts, { type }), sample = Store.caps().sample;
-        if (sample && b.size > 1000) {
-          const r = await sample('Transcris mot pour mot, en français, ce que dit la personne dans cet enregistrement. Réponds uniquement par le texte transcrit, sans guillemets ni commentaire.', { image: { mime: type, data: await b64(b) }, cache: false, maxTokens: 512, temp: 0 });
-          const t = String((r && r.text) || '').trim(); if (t) emit('f', { text: ' ' + t });
-        }
-      } catch (e) { /* transcription impossible : rien n'est ajouté */ }
-      set('idle');
+    if (!viaSR) return startEnregistreur();
+    rec = new SR(); rec.lang = 'fr-FR'; rec.interimResults = true; rec.continuous = false;
+    let signal = false, refus = false, bascule = false;
+    const passer = () => {
+      if (bascule) return; bascule = true; try { rec && rec.abort(); } catch (e) { /* déjà arrêtée */ } rec = null; set('idle');
+      if (recOk) startEnregistreur().catch(e => { if (e && (e.code === 'not_granted' || e.code === 'unavailable')) emit('s', { state: 'idle', refus: true }); });
+      else dire('La dictée ne répond pas sur cet appareil');
     };
-    mr.start(); set('listening'); minuteur = setTimeout(stop, 30000);
+    rec.onaudiostart = rec.onspeechstart = () => { signal = true; };
+    rec.onresult = ev => { signal = true; let part = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) emit('f', { text: ' ' + r[0].transcript.trim() }); else part += r[0].transcript; } emit('p', { text: part }); };
+    rec.onerror = ev => { const c = ev && ev.error; if (c === 'not-allowed' || c === 'service-not-allowed') { refus = true; return; } if (c === 'no-speech' || c === 'aborted') return; if (!signal) passer(); else dire('La dictée s’est interrompue : réessaie'); };
+    rec.onend = () => { clearTimeout(veille); if (bascule) return; rec = null; set('idle', refus ? { refus: true } : null); emit('p', { text: '' }); };
+    try { rec.start(); set('listening'); } catch (e) { rec = null; set('idle'); throw err('unavailable'); }
+    veille = setTimeout(() => { if (etat === 'listening' && !signal) passer(); }, 4000); // le moteur vocal ne répond pas : on bascule sur l'enregistreur
   }
-  async function stop() { if (rec) { try { rec.stop(); } catch (e) { /* déjà arrêtée */ } } else if (mr && mr.state !== 'inactive') mr.stop(); }
+  async function stop() {
+    if (rec) { const r = rec; try { r.stop(); } catch (e) { /* déjà arrêtée */ } setTimeout(() => { if (rec === r) { try { r.abort(); } catch (e) { /* déjà arrêtée */ } nettoyer(); set('idle'); emit('p', { text: '' }); } }, 1500); }
+    else if (mr && mr.state !== 'inactive') { try { mr.stop(); } catch (e) { nettoyer(); set('idle'); } }
+    else if (etat !== 'idle' && etat !== 'processing') { nettoyer(); set('idle'); emit('p', { text: '' }); }
+  }
   return { start, stop, active: () => etat !== 'idle', onFinal: cb => on('f', cb), onPartial: cb => on('p', cb), onState: cb => on('s', cb) };
 })();
-if (window.APEX_STANDALONE && Dictee && !Store.caps().dictation) Store.caps().dictation = Dictee;
 
 /* ---- 17-cloud.js ---- */
 /* Macrolya — compte en ligne de l'app autonome : Firebase Authentication (email + mot de passe) et Cloud Firestore, par l'API REST.
@@ -3795,11 +3960,13 @@ function Scale({ label, value, onChange, max = 10 }) {
     </div>
   </div>`;
 }
+/* Verrou du défilement : compté, car deux fenêtres superposées (Ajouter › Scanner) se ferment en même temps ; avant, la 2e remettait « hidden » et l'écran restait figé. */
+let fenetresOuvertes = 0;
 function Sheet({ title, onClose, children }) {
   useEffect(() => {
     const k = e => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', k); const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    return () => { document.removeEventListener('keydown', k); document.body.style.overflow = prev; };
+    document.addEventListener('keydown', k); fenetresOuvertes++; document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', k); fenetresOuvertes = Math.max(0, fenetresOuvertes - 1); if (!fenetresOuvertes) document.body.style.overflow = ''; setTimeout(() => { if (!document.querySelector('.sheet-back')) { fenetresOuvertes = 0; document.body.style.overflow = ''; } }, 50); };
   }, []);
   return ReactDOM.createPortal(html`<div className="sheet-back" onMouseDown=${e => { if (e.target === e.currentTarget) onClose(); }}>
     <div className="sheet" role="dialog" aria-modal="true" aria-label=${title}>
@@ -4525,7 +4692,7 @@ function AddSheet({ foods, title, onAdd, onClose }) {
   const sample = Store.caps().sample;
   /* recherche classée : le mot cherché d'abord au début d'un nom, les aliments de base avant les plats (« pomme » → Pomme, pas gnocchi) ; puis le reste des correspondances partielles */
   const list = (() => {
-    const tous = Object.keys(foods).map(k => foods[k]).filter(f => !cat || f.c === cat); if (!q) return tous;
+    const tous = Apex.sansDoublons(Object.keys(foods).map(k => foods[k]).filter(f => !cat || f.c === cat)); if (!q) return tous;
     const nq = norm(q), classes = Apex.chercherAliments(foods, q, 400).filter(f => !cat || f.c === cat), vus = {}; classes.forEach(f => { vus[f.id] = 1; });
     return classes.concat(tous.filter(f => !vus[f.id] && norm(f.n + ' ' + (f.al || '')).indexOf(nq) >= 0));
   })();
@@ -4599,7 +4766,7 @@ function AddSheet({ foods, title, onAdd, onClose }) {
     <input id="add-q" className="inp" type="search" placeholder="Ou cherche : poulet, gnocchi, Big Mac…" value=${q} onChange=${e => setQ(e.target.value)} aria-label="Chercher un aliment" />
     <${MarqueSearch} q=${q.trim()} onPick=${p => { const id = ajouterProduit(p); onAdd({ a: id, q: p.dose ? 1 : 100 }); toast('« ' + p.n + ' » ajouté à ta bibliothèque'); onClose(); }} />
     ${CAN_SCAN && html`<button type="button" className="btn" onClick=${() => setScan(true)}><${Icon} n="camera" s=${18} />Scanner un code-barres</button>`}
-    ${scan && html`<${ScanSheet} onClose=${() => setScan(false)} onProduct=${p => { const id = ajouterProduit(p); onAdd({ a: id, q: p.dose ? 1 : 100 }); onClose(); }} />`}
+    ${scan && html`<${ScanSheet} onClose=${() => setScan(false)} onProduct=${p => { const id = ajouterProduit(p, true); onAdd({ a: id, q: p.paquet > 0 ? p.paquet : p.dose ? 1 : 100 }); if (p.paquet > 0) toast('Paquet entier ajouté (' + p.paquet + ' g) : règle ta portion dans le repas'); onClose(); }} />`}
     ${!q && recents.length > 0 && html`<div className="stack" style=${{ gap: 6 }}><span className="fld-l" style=${{ margin: 0 }}>Remettre un repas déjà mangé</span>
       <div className="lst">${recents.map((r, i) => html`<button key=${i} type="button" onClick=${() => { onAdd(r.items.map(it => Object.assign({}, it))); onClose(); }}>
         <div><b>${r.nom} · ${r.d === Apex.today() ? 'aujourd’hui' : dMid(r.d)}</b><span>${r.noms}${r.items.length > 3 ? '…' : ''}</span></div><em>${f0(r.k)}<small>kcal</small></em></button>`)}</div></div>`}
@@ -5721,6 +5888,7 @@ const CHR = (() => {
   let s = { mode: 'repos', dur: 90, endAt: null, left: null, startAt: null, acc: 0, open: false };
   try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') s = Object.assign(s, o); } catch (e) { /* état neuf */ }
   if (s.left === 0 && !s.endAt) s.left = null; // repos terminé d'une session précédente : on repart propre
+  s.open = false; // la fenêtre du chrono ne se rouvre jamais toute seule au lancement (elle bloquait le défilement)
   let ctx = null;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* non mémorisé */ } };
   const emit = () => { save(); subs.forEach(f => f()); };
@@ -6171,16 +6339,23 @@ const r1 = v => Math.round(v * 10) / 10;
 
 async function offLookup(code) {
   const c = String(code).replace(/\D/g, ''); if (c.length < 8 || c.length > 14) throw new Error('code');
-  const r = await fetch('https://world.openfoodfacts.org/api/v2/product/' + c + '.json?fields=product_name,brands,nutriments,serving_quantity', { headers: { Accept: 'application/json' } });
+  const r = await fetch('https://world.openfoodfacts.org/api/v2/product/' + c + '.json?fields=product_name,brands,nutriments,serving_quantity,product_quantity,quantity', { headers: { Accept: 'application/json' } });
   if (!r.ok) throw new Error('http');
   const j = await r.json(); if (!j || j.status !== 1 || !j.product) return null;
   return offProd(j.product, c);
+}
+/* Poids (ou volume) du paquet entier, en g ou ml : champ product_quantity, sinon lu dans « quantity » (« 500 g », « 6 x 125 g », « 1,5 l »). null si inconnu. */
+function paquetDe(p) {
+  const q = Number(p.product_quantity); if (q > 0 && q <= 5000) return Math.round(q);
+  const m = /(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)\s*(kg|g|cl|ml|l)\b/i.exec(String(p.quantity || '')); if (!m) return null;
+  const u = { kg: 1000, g: 1, cl: 10, ml: 1, l: 1000 }[m[3].toLowerCase()], v = (m[1] ? +m[1] : 1) * parseFloat(m[2].replace(',', '.')) * u;
+  return v > 0 && v <= 5000 ? Math.round(v) : null;
 }
 function offProd(p, c) {
   const nu = p.nutriments || {}, g = k => (typeof nu[k + '_100g'] === 'number' ? nu[k + '_100g'] : null);
   let kcal = g('energy-kcal'); if (kcal == null && g('energy') != null) kcal = g('energy') / 4.184;
   const name = [p.brands ? String(p.brands).split(',')[0].trim() : '', p.product_name || ''].filter(Boolean).join(' ').slice(0, 60) || 'Produit ' + c, dose = Number(p.serving_quantity);
-  return { n: name, k: kcal == null ? null : Math.round(kcal), p: r1(g('proteins') || 0), g: r1(g('carbohydrates') || 0), l: r1(g('fat') || 0), f: r1(g('fiber') || 0), dose: dose > 0 && dose <= 200 ? Math.round(dose) : null, code: c };
+  return { n: name, k: kcal == null ? null : Math.round(kcal), p: r1(g('proteins') || 0), g: r1(g('carbohydrates') || 0), l: r1(g('fat') || 0), f: r1(g('fiber') || 0), dose: dose > 0 && dose <= 200 ? Math.round(dose) : null, paquet: paquetDe(p), code: c };
 }
 /* Recherche par nom dans les produits vendus en France (Open Food Facts) : seulement sur appui, jamais en tapant.
    Moteur rapide (search.openfoodfacts.org, produits en français, les plus populaires d'abord) puis valeurs de chaque produit ;
@@ -6217,8 +6392,9 @@ function MarqueSearch({ q, onPick }) {
 }
 const roleDe = p => (p.p >= 15 ? 'P' : p.g >= 40 ? 'G' : p.l >= 30 ? 'L' : '');
 /* Produit scanné → aliment de ma base (valeurs pour 100 g, portion si connue). Renvoie son id. */
-function ajouterProduit(p) {
-  const id = 'u_' + Apex.uid(), f = { id, n: p.n, c: 'perso', r: roleDe(p), k: p.k || 0, p: p.p || 0, g: p.g || 0, l: p.l || 0, f: p.f || 0, d: p.dose ? 1 : 100, u: p.dose ? ['portion ' + p.dose + ' g', p.dose] : null, etq: 0 };
+/* entier = true (scan) : si le poids du paquet est connu, la quantité par défaut est le paquet ENTIER, en grammes (à toi de régler ta portion) */
+function ajouterProduit(p, entier) {
+  const tout = entier && p.paquet > 0, id = 'u_' + Apex.uid(), f = { id, n: p.n, c: 'perso', r: roleDe(p), k: p.k || 0, p: p.p || 0, g: p.g || 0, l: p.l || 0, f: p.f || 0, d: tout ? p.paquet : p.dose ? 1 : 100, u: !tout && p.dose ? ['portion ' + p.dose + ' g', p.dose] : null, etq: 0 };
   Store.patch('cfg', null, { aliments: Object.assign({}, Store.cfg().aliments, { [id]: f }) }); return id;
 }
 
