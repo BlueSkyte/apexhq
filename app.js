@@ -64,9 +64,15 @@ const Apex = (() => {
     if (j && (j.statut === 'salle' || j.statut === 'repos')) return j.statut;
     return seanceDuJour(cfg, j, date) || sportsDuJour(cfg, date).length ? 'salle' : 'repos';
   }
+  /* Objectifs en vigueur à une date : cfg.histCibles = [{d, salle, repos}] écrit à chaque changement (voir Store.patch). */
+  function ciblesA(cfg, date) {
+    const h = cfg.histCibles; if (!Array.isArray(h) || !h.length || !date) return cfg.cibles;
+    let e = null; h.forEach(x => { if (x && x.d <= date) e = x; });
+    return e && e !== h[h.length - 1] ? Object.assign({}, cfg.cibles, { salle: e.salle, repos: e.repos }) : cfg.cibles;
+  }
   function cibleDuJour(cfg, j, date) {
-    const statut = statutDuJour(cfg, j, date);
-    const base = cfg.cibles[statut], pl = cfg.cibles.planchers;
+    const statut = statutDuJour(cfg, j, date), cb = ciblesA(cfg, date);
+    const base = cb[statut], pl = cfg.cibles.planchers;
     const kcal = Math.max(pl.kcal, base.kcal + ((j && j.ajust) || 0));
     const dk = kcal - base.kcal;
     let g = base.g + dk / 4, l = base.l;
@@ -76,15 +82,26 @@ const Apex = (() => {
   function mifflin(p) { return 10 * p.poids + 6.25 * p.taille - 5 * p.age + (p.sexe === 'F' ? -161 : 5); }
   /* Dépense de départ (ancre) : Mifflin × 1,2 + pas (0,5 kcal par kg et par 1 000 pas) + séances (≈ 300 kcal, lissées sur 7 jours).
      Pas = moyenne notée sur 14 jours (au moins 5 valeurs), sinon objectif de pas du profil. Ne dépend plus du « NAP » enregistré. */
-  function ancreDepense(cfg, poids, journal, date) {
+  /* Séances réellement faites par semaine (28 derniers jours, ou depuis la 1re séance si plus récente) ; null si moins de 14 jours de recul. */
+  function seancesParSemaine(seances, date) {
+    const fait = d => seances[d] && (seances[d].exos || []).some(x => (x.sets || []).some(setFait));
+    if (!seances || !date) return null;
+    let premier = null; Object.keys(seances).forEach(d => { if (d <= date && fait(d) && (!premier || d < premier)) premier = d; });
+    if (!premier) return null;
+    const jours = Math.min(28, Math.round((Date.parse(date) - Date.parse(premier)) / 864e5) + 1); if (jours < 14) return null;
+    let n = 0; for (let i = 0; i < jours; i++) if (fait(addDays(date, -i))) n++;
+    return Math.min(7, n * 7 / jours);
+  }
+  function ancreDepense(cfg, poids, journal, date, seances) {
     const p = cfg.profil, kg = poids || p.poidsDepart, mb = mifflin({ poids: kg, taille: p.taille, age: p.age, sexe: p.sexe });
-    let nSalle = 0; for (let i = 0; i < 7; i++) if (cfg.planning[i]) nSalle++;
+    const reel = seancesParSemaine(seances, date); let nSalle = 0; for (let i = 0; i < 7; i++) if (cfg.planning[i]) nSalle++;
+    if (reel !== null) nSalle = reel;
     const pasJ = []; if (journal && date) for (let i = 1; i <= 14; i++) { const j = journal[addDays(date, -i)]; if (j && num(j.pas) && j.pas > 0) pasJ.push(j.pas); }
     const pas = Math.min(20000, pasJ.length >= 5 ? pasJ.reduce((a, b) => a + b, 0) / pasJ.length : (cfg.cibles && cfg.cibles.pasMin) || 8000);
     return { mb, pas, nSalle, dej: mb * 1.2 + pas * 0.5 * kg / 1000 + nSalle * 300 / 7 };
   }
-  function bilanTheorique(cfg, poids, journal, date) {
-    const a = ancreDepense(cfg, poids, journal, date), mb = a.mb, dej = a.dej, nSalle = a.nSalle;
+  function bilanTheorique(cfg, poids, journal, date, seances) {
+    const a = ancreDepense(cfg, poids, journal, date, seances), mb = a.mb, dej = a.dej, nSalle = a.nSalle;
     const moy = (nSalle * cfg.cibles.salle.kcal + (7 - nSalle) * cfg.cibles.repos.kcal) / 7;
     const def = dej - moy;
     return { mb, dej, moy, def, pct: def / dej * 100, kgSem: def * 7 / 7700, nSalle };
@@ -401,16 +418,16 @@ const Apex = (() => {
   }
   /* Coach hebdo : dépense réelle (14 j) + rythme visé → nouvelle moyenne de calories. Changement plafonné à ±150 kcal/j par semaine, rien d'appliqué si la dépense mesurée s'écarte de plus de 15 % de l'estimation de départ,
      déficit à 20 % et surplus à 15 % de la dépense, jamais sous le plancher. null si pas assez de données. */
-  function ajustementHebdo(journal, cfg, date) {
+  function ajustementHebdo(journal, cfg, date, seances) {
     const aj0 = cfg.ajust || {};   // 10 jours après un changement de calories (eau, glycogène) + 14 jours de mesure : pas de bilan avant
     if (aj0.semaine && aj0.delta && !aj0.annule && (Date.parse(date) - Date.parse(aj0.semaine)) / 864e5 < 24) return null;
-    const td = tdee(journal, cfg, date, 14); if (!td) return null;
+    const td = tdee(journal, cfg, date, 14, seances); if (!td) return null;
     const p = cfg.profil, m = mm7(journal, date), poids = m ? m.v : p.poidsDepart, q = cfg.q || {};
     let obj = q.objectif || (p.poidsCible < p.poidsDepart ? 'seche' : p.poidsCible > p.poidsDepart ? 'masse' : 'neutre');
     if ((obj === 'seche' && poids <= p.poidsCible) || (obj === 'masse' && poids >= p.poidsCible)) obj = 'neutre';
     let ecart = poids * (obj === 'seche' ? -0.0075 : obj === 'masse' ? 0.0035 : 0) * 7700 / 7;
     ecart = obj === 'seche' ? Math.max(ecart, -0.2 * td.tdee) : Math.min(ecart, 0.15 * td.tdee);
-    const moy = bilanTheorique(cfg, poids, journal, date).moy, bas = cfg.cibles.planchers.kcal - Math.min(cfg.cibles.salle.kcal, cfg.cibles.repos.kcal);
+    const moy = bilanTheorique(cfg, poids, journal, date, seances).moy, bas = cfg.cibles.planchers.kcal - Math.min(cfg.cibles.salle.kcal, cfg.cibles.repos.kcal);
     let delta = Math.round((td.tdee + ecart - moy) / 10) * 10;
     delta = Math.max(-150, Math.min(150, delta)); delta = Math.max(delta, bas);
     if (td.anomalie) delta = 0;   // mesure aberrante : on n'applique rien
@@ -423,7 +440,7 @@ const Apex = (() => {
     ['salle', 'repos'].forEach(k => { const c = Object.assign({}, cibles[k]); c.kcal = Math.max(cibles.planchers.kcal, c.kcal + delta); c.g = Math.max(0, Math.round((c.kcal - c.p * 4 - c.l * 9) / 4)); o[k] = c; });
     return o;
   }
-  function tdee(journal, cfg, date, win) {
+  function tdee(journal, cfg, date, win, seances) {
     win = win || 14; const foods = allFoods(cfg);
     const a = mm7(journal, date), b = mm7(journal, addDays(date, -win));
     if (!a || !b || a.n < 3 || b.n < 3) return null;
@@ -432,7 +449,7 @@ const Apex = (() => {
     const mini = 0.7 * Math.min(cfg.cibles.repos.kcal, cfg.cibles.salle.kcal);
     for (let i = 1; i <= win; i++) { const t = totJour(journal[addDays(date, -i)], foods).reel; if (t && t.k >= mini) { s += t.k; n++; } }
     if (n < win * 0.85) return null;   // moins de 85 % de jours complets : pas de calcul
-    const intake = s / n, deficit = -(a.v - b.v) * 7700 / win, brut = intake + deficit, ancre = ancreDepense(cfg, a.v, journal, date).dej;
+    const intake = s / n, deficit = -(a.v - b.v) * 7700 / win, brut = intake + deficit, ancre = ancreDepense(cfg, a.v, journal, date, seances).dej;
     /* garde-fou : hors de ±15 % de l'estimation de départ, la mesure est jugée aberrante (repas non notés, eau, balance) et on garde l'estimation */
     const anomalie = Math.abs(brut - ancre) > 0.15 * ancre;
     /* la pesée mélange gras, eau et glycogène : elle ne corrige la formule (pas + séances) que d'un cinquième de l'écart, au plus ±7 % */
@@ -716,7 +733,7 @@ const Apex = (() => {
 
   return {
     pad, iso, parse, today, addDays, dow, diffDays, range, lundi, uid, num, fx, sg, kgTxt,
-    TYPES, types, SUPPS_DEF, supps, groupes, MIGR, migrList, MAX_SERIES, GROUPES_DEF, focusLabel, DEFAULT_CFG, mergeCfg, migrerPortions, paliers, liquide, grammesIA, seanceDuJour, sportsDuJour, statutDuJour, cibleDuJour, mifflin, ancreDepense, bilanTheorique,
+    TYPES, types, SUPPS_DEF, supps, groupes, MIGR, migrList, MAX_SERIES, GROUPES_DEF, focusLabel, DEFAULT_CFG, mergeCfg, migrerPortions, paliers, liquide, grammesIA, seanceDuJour, sportsDuJour, statutDuJour, cibleDuJour, ciblesA, mifflin, ancreDepense, seancesParSemaine, bilanTheorique,
     FOODS, CATS, allFoods, foodOf, grams, mac, totMeal, totJour, Z, add,
     MODELES, pas, arrondi, ajuster, planDuJour, swapOptions, boucler, lissage,
     serie, mm7, serieMM7, pente, tendance, verdictRythme, eta, tdee, ajustementHebdo, appliquerAjustement, adherence, navy, lecture,
@@ -3095,6 +3112,14 @@ const Store = (() => {
 
   function patch(coll, id, fields) {
     const key = coll === 'cfg' ? 'cfg' : coll + '/' + id;
+    if (coll === 'cfg' && fields && fields.cibles && s.cfg.cibles && fields.cibles.salle && fields.cibles.repos && JSON.stringify([s.cfg.cibles.salle, s.cfg.cibles.repos]) !== JSON.stringify([fields.cibles.salle, fields.cibles.repos])) {
+      /* garde la trace de l'objectif en vigueur chaque jour : les anciens jours ne sont pas jugés sur le nouvel objectif */
+      const h = Array.isArray(s.cfg.histCibles) ? s.cfg.histCibles.slice() : [], aujourdhui = Apex.today();
+      if (!h.length) h.push({ d: '0000-00-00', salle: s.cfg.cibles.salle, repos: s.cfg.cibles.repos });
+      const nouv = { d: aujourdhui, salle: fields.cibles.salle, repos: fields.cibles.repos };
+      if (h[h.length - 1].d === aujourdhui) h[h.length - 1] = nouv; else h.push(nouv);
+      fields = Object.assign({}, fields, { histCibles: h.slice(-40) });
+    }
     const next = Object.assign({}, coll === 'cfg' ? s.cfg : (s[coll][id] || {}));
     const d = dirty[key] && dirty[key].f ? dirty[key] : (dirty[key] = { f: {} });
     for (const k in fields) { if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue; const v = fields[k]; if (v === null || v === undefined) delete next[k]; else next[k] = v; d.f[k] = ++seq; }
@@ -4299,7 +4324,7 @@ function PoidsCard({ date, win }) {
 /* Coach hebdo (Pro) : une fois par semaine, propose de recaler les calories sur la dépense réelle. */
 function CoachHebdo({ date }) {
   const st = useStore(), S = st.get(), cfg = st.cfg(); if (date !== Apex.today()) return null;
-  const a = Apex.ajustementHebdo(S.journal, cfg, date), aj = cfg.ajust || {};
+  const a = Apex.ajustementHebdo(S.journal, cfg, date, S.seances), aj = cfg.ajust || {};
   /* ajustement appliqué cette semaine : on peut l'annuler (retour exact aux cibles d'avant) */
   if (aj.semaine && aj.delta && !aj.annule && aj.semaine === Apex.lundi(date)) return html`<div className="c12 note"><${Icon} n="check" /><div><span><b>Calories ajustées cette semaine (${aj.delta > 0 ? '+' : '−'}${Math.abs(aj.delta)} kcal/j)</b> d’après ta dépense réelle.</span>
     <button type="button" className="btn sm ghost" onClick=${() => { Store.patch('cfg', null, { cibles: aj.avant || Apex.appliquerAjustement(cfg.cibles, -aj.delta), ajust: Object.assign({}, aj, { annule: 1 }) }); toast('Ajustement annulé : tes calories d’avant sont revenues'); }}>Annuler l’ajustement</button></div></div>`;
@@ -6102,8 +6127,8 @@ function KPI({ ic, label, value, unit, hint, tone, empty }) {
 function SecheCard({ date }) {
   const st = useStore(), S = st.get(), cfg = st.cfg();
   const raw = Apex.serie(S.journal, 'poids'), last = raw.length ? raw[raw.length - 1].d : date;
-  const m = Apex.mm7(S.journal, last), t = Apex.tendance(S.journal, last), v = Apex.verdictRythme(t), e = Apex.eta(S.journal, cfg, last), td = Apex.tdee(S.journal, cfg, last);
-  const dep = cfg.profil.poidsDepart, cib = cfg.profil.poidsCible, cur = m ? m.v : dep, th = Apex.bilanTheorique(cfg, cur, S.journal, last);
+  const m = Apex.mm7(S.journal, last), t = Apex.tendance(S.journal, last), v = Apex.verdictRythme(t), e = Apex.eta(S.journal, cfg, last), td = Apex.tdee(S.journal, cfg, last, 14, S.seances);
+  const dep = cfg.profil.poidsDepart, cib = cfg.profil.poidsCible, cur = m ? m.v : dep, th = Apex.bilanTheorique(cfg, cur, S.journal, last, S.seances);
   const obj = (cfg.q && cfg.q.objectif) || (cib < dep ? 'seche' : cib > dep ? 'masse' : 'neutre');
   const titre = { seche: 'Sèche', masse: 'Prise de masse', neutre: 'Maintien' }[obj] || 'Objectif';
   const tot = cib - dep, prog = tot ? Math.max(0, Math.min(1, (cur - dep) / tot)) : 1, reste = cib - cur, pctTxt = Math.round(prog * 100);
@@ -6128,7 +6153,7 @@ function SecheCard({ date }) {
       <${KPI} ic="trend" label="Rythme" value=${t && sgn(t.pct)} unit="%/sem" empty=${!t} tone=${v && v.st} hint=${t ? sgn(t.dk, f2) + ' kg/sem · ' + rythmeCible : 'Apparaît après 2 semaines de pesées'} />
       <${KPI} ic="target" label=${'Arrivée à ' + f0(cib) + ' kg'} value=${e && (estPro() ? dTiny(e.date) : html`<button type="button" className="sus" onClick=${ouvrirPro} aria-label="Date d’arrivée réservée à Macrolya Pro">?? ????</button>`)} empty=${!e} hint=${e ? (estPro() ? 'dans ' + e.jours + ' j au rythme actuel' : '🔒 Débloque ta date avec Pro') : 'Projection : besoin de plus de pesées'} />
       <${KPI} ic="flame" label="Dépense réelle" value=${td && f0(td.tdee)} unit="kcal" empty=${!td} hint=${td ? (td.anomalie ? 'mesure aberrante (' + f0(td.brut) + ') : estimation de départ gardée' : 'apport ' + f0(td.intake) + ' · déficit ' + f0(td.deficit) + ' · formule pas + séances, corrigée par ta pesée') : 'Calculée après 14 j de données notés à 85 %'} />
-      <${KPI} ic="bolt" label="Dépense théorique" value=${f0(th.dej)} unit="kcal" hint=${'Mifflin ' + f0(th.mb) + ' × 1,2 + ' + f0(th.pas) + ' pas + ' + th.nSalle + ' séances'} />
+      <${KPI} ic="bolt" label="Dépense théorique" value=${f0(th.dej)} unit="kcal" hint=${'Mifflin ' + f0(th.mb) + ' × 1,2 + ' + f0(th.pas) + ' pas + ' + f1(th.nSalle) + ' séances/sem'} />
       <${KPI} ic="chart" label=${surplus ? 'Surplus planifié' : 'Déficit planifié'} value=${(surplus ? '+' : '−') + f0(Math.abs(th.def))} unit="kcal/j" hint=${f0(Math.abs(th.pct)) + ' % · ' + f2(Math.abs(th.kgSem)) + ' kg/sem · moy. ' + f0(th.moy) + ' kcal'} />
     </div>
     ${v && html`<p className="sec" style=${{ fontSize: 13 }}>${v.txt}</p>`}
@@ -6324,28 +6349,33 @@ function CoachCard({ date }) {
   <//>`;
 }
 
-/* Toile « Ta régularité » : % des jours renseignés où l'objectif est tenu (30 j), 6 axes. */
+/* Toile « Ta régularité » : % des jours renseignés où l'objectif est tenu (30 j), 6 axes. Sous la toile, une ligne par axe avec le nombre de jours. */
 const RAD_AX = [['kcal', '🔥', 'Calories'], ['prot', '🥩', 'Protéines'], ['pas', '👟', 'Pas'], ['sommeil', '😴', 'Sommeil'], ['eau', '💧', 'Eau'], ['seances', '🏋️', 'Séances']];
+const radTon = v => (v >= 0.7 ? 'var(--good, #22c55e)' : v >= 0.4 ? 'var(--warn, #f59e0b)' : 'var(--crit, #ef4444)');
 function RadarCard({ date }) {
-  const st = useStore(), S = st.get(), cfg = st.cfg(), a = Apex.adherence(S.journal, cfg, date, 30, S.seances) /* jours terminés seulement */;
-  const ax = RAD_AX.map(([k, ic, n]) => ({ k, ic, n, v: a[k][1] ? a[k][0] / a[k][1] : null })), vus = ax.filter(x => x.v !== null);
+  const st = useStore(), S = st.get(), cfg = st.cfg(), a = Apex.adherence(S.journal, cfg, date, 30, S.seances) /* jours terminés seulement */, c = cfg.cibles;
+  const regle = { kcal: 'à ±5 % de ton objectif du jour', prot: 'au moins ' + f0(c.planchers.p) + ' g', pas: 'au moins ' + f0(c.pasMin).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' pas', sommeil: 'au moins ' + c.sommeil + ' h', eau: 'au moins ' + String(c.eau || 2).replace('.', ',') + ' L', seances: 'séances prévues bien faites' };
+  const ax = RAD_AX.map(([k, ic, n]) => ({ k, ic, n, ok: a[k][0], tot: a[k][1], v: a[k][1] ? a[k][0] / a[k][1] : null })), vus = ax.filter(x => x.v !== null);
   if (vus.length < 3) return html`<${Card} cls="c7" title="Ta régularité" sub="30 derniers jours"><p className="mut">Renseigne au moins 3 jours (repas, pas, sommeil, eau) pour voir ta toile.</p><//>`;
-  const score = Math.round(vus.reduce((s, x) => s + x.v, 0) / vus.length * 100), cx = 160, cy = 150, R = 92;
-  const pt = (i, v) => { const t = -Math.PI / 2 + i * Math.PI / 3; return [cx + Math.cos(t) * R * v, cy + Math.sin(t) * R * v]; }, poly = f => ax.map((x, i) => pt(i, f(x)).map(n => n.toFixed(1)).join(',')).join(' ');
+  const score = Math.round(vus.reduce((t, x) => t + x.v, 0) / vus.length * 100), cx = 160, cy = 140, R = 92;
+  const pt = (i, v, r) => { const t = -Math.PI / 2 + i * Math.PI / 3; return [cx + Math.cos(t) * (r || R) * v, cy + Math.sin(t) * (r || R) * v]; }, poly = f => ax.map((x, i) => pt(i, f(x)).map(n => n.toFixed(1)).join(',')).join(' ');
   const faible = vus.slice().sort((p, q) => p.v - q.v)[0];
-  return html`<${Card} cls="c7" title="Ta régularité" sub="Jours où l’objectif est tenu, 30 derniers jours">
-    <svg className="radar" viewBox="0 0 320 300" role="img" aria-label=${'Régularité ' + score + ' % : ' + vus.map(x => x.n + ' ' + Math.round(x.v * 100) + ' %').join(', ')}>
-      <defs><radialGradient id="radG"><stop offset="0" stop-color="#ffd27a" stop-opacity=".65" /><stop offset="1" stop-color="var(--acc)" stop-opacity=".25" /></radialGradient></defs>
-      ${[0.25, 0.5, 0.75, 1].map(k => html`<polygon key=${k} points=${poly(() => k)} fill="none" stroke="currentColor" strokeOpacity=${k === 1 ? 0.2 : 0.09} />`)}
-      ${ax.map((x, i) => { const p = pt(i, 1), q = pt(i, 1.22); return html`<g key=${x.k}><line x1=${cx} y1=${cy} x2=${p[0]} y2=${p[1]} stroke="currentColor" strokeOpacity=".09" />
-        <text x=${q[0]} y=${q[1] - 2} textAnchor="middle" className="rad-l">${x.ic} ${x.n}</text>
-        <text x=${q[0]} y=${q[1] + 13} textAnchor="middle" className="rad-v">${x.v === null ? '–' : Math.round(x.v * 100) + ' %'}</text></g>`; })}
+  return html`<${Card} cls="c7" title="Ta régularité" sub="Sur 30 jours : plus la forme est grande et pleine, plus tu tiens tes objectifs">
+    <svg className="radar" viewBox="0 0 320 290" role="img" aria-label=${'Régularité ' + score + ' sur 100 : ' + vus.map(x => x.n + ' ' + Math.round(x.v * 100) + ' %').join(', ')}>
+      <defs><radialGradient id="radG"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55" /><stop offset="1" stop-color="var(--acc)" stop-opacity=".22" /></radialGradient></defs>
+      ${[0.5, 1].map(k => html`<polygon key=${k} points=${poly(() => k)} fill="none" stroke="currentColor" strokeOpacity=${k === 1 ? 0.28 : 0.14} strokeDasharray=${k === 1 ? '' : '3 4'} />`)}
+      <text x=${cx + 4} y=${cy - R * 0.5 - 3} className="rad-u">50 %</text><text x=${cx + 4} y=${cy - R - 3} className="rad-u">100 %</text>
+      ${ax.map((x, i) => { const p = pt(i, 1), q = pt(i, 1.2); return html`<g key=${x.k}><line x1=${cx} y1=${cy} x2=${p[0]} y2=${p[1]} stroke="currentColor" strokeOpacity=".1" />
+        <text x=${q[0]} y=${q[1] + 5} textAnchor="middle" className="rad-ic">${x.ic}</text></g>`; })}
       <g className="rad-g"><polygon points=${poly(x => Math.max(0.04, x.v || 0))} fill="url(#radG)" stroke="var(--acc)" strokeWidth="2.2" strokeLinejoin="round" />
-        ${ax.map((x, i) => { const p = pt(i, Math.max(0.04, x.v || 0)); return html`<circle key=${x.k} cx=${p[0]} cy=${p[1]} r="3.5" fill="var(--acc)" />`; })}</g>
-      <text x=${cx} y=${cy + 4} textAnchor="middle" className="rad-s">${score}</text><text x=${cx} y=${cy + 20} textAnchor="middle" className="rad-u">sur 100</text>
+        ${ax.map((x, i) => { const p = pt(i, Math.max(0.04, x.v || 0)); return html`<circle key=${x.k} cx=${p[0]} cy=${p[1]} r="4.5" fill=${x.v === null ? 'var(--ink-3)' : radTon(x.v)} stroke="var(--surface)" strokeWidth="1.5" />`; })}</g>
+      <text x=${cx} y=${cy + 6} textAnchor="middle" className="rad-s">${score}</text><text x=${cx} y=${cy + 22} textAnchor="middle" className="rad-u">sur 100</text>
     </svg>
-    <p className="mut rad-t">Chaque pointe = la part des jours où tu as tenu ton objectif (au bord = 100 %, tous les jours). Au centre, ta note : la moyenne des pointes.</p>
-    <p className="rad-t">${faible.v < 0.7 ? 'Point à travailler : ' + faible.ic + ' ' + faible.n.toLowerCase() + ' (' + Math.round(faible.v * 100) + ' % des jours).' : 'Belle régularité partout, continue.'}</p>
+    <div className="rad-list">${ax.map(x => html`<div key=${x.k} className="rad-row">
+      <span className="rad-n"><span aria-hidden="true">${x.ic}</span> <b>${x.n}</b><small>${regle[x.k]}</small></span>
+      <span className="rad-b"><i style=${{ width: Math.round((x.v || 0) * 100) + '%', background: x.v === null ? 'transparent' : radTon(x.v) }}></i></span>
+      <span className="rad-c">${x.v === null ? 'pas de données' : x.ok + ' / ' + x.tot + ' j · ' + Math.round(x.v * 100) + ' %'}</span></div>`)}</div>
+    <p className="rad-t">${faible.v < 0.7 ? 'À travailler en premier : ' + faible.ic + ' ' + faible.n.toLowerCase() + ' (' + faible.ok + ' jours sur ' + faible.tot + ').' : 'Belle régularité partout, continue.'}</p>
   <//>`;
 }
 /* Chemin des paliers de l'objectif de poids : départ, 25, 50, 75 %, 🏆 */
