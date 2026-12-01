@@ -197,12 +197,22 @@ const Apex = (() => {
   E('soda', 'Soda 33 cl', 139, 0, 35, 0, 0, 'canette');
 
   const CATS = [['prot', 'Protéines'], ['lait', 'Laitages'], ['feck', 'Féculents'], ['fruit', 'Fruits'], ['leg', 'Légumes'], ['lip', 'Lipides'], ['supp', 'Suppléments'], ['ecart', 'Écarts'], ['perso', 'Ma base']];
-  const allFoods = cfg => Object.assign({}, FOODS, (cfg && cfg.aliments) || {});
+  /* Garde-fou : un légume nature ne fait jamais 150 kcal pour 100 g (ex. « légumes surgelés » enregistré à 352 kcal par erreur d'une IA).
+     Si le nom est celui d'un légume simple et que les calories sont aberrantes, on remplace par la valeur de la poêlée de légumes surgelée. */
+  const LEGUME = /\b(legumes?|haricots? verts?|brocolis?|courgettes?|epinards?|ratatouille|poelee|chou(x|-fleur|fleur)?|carottes?|aubergines?|poivrons?|champignons?|salade|petits pois)\b/, LEGUME_NON = /\b(frit|frites|chips|gratin|sauce|huile|pane|tempura|beignet|farci|creme|fromage|lardons?|tarte|quiche|soupe|jus|puree|nuggets?|galette|croquettes?|confit|saute au|miel|sucre|pates|riz|pomme de terre|pommes de terre)\b/;
+  const sansAccent = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const legumeFaux = (nom, k) => { const n = sansAccent(nom); return k > 130 && LEGUME.test(n) && !LEGUME_NON.test(n); };
+  const LEG_OK = { k: 45, p: 2, g: 5.5, l: 0.8, f: 3 };
+  const allFoods = cfg => {
+    const perso = (cfg && cfg.aliments) || {}, o = Object.assign({}, FOODS, perso);
+    Object.keys(perso).forEach(id => { const f = perso[id]; if (f && f.c === 'perso' && legumeFaux(f.n, f.k)) o[id] = Object.assign({}, f, LEG_OK, { corr: 1 }); });
+    return o;
+  };
 
   const Z = () => ({ k: 0, p: 0, g: 0, l: 0, f: 0 });
   const add = (a, b) => { a.k += b.k; a.p += b.p; a.g += b.g; a.l += b.l; a.f += (b.f || 0); return a; };
   function foodOf(it, foods) {
-    if (it.x) return { id: null, n: it.x.n, c: 'libre', r: '', k: it.x.k || 0, p: it.x.p || 0, g: it.x.g || 0, l: it.x.l || 0, f: it.x.f || 0, d: it.x.g100 ? 100 : 1, u: it.x.g100 ? null : ['portion', 100], ml: it.x.ml ? 1 : 0 };
+    if (it.x) { const v = legumeFaux(it.x.n, it.x.k) ? LEG_OK : it.x; return { id: null, n: it.x.n, c: 'libre', r: '', k: v.k || 0, p: v.p || 0, g: v.g || 0, l: v.l || 0, f: v.f || 0, d: it.x.g100 ? 100 : 1, u: it.x.g100 ? null : ['portion', 100], ml: it.x.ml ? 1 : 0 }; }
     return (foods || FOODS)[it.a] || null;
   }
   const grams = (it, f) => (f.u ? it.q * f.u[1] : it.q);
@@ -734,7 +744,7 @@ const Apex = (() => {
 
   return {
     pad, iso, parse, today, addDays, dow, diffDays, range, lundi, uid, num, fx, sg, kgTxt,
-    TYPES, types, SUPPS_DEF, supps, groupes, MIGR, migrList, MAX_SERIES, GROUPES_DEF, focusLabel, DEFAULT_CFG, mergeCfg, migrerPortions, paliers, liquide, grammesIA, seanceDuJour, sportsDuJour, statutDuJour, cibleDuJour, ciblesA, mifflin, ancreDepense, seancesParSemaine, bilanTheorique,
+    TYPES, types, SUPPS_DEF, supps, groupes, MIGR, migrList, MAX_SERIES, GROUPES_DEF, focusLabel, DEFAULT_CFG, mergeCfg, migrerPortions, paliers, liquide, grammesIA, seanceDuJour, sportsDuJour, statutDuJour, cibleDuJour, ciblesA, legumeFaux, LEG_OK, mifflin, ancreDepense, seancesParSemaine, bilanTheorique,
     FOODS, CATS, allFoods, foodOf, grams, mac, totMeal, totJour, Z, add,
     MODELES, pas, arrondi, ajuster, planDuJour, swapOptions, boucler, lissage,
     serie, mm7, serieMM7, pente, tendance, verdictRythme, eta, tdee, ajustementHebdo, appliquerAjustement, adherence, navy, lecture,
@@ -2834,7 +2844,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
   const cle = nom => norm(nom).replace(/[^a-z0-9% ]+/g, ' ').replace(/\s+/g, ' ').replace(/ %/g, '%').trim();
   const MOTS = ['avec', 'sans', 'pour', 'aux', 'des', 'les', 'une', 'mg', 'type', 'facon'];
   /* Synonymes courants : la façon dont on écrit un menu → le nom de la base. */
-  const SYN = [[/\b(filets?|escalopes?|aiguillettes?) de poulet\b/, 'blanc de poulet'], [/\btomates? cerises?\b/, 'tomate'], [/\b(penne|pennes|spaghettis?|tagliatelles?|fusillis?|coquillettes?|macaronis?)\b/, 'pates'], [/\bfromage frais 0\b/, 'fromage blanc 0'], [/\bblancs? d'oeufs?\b/, 'blanc d oeuf'], [/\bthon (au )?naturel\b/, 'thon naturel'], [/\bpdt\b/, 'pommes de terre']];
+  const SYN = [[/\b(filets?|escalopes?|aiguillettes?) de poulet\b/, 'blanc de poulet'], [/\btomates? cerises?\b/, 'tomate'], [/\b(penne|pennes|spaghettis?|tagliatelles?|fusillis?|coquillettes?|macaronis?)\b/, 'pates'], [/\bfromage frais 0\b/, 'fromage blanc 0'], [/\bblancs? d'oeufs?\b/, 'blanc d oeuf'], [/\bthon (au )?naturel\b/, 'thon naturel'], [/\bpdt\b/, 'pommes de terre'], [/\blegumes? (surgeles?|verts?|vapeur|cuits?|de saison|varies?|mixtes?|poeles?)\b/, 'poelee de legumes nature'], [/^legumes?$/, 'poelee de legumes nature']];
   const synonyme = nom => { let s = norm(nom); SYN.forEach(x => { s = s.replace(x[0], x[1]); }); return s; };
   function candidats(nom, foods, max) {
     nom = synonyme(nom);
@@ -2875,7 +2885,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
       const i = x.i != null && liste[+x.i] ? +x.i : pos, it = liste[i]; if (!it) return;
       if (x.id && !foods[x.id]) { const k = cle(x.id), f = it.cands.find(c => cle(c.n) === k); if (f) x.id = f.id; }
       if (x.id && foods[x.id] && (it.cands.some(f => f.id === x.id) || foods[x.id].c === 'perso')) { out[i] = { id: x.id }; return; }
-      const k = +x.k, p = +x.p || 0, g = +x.g || 0, l = +x.l || 0; if (!(k >= 0 && k <= 900) || p < 0 || g < 0 || l < 0 || p + g + l > 101) return;
+      let k = +x.k, p = +x.p || 0, g = +x.g || 0, l = +x.l || 0; if (A.legumeFaux(x.n || it.nom, k)) { k = A.LEG_OK.k; p = A.LEG_OK.p; g = A.LEG_OK.g; l = A.LEG_OK.l; x.f = A.LEG_OK.f; } if (!(k >= 0 && k <= 900) || p < 0 || g < 0 || l < 0 || p + g + l > 101) return;
       const calc = p * 4 + g * 4 + l * 9, kOk = !(k > 20 && Math.abs(calc - k) > Math.max(25, k * 0.3)) ? k : calc > 0 && calc <= 900 ? calc : null; if (kOk == null) return; // kcal incohérentes : recalculées depuis les macros
       out[i] = { neuf: { n: String(x.n || it.nom).slice(0, 60), k: Math.round(kOk), p: Math.round(p * 10) / 10, g: Math.round(g * 10) / 10, l: Math.round(l * 10) / 10, f: Math.round((+x.f || 0) * 10) / 10, pu: +x.pu > 0 && +x.pu < 2000 ? Math.round(+x.pu) : null } };
     });
@@ -4797,8 +4807,8 @@ function AddSheet({ foods, title, onAdd, onClose }) {
       const items = (r && Array.isArray(r.items) ? r.items : []).slice(0, 12).map(it => {
         const q = +it.q, f = it.id && foods[it.id];
         if (f && q > 0 && q <= (f.u ? 20 : 3000)) return { a: f.id, q: f.u ? Math.round(q * 20) / 20 : Math.round(Apex.grammesIA(f, q, (it.nom || '') + ' ' + txt)) };
-        const k = +it.kcal100; if (!(k >= 0 && k <= 950) || !(q > 0 && q <= 3000)) return null;
-        const n = String(it.nom || 'Aliment').slice(0, 60); return { q: Math.round(q), x: { n, k, p: +it.p100 || 0, g: +it.g100 || 0, l: +it.l100 || 0, f: +it.f100 || 0, g100: 1, ml: Apex.liquide({ n }) ? 1 : 0 } };
+        let k = +it.kcal100; if (!(k >= 0 && k <= 950) || !(q > 0 && q <= 3000)) return null;
+        const n = String(it.nom || 'Aliment').slice(0, 60), lf = Apex.legumeFaux(n, k); if (lf) k = Apex.LEG_OK.k; return { q: Math.round(q), x: { n, k, p: lf ? Apex.LEG_OK.p : +it.p100 || 0, g: lf ? Apex.LEG_OK.g : +it.g100 || 0, l: lf ? Apex.LEG_OK.l : +it.l100 || 0, f: lf ? Apex.LEG_OK.f : +it.f100 || 0, g100: 1, ml: Apex.liquide({ n }) ? 1 : 0 } };
       }).filter(Boolean);
       if (!items.length) throw image ? { code: 'photo_vide', message: String((r && r.detail) || '') } : { code: 'invalid_json' };
       setAi(s => Object.assign({}, s, { busy: false, res: { items, detail: String((r && r.detail) || '').slice(0, 260) } }));
@@ -6153,7 +6163,7 @@ function SecheCard({ date }) {
       <${KPI} ic="scale" label="Moyenne 7 j" value=${m && f1(m.v)} unit="kg" empty=${!m} hint=${m ? sgn(m.v - dep) + ' kg depuis le départ' : 'Aucune pesée : note ton poids au check-in'} />
       <${KPI} ic="trend" label="Rythme" value=${t && sgn(t.pct)} unit="%/sem" empty=${!t} tone=${v && v.st} hint=${t ? sgn(t.dk, f2) + ' kg/sem · ' + rythmeCible : 'Apparaît après 2 semaines de pesées'} />
       <${KPI} ic="target" label=${'Arrivée à ' + f0(cib) + ' kg'} value=${e && (estPro() ? dTiny(e.date) : html`<button type="button" className="sus" onClick=${ouvrirPro} aria-label="Date d’arrivée réservée à Macrolya Pro">?? ????</button>`)} empty=${!e} hint=${e ? (estPro() ? 'dans ' + e.jours + ' j au rythme actuel' : '🔒 Débloque ta date avec Pro') : 'Projection : besoin de plus de pesées'} />
-      <${KPI} ic="flame" label="Dépense réelle" value=${td && f0(td.tdee)} unit="kcal" empty=${!td} hint=${td ? (td.anomalie ? 'mesure aberrante (' + f0(td.brut) + ') : estimation de départ gardée' : 'apport ' + f0(td.intake) + ' · déficit ' + f0(td.deficit) + ' · formule pas + séances, corrigée par ta pesée') : 'Calculée après 14 j de données notés à 85 %'} />
+      <${KPI} ic="flame" label="Dépense estimée" value=${td && f0(td.tdee)} unit="kcal" empty=${!td} hint=${td ? (td.anomalie ? 'pesée ≈ ' + f0(td.brut) + ' (apport ' + f0(td.intake) + ' + perte ' + f0(td.deficit) + ') : trop haut, sûrement ≈ ' + f0(Math.round((td.brut - td.ancre) / 50) * 50) + ' kcal/j non notés ou eau perdue · ' + td.n + '/' + td.win + ' j notés' : 'apport ' + f0(td.intake) + ' · déficit ' + f0(td.deficit) + ' · ' + td.n + '/' + td.win + ' j notés · formule corrigée par ta pesée') : 'Calculée après 14 j de données notés à 85 %'} />
       <${KPI} ic="bolt" label="Dépense théorique" value=${f0(th.dej)} unit="kcal" hint=${'Mifflin ' + f0(th.mb) + ' × 1,2 + ' + f0(th.pas) + ' pas + ' + f1(th.nSalle) + ' séances/sem'} />
       <${KPI} ic="chart" label=${surplus ? 'Surplus planifié' : 'Déficit planifié'} value=${(surplus ? '+' : '−') + f0(Math.abs(th.def))} unit="kcal/j" hint=${f0(Math.abs(th.pct)) + ' % · ' + f2(Math.abs(th.kgSem)) + ' kg/sem · moy. ' + f0(th.moy) + ' kcal'} />
     </div>
