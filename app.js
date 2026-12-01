@@ -81,7 +81,7 @@ const Apex = (() => {
   }
   function mifflin(p) { return 10 * p.poids + 6.25 * p.taille - 5 * p.age + (p.sexe === 'F' ? -161 : 5); }
   /* Dépense de départ (ancre) : Mifflin × 1,2 + pas (0,5 kcal par kg et par 1 000 pas) + séances (≈ 300 kcal, lissées sur 7 jours).
-     Pas = moyenne notée sur 14 jours (au moins 5 valeurs), sinon objectif de pas du profil. Ne dépend plus du « NAP » enregistré. */
+     Pas = moyenne notée sur 28 jours (au moins 7 valeurs), sinon objectif de pas du profil. Ne dépend plus du « NAP » enregistré. */
   /* Séances réellement faites par semaine (28 derniers jours, ou depuis la 1re séance si plus récente) ; null si moins de 14 jours de recul. */
   function seancesParSemaine(seances, date) {
     const fait = d => seances[d] && (seances[d].exos || []).some(x => (x.sets || []).some(setFait));
@@ -96,8 +96,8 @@ const Apex = (() => {
     const p = cfg.profil, kg = poids || p.poidsDepart, mb = mifflin({ poids: kg, taille: p.taille, age: p.age, sexe: p.sexe });
     const reel = seancesParSemaine(seances, date); let nSalle = 0; for (let i = 0; i < 7; i++) if (cfg.planning[i]) nSalle++;
     if (reel !== null) nSalle = reel;
-    const pasJ = []; if (journal && date) for (let i = 1; i <= 14; i++) { const j = journal[addDays(date, -i)]; if (j && num(j.pas) && j.pas > 0) pasJ.push(j.pas); }
-    const pas = Math.min(20000, pasJ.length >= 5 ? pasJ.reduce((a, b) => a + b, 0) / pasJ.length : (cfg.cibles && cfg.cibles.pasMin) || 8000);
+    const pasJ = []; if (journal && date) for (let i = 1; i <= 28; i++) { const j = journal[addDays(date, -i)]; if (j && num(j.pas) && j.pas > 0) pasJ.push(j.pas); }
+    const pas = Math.min(20000, pasJ.length >= 7 ? pasJ.reduce((a, b) => a + b, 0) / pasJ.length : (cfg.cibles && cfg.cibles.pasMin) || 8000);
     return { mb, pas, nSalle, dej: mb * 1.2 + pas * 0.5 * kg / 1000 + nSalle * 300 / 7 };
   }
   function bilanTheorique(cfg, poids, journal, date, seances) {
@@ -421,7 +421,7 @@ const Apex = (() => {
   function ajustementHebdo(journal, cfg, date, seances) {
     const aj0 = cfg.ajust || {};   // 10 jours après un changement de calories (eau, glycogène) + 14 jours de mesure : pas de bilan avant
     if (aj0.semaine && aj0.delta && !aj0.annule && (Date.parse(date) - Date.parse(aj0.semaine)) / 864e5 < 24) return null;
-    const td = tdee(journal, cfg, date, 14, seances); if (!td) return null;
+    const td = tdee(journal, cfg, date, 0, seances); if (!td) return null;
     const p = cfg.profil, m = mm7(journal, date), poids = m ? m.v : p.poidsDepart, q = cfg.q || {};
     let obj = q.objectif || (p.poidsCible < p.poidsDepart ? 'seche' : p.poidsCible > p.poidsDepart ? 'masse' : 'neutre');
     if ((obj === 'seche' && poids <= p.poidsCible) || (obj === 'masse' && poids >= p.poidsCible)) obj = 'neutre';
@@ -432,7 +432,7 @@ const Apex = (() => {
     delta = Math.max(-150, Math.min(150, delta)); delta = Math.max(delta, bas);
     if (td.anomalie) delta = 0;   // mesure aberrante : on n'applique rien
     if (Math.abs(delta) < 75) delta = 0;
-    return { delta, tdee: Math.round(td.tdee), moy: Math.round(moy), nouvelle: Math.round(moy + delta), obj, semaine: lundi(date), apport: Math.round(td.intake), jours: td.n, dk: td.dk, ancre: Math.round(td.ancre), brut: Math.round(td.brut), ic: td.ic, anomalie: td.anomalie };
+    return { delta, tdee: Math.round(td.tdee), moy: Math.round(moy), nouvelle: Math.round(moy + delta), obj, semaine: lundi(date), apport: Math.round(td.intake), jours: td.n, dk: td.dk, ancre: Math.round(td.ancre), brut: Math.round(td.brut), ic: td.ic, win: td.win, anomalie: td.anomalie };
   }
   /* Applique un ajustement : même écart sur jours actifs et de repos, glucides recalculés (protéines et lipides tenus). */
   function appliquerAjustement(cibles, delta) {
@@ -441,7 +441,8 @@ const Apex = (() => {
     return o;
   }
   function tdee(journal, cfg, date, win, seances) {
-    win = win || 14; const foods = allFoods(cfg);
+    if (!win) return tdee(journal, cfg, date, 28, seances) || tdee(journal, cfg, date, 14, seances);   // 28 jours quand il y a assez de données : moins de bruit
+     const foods = allFoods(cfg);
     const a = mm7(journal, date), b = mm7(journal, addDays(date, -win));
     if (!a || !b || a.n < 3 || b.n < 3) return null;
     let s = 0, n = 0;
@@ -4334,7 +4335,7 @@ function CoachHebdo({ date }) {
   const carte = html`<${Card} cls="c12 coach-h" title=${html`Ton coach ajuste tes calories <${ProTag} />`} sub="Bilan de la semaine, d’après ta dépense réelle">
     <div className="ch-n"><div><span>Dépense réelle</span><b>${f0(a.tdee)}<small> kcal</small></b></div><div><span>Ta moyenne</span><b>${f0(a.moy)}<small> kcal</small></b></div>
       <div className=${cx(a.delta && 'ch-new')}><span>${a.delta ? 'Nouvelle' : 'On garde'}</span><b>${f0(a.nouvelle)}<small> kcal</small></b></div></div>
-    <p className="mut" style=${{ fontSize: 12.5, margin: '10px 0 0' }}>Calcul : tu as mangé en moyenne ${f0(a.apport)} kcal sur ${a.jours} jours complets notés, et ta moyenne de poids a ${a.dk < 0 ? 'baissé' : 'pris'} de ${String(Math.abs(Math.round(a.dk * 10) / 10)).replace('.', ',')} kg en 14 jours (1 kg ≈ 7 700 kcal). Fiable seulement si tu notes tout ce que tu manges.</p>
+    <p className="mut" style=${{ fontSize: 12.5, margin: '10px 0 0' }}>Calcul : tu as mangé en moyenne ${f0(a.apport)} kcal sur ${a.jours} jours complets notés, et ta moyenne de poids a ${a.dk < 0 ? 'baissé' : 'pris'} de ${String(Math.abs(Math.round(a.dk * 10) / 10)).replace('.', ',')} kg en ${a.win} jours (1 kg ≈ 7 700 kcal). Fiable seulement si tu notes tout ce que tu manges.</p>
     <p className="sec" style=${{ fontSize: 13, margin: '10px 0' }}>${a.anomalie ? 'Ta dépense mesurée (' + f0(a.brut) + ' kcal) s’écarte de plus de 15 % de l’estimation (' + f0(a.ancre) + ' kcal) : repas non notés, rétention d’eau ou balance différente. Rien n’est modifié, note bien tout cette semaine.' : a.delta ? 'Pour ' + vise + ', ta moyenne passe à ' + f0(a.nouvelle) + ' kcal (' + (a.delta > 0 ? '+' : '−') + Math.abs(a.delta) + ' kcal par jour, sur les glucides ; protéines et lipides ne bougent pas).' : 'Ton rythme colle à ton objectif (' + vise + ') : on ne touche à rien cette semaine.'}</p>
     <div className="row">${a.delta ? html`<button type="button" className="btn pri grow" onClick=${() => decider(true)}>Appliquer</button><button type="button" className="btn ghost" onClick=${() => decider(false)}>Pas cette semaine</button>` : html`<button type="button" className="btn grow" onClick=${() => decider(true)}>Parfait</button>`}</div>
   <//>`;
@@ -6127,7 +6128,7 @@ function KPI({ ic, label, value, unit, hint, tone, empty }) {
 function SecheCard({ date }) {
   const st = useStore(), S = st.get(), cfg = st.cfg();
   const raw = Apex.serie(S.journal, 'poids'), last = raw.length ? raw[raw.length - 1].d : date;
-  const m = Apex.mm7(S.journal, last), t = Apex.tendance(S.journal, last), v = Apex.verdictRythme(t), e = Apex.eta(S.journal, cfg, last), td = Apex.tdee(S.journal, cfg, last, 14, S.seances);
+  const m = Apex.mm7(S.journal, last), t = Apex.tendance(S.journal, last), v = Apex.verdictRythme(t), e = Apex.eta(S.journal, cfg, last), td = Apex.tdee(S.journal, cfg, last, 0, S.seances);
   const dep = cfg.profil.poidsDepart, cib = cfg.profil.poidsCible, cur = m ? m.v : dep, th = Apex.bilanTheorique(cfg, cur, S.journal, last, S.seances);
   const obj = (cfg.q && cfg.q.objectif) || (cib < dep ? 'seche' : cib > dep ? 'masse' : 'neutre');
   const titre = { seche: 'Sèche', masse: 'Prise de masse', neutre: 'Maintien' }[obj] || 'Objectif';
