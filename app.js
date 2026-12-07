@@ -528,6 +528,16 @@ const Apex = (() => {
       ['Verrine crevettes et avocat', '80 g de crevettes, 50 g d’avocat, citron vert, aneth', 'Écrase l’avocat au citron, pose les crevettes dessus.', '≈ 160 kcal · 18 g de protéines']] },
   ];
   const AVENT_MIN = 10;   // cases à ouvrir (hors la dernière) pour le cadeau final
+  /* Récompenses en plus des cases : calculées d'après la progression (a = cfg.avent), rien à stocker. */
+  function aventRecompenses(a) {
+    const o = (a && a.o) || [], f = (a && a.f) || [], q = (a && a.q) || {};
+    const justes = Object.keys(q).filter(k => { const c = AVENT[k - 1]; return c && c.q && q[k] === c.q[2]; }).length;
+    return [
+      { id: 'renne', type: 'badge', ico: '🦌', nom: 'Badge Renne', regle: 'ouvre 4 cases', n: o.length, but: 4 },
+      { id: 'aurore', type: 'theme', ico: '🌌', nom: 'Thème Aurore polaire', regle: 'réussis 3 défis', n: f.length, but: 3 },
+      { id: 'neige', type: 'badge', ico: '⛄', nom: 'Badge Bonhomme de neige', regle: '3 quiz justes', n: justes, but: 3 },
+    ].map(x => Object.assign(x, { n: Math.min(x.n, x.but), fait: x.n >= x.but }));
+  }
   /* Nombre de cases ouvrables à cette date (0 hors décembre). En 2026, la case 1 est le 7 décembre (jour du lancement), la 18 (dernière) le 24. */
   const aventJour = date => (date.slice(5, 7) === '12' ? Math.max(0, Math.min(AVENT.length, +date.slice(8) - (date.slice(0, 4) === '2026' ? 6 : 0))) : 0);
   /* Le défi est-il réussi avec les données de ce jour ? */
@@ -843,7 +853,7 @@ const Apex = (() => {
     TYPES, types, SUPPS_DEF, supps, groupes, MIGR, migrList, MAX_SERIES, GROUPES_DEF, focusLabel, DEFAULT_CFG, mergeCfg, migrerPortions, paliers, liquide, portionFictive, PIECES, grammesIA, seanceDuJour, sportsDuJour, statutDuJour, cibleDuJour, ciblesA, legumeFaux, LEG_OK, mifflin, ancreDepense, seancesParSemaine, bilanTheorique,
     FOODS, CATS, allFoods, foodOf, grams, mac, totMeal, totJour, Z, add,
     MODELES, pas, arrondi, ajuster, planDuJour, swapOptions, boucler, lissage,
-    serie, mm7, serieMM7, pente, tendance, verdictRythme, eta, tdee, ajustementHebdo, revueCalories, sectionsBilan, historiqueSemaines, AVENT, AVENT_MIN, aventJour, aventDefi, appliquerAjustement, adherence, navy, lecture,
+    serie, mm7, serieMM7, pente, tendance, verdictRythme, eta, tdee, ajustementHebdo, revueCalories, sectionsBilan, historiqueSemaines, AVENT, AVENT_MIN, aventRecompenses, aventJour, aventDefi, appliquerAjustement, adherence, navy, lecture,
     MUSCLES, EXOS, PROG, GROUPES, allExos, progOf, setFait, setCoche, setDur, e1rm, volumeEntre, volumePlanType, focusSemaine,
     histoExo, objectif, tendanceExo, liftCle, alertesFocus, fatigue, prochaineSeance, cardioKcal, resumeSeance,
   };
@@ -4496,6 +4506,9 @@ function Avent({ onClose }) {
   const rep = c && c.q ? a.q[sel] : undefined;
   return html`<${Sheet} title="🎄 Calendrier de l’Avent" onClose=${onClose}>
     <p className="mut">${a.o.length + ' / ' + Apex.AVENT.length + ' cases ouvertes · ' + a.f.length + ' défi' + (a.f.length > 1 ? 's' : '') + ' réussi' + (a.f.length > 1 ? 's' : '')}</p>
+    <ul className="avent-rec" aria-label="Récompenses à débloquer">${Apex.aventRecompenses(a).map(x => { const actif = x.type === 'theme' ? cfg.theme === x.id : cfg.badge === x.id;
+      return html`<li key=${x.id} className=${cx(x.fait && 'ok')}><i aria-hidden="true">${x.fait ? x.ico : '🔒'}</i><span><b>${x.nom}</b><small>${x.fait ? (x.type === 'theme' ? 'Débloqué' : 'Débloqué : il peut remplacer le cadeau en haut') : x.regle + ' · ' + x.n + ' / ' + x.but}</small></span>
+        ${x.fait ? html`<button type="button" className=${cx('btn sm', !actif && 'pri')} onClick=${() => Store.patch('cfg', null, x.type === 'theme' ? { theme: actif ? '' : x.id } : { badge: actif ? '' : x.id })}>${actif ? 'Retirer' : x.type === 'theme' ? 'Appliquer' : 'Porter'}</button>` : null}</li>`; })}</ul>
     <div className="avent-g">${Apex.AVENT.map((x, i) => { const d = i + 1, ouv = a.o.includes(d);
       return html`<button key=${d} type="button" className=${cx('avent-c', ouv && 'ouv', d === max && !ouv && 'auj', sel === d && 'sel')} disabled=${d > max} aria-expanded=${sel === d} aria-label=${'Case du ' + (d + decal) + (d > max ? ', pas encore disponible' : ouv ? ', déjà ouverte' : ', à ouvrir')} onClick=${() => ouvrir(d)}><b>${d + decal}</b><span aria-hidden="true">${ouv ? (x.r ? '🍽️' : x.d ? (a.f.includes(d) ? '✅' : '🎯') : x.q ? '❓' : x.f ? '🎁' : x.t ? '🎨' : '💡') : d > max ? '🔒' : '🎁'}</span></button>`; })}</div>
     ${c ? html`<div className="avent-o" aria-live="polite">
@@ -8429,7 +8442,7 @@ const THEMES = [['', 'Orange', 'par défaut', '#d95926', '#ff8a57'], ['or', 'Or'
 function ApparenceBody() {
   const cfg = useStore().cfg(), cur = cfg.theme || '';
   return html`<div className="stack"><p className="sec" style=${{ fontSize: 14 }}>Choisis la couleur de ton app : boutons, roue, halos et logo changent tout de suite.</p>
-    <div className="th-g" role="radiogroup" aria-label="Thème de couleur">${THEMES.concat(cfg.theme === 'noel' || (cfg.avent && cfg.avent.o.indexOf(1) >= 0) ? [['noel', 'Noël', 'cadeau de l’Avent', '#14503a', '#e5484d']] : []).map(t => html`<button key=${t[0] || 'orange'} type="button" role="radio" aria-checked=${cur === t[0]} className="th-t" onClick=${() => Store.patch('cfg', null, { theme: t[0] })}>
+    <div className="th-g" role="radiogroup" aria-label="Thème de couleur">${THEMES.concat(cfg.theme === 'noel' || (cfg.avent && cfg.avent.o.indexOf(1) >= 0) ? [['noel', 'Noël', 'cadeau de l’Avent', '#14503a', '#e5484d']] : [], cfg.theme === 'aurore' || Apex.aventRecompenses(cfg.avent)[1].fait ? [['aurore', 'Aurore polaire', 'cadeau de l’Avent', '#5b3fd6', '#4de0c0']] : []).map(t => html`<button key=${t[0] || 'orange'} type="button" role="radio" aria-checked=${cur === t[0]} className="th-t" onClick=${() => Store.patch('cfg', null, { theme: t[0] })}>
       <span className="th-s" style=${{ background: 'linear-gradient(135deg, ' + t[4] + ', ' + t[3] + ')' }} aria-hidden="true">${cur === t[0] && html`<${Icon} n="check" s=${18} w=${2.6} />`}</span><b>${t[1]}</b><small>${t[2]}</small></button>`)}</div>
     <p className="mut" style=${{ fontSize: 12 }}>Avec « Orange », les jours de repos restent en bleu pour les repérer d’un coup d’œil.</p></div>`;
 }
@@ -8636,7 +8649,7 @@ function App() {
   const View = tab === 'repas' ? Repas : tab === 'training' ? Training : tab === 'analytics' ? Analytics : tab === 'coach' ? Coach : Dashboard;
   return html`<div>
     <header className="top"><div className=${cx('wrap top-in', (proReel || dev || ser > 0 || noel) && 'has-pro')}>
-      <div className="brand"><${Icon} n="apex" s=${22} w=${2.6} />Macrolya${dev ? html`<span className="pro-badge dev" title="Créateur de Macrolya">DEV</span>` : proReel && html`<span className="pro-badge" title="Macrolya Pro">PRO</span>`}${ser > 0 && html`<${Flamme} n=${ser} pro=${proReel || dev} />`}${noel && html`<button type="button" className="cadeau" aria-label="Calendrier de l’Avent" onClick=${() => setAvent(true)}>🎁</button>`}</div>
+      <div className="brand"><${Icon} n="apex" s=${22} w=${2.6} />Macrolya${dev ? html`<span className="pro-badge dev" title="Créateur de Macrolya">DEV</span>` : proReel && html`<span className="pro-badge" title="Macrolya Pro">PRO</span>`}${ser > 0 && html`<${Flamme} n=${ser} pro=${proReel || dev} />`}${noel && html`<button type="button" className="cadeau" aria-label="Calendrier de l’Avent" onClick=${() => setAvent(true)}>${(Apex.aventRecompenses(cfg.avent).find(x => x.fait && x.type === 'badge' && x.id === cfg.badge) || { ico: '🎁' }).ico}</button>`}</div>
       <span className=${cx('sync', sc[0])} role="status" title=${sc[1]}><i></i><span className="sync-t">${sc[1]}</span></span>
       <span className="grow"></span>
       <button type="button" className="ib" aria-label="Actualiser l’app" onClick=${refreshApp}><${Icon} n="refresh" /></button>
