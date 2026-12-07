@@ -4451,14 +4451,16 @@ function BilanSemaine({ date }) {
     } catch (e) { setErr(aiMsg(e)); }
     setTxt(''); setBusy(false);
   };
-  useEffect(() => { if (du && bilanTente !== sem) run(); }, [du]);
+  const auto = cfg.bilanAuto !== false;
+  useEffect(() => { if (du && auto && bilanTente !== sem) run(); }, [du, auto]);
   if (date !== Apex.today() || (!dernier && !busy && !err && !du)) return null;
   const t = txt || (dernier && dernier.t) || '';
-  return html`<${Card} cls="c12" title="Ton bilan de la semaine" sub=${busy ? 'L’IA lit tes résultats…' : dernier ? 'Écrit le ' + dMid(dernier.d) + ' · un nouveau chaque semaine' : 'Écrit par l’IA chaque semaine'}>
+  return html`<${Card} cls="c12" title="Ton bilan de la semaine" sub=${busy ? 'L’IA lit tes résultats…' : dernier ? 'Écrit le ' + dMid(dernier.d) + (auto ? ' · un nouveau chaque semaine' : '') : 'Écrit par l’IA chaque semaine'}>
     ${t ? html`<div className="pre" aria-live="polite" style=${voir || busy ? null : { display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>${t}</div>` : null}
     ${t && !busy ? html`<button type="button" className="btn sm ghost" aria-expanded=${voir} onClick=${() => setVoir(!voir)}>${voir ? 'Réduire' : 'Lire tout'}</button><${IaNote} court />` : null}
     ${err ? html`<div className="note"><${Icon} n="alert" /><div><span>${err}</span></div></div>` : null}
     ${du && !busy ? html`<button type="button" className="btn wide" onClick=${run}><${Icon} n="sparkles" s=${18} />Générer le bilan de cette semaine</button>` : null}
+    ${auto && !busy ? html`<button type="button" className="btn sm ghost" onClick=${() => { Store.patch('cfg', null, { bilanAuto: false }); toast('Bilan automatique coupé (Paramètres › Intelligence artificielle)'); }}>Ne plus l’envoyer automatiquement</button>` : null}
   <//>`;
 }
 /* Calendrier de l'Avent (fenêtre ouverte au lancement et par le bouton cadeau) : en décembre, une case de plus chaque jour (les précédentes restent ouvrables). */
@@ -7457,7 +7459,7 @@ function ClaudeLink({ onChange }) {
     <div className="row sb"><b>Intelligence artificielle</b><${Pill} st=${on ? 'good' : ''}>${on ? 'Connectée' : 'Non connectée'}<//></div>
     ${STANDALONE ? html`<div className="stack">
       ${emb ? html`<div className="ai-card"><div className="row sb"><b>IA incluse · Gemini</b><span className="tag-free">Gratuit</span></div>
-        ${cons === '1' ? html`<div className="row"><${Pill} st="good">Activée<//><${Confirm} label="Désactiver" sure="Désactiver ?" cls="ghost sm" onYes=${() => { AI.setConsent('0'); Store.refreshAI(); done(AI.hasAny()); setMsg('IA désactivée.'); }} /></div>`
+        ${cons === '1' ? html`<div className="row"><${Pill} st="good">Activée<//><${Confirm} label="Désactiver" sure="Désactiver ?" cls="ghost sm" onYes=${() => { AI.setConsent('0'); Store.refreshAI(); done(AI.hasAny()); setMsg('IA désactivée.'); }} /></div><${BilanAutoChoix} />`
           : html`<button type="button" className="btn pri wide" disabled=${!!busy} onClick=${activerInclus}><${Icon} n="sparkles" s=${18} />${busy === 'e' ? 'Activation…' : 'Activer l’IA gratuite'}</button>`}
         ${privacy}</div>
         ${own && html`<details className="ai-card"><summary><b>Ma clé Gemini</b></summary><div className="stack" style=${{ marginTop: 10 }}>${gemini}</div></details>`}`
@@ -7471,6 +7473,11 @@ function ClaudeLink({ onChange }) {
   </div>`;
 }
 
+/* Envoi automatique du bilan de la semaine : actif par défaut, coupé ici ou depuis la carte du bilan. */
+function BilanAutoChoix() {
+  const on = useStore().cfg().bilanAuto !== false;
+  return html`<label className="row" style=${{ gap: 10, fontSize: 14, cursor: 'pointer' }}><input type="checkbox" checked=${on} onChange=${e => Store.patch('cfg', null, { bilanAuto: e.target.checked })} /><span>Bilan de la semaine automatique <small className="mut">(envoie tes données de suivi à l’IA une fois par semaine)</small></span></label>`;
+}
 /* Bandeau « Activer l'IA gratuite » : un seul geste quand Gemini est intégré à l'app. */
 function IABanner() {
   const st = useStore(), [sheet, setSheet] = useState(false); const [busy, setBusy] = useState(false);
@@ -7482,7 +7489,7 @@ function IABanner() {
     <button type="button" className="btn sm pri" onClick=${() => setSheet(true)}>Activer</button>
     <button type="button" className="ib sm" aria-label="Plus tard" onClick=${() => { AI.setConsent('0'); Store.refreshAI(); }}><${Icon} n="x" s=${16} /></button>
     ${sheet && html`<${Sheet} title="Activer l’IA gratuite" onClose=${() => setSheet(false)}>
-      <p className="sec" style=${{ fontSize: 14 }}>Macrolya utilise Google Gemini. Quand tu parles au coach, adaptes une séance ou lances un debrief, ton message et les données utiles (poids, repas, séances) sont envoyés à Google.</p>
+      <p className="sec" style=${{ fontSize: 14 }}>Macrolya utilise Google Gemini. Quand tu utilises l’IA, ta demande et tes données de suivi (profil, repas, poids, sommeil, pas, séances, mensurations) sont envoyées à Google. Un bilan est aussi généré automatiquement une fois par semaine ; tu peux le couper dans Paramètres › Intelligence artificielle.</p>
       <div className="note"><${Icon} n="info" /><div><span>Niveau gratuit : limites partagées par minute et par jour, et Google peut réutiliser les échanges pour améliorer ses produits. N’écris rien de sensible. Tu peux désactiver l’IA à tout moment dans Paramètres.</span></div></div>
       <button type="button" className="btn pri wide" disabled=${busy} onClick=${go}><${Icon} n="check" s=${18} />${busy ? 'Activation…' : 'J’accepte, activer l’IA'}</button>
       <button type="button" className="btn wide ghost" onClick=${() => { AI.setConsent('0'); Store.refreshAI(); setSheet(false); }}>Non merci, sans IA</button>
