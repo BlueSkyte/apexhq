@@ -456,6 +456,20 @@ const Apex = (() => {
     if (!a.delta) return { ajust };
     return { ajust: Object.assign(ajust, { avant: cfg.cibles }), cibles: appliquerAjustement(cfg.cibles, a.delta) };
   }
+  /* Découpe un bilan IA (« TITRE EN MAJUSCULES : » puis lignes) en rubriques, les actions en premier. */
+  function sectionsBilan(texte) {
+    const out = [];
+    String(texte || '').split('\n').map(l => l.trim()).filter(Boolean).forEach(l => {
+      const m = /^([A-ZÀ-Ü0-9][A-ZÀ-Ü0-9’' ,\-]{3,}?)\s*:\s*(.*)$/.exec(l);
+      if (m) { out.push({ t: m[1].charAt(0) + m[1].slice(1).toLowerCase(), l: [] }); l = m[2]; }
+      l = l.replace(/^(?:[-•*]|\d[.)])\s*/, '');
+      if (!l) return;
+      if (!out.length) out.push({ t: 'En bref', l: [] });
+      out[out.length - 1].l.push(l);
+    });
+    const act = s => /action/i.test(s.t);
+    return out.filter(s => s.l.length).sort((a, b) => act(b) - act(a));
+  }
   /* ---------- Historique pour l'IA : chaque semaine glissante comparée aux précédentes (S0 = les 7 jours avant la date) ---------- */
   function historiqueSemaines(journal, seances, mensurations, cfg, date, n) {
     const foods = allFoods(cfg), exos = allExos(cfg), N = n || 6, L = [], un = v => Math.round(v * 10) / 10;
@@ -829,7 +843,7 @@ const Apex = (() => {
     TYPES, types, SUPPS_DEF, supps, groupes, MIGR, migrList, MAX_SERIES, GROUPES_DEF, focusLabel, DEFAULT_CFG, mergeCfg, migrerPortions, paliers, liquide, portionFictive, PIECES, grammesIA, seanceDuJour, sportsDuJour, statutDuJour, cibleDuJour, ciblesA, legumeFaux, LEG_OK, mifflin, ancreDepense, seancesParSemaine, bilanTheorique,
     FOODS, CATS, allFoods, foodOf, grams, mac, totMeal, totJour, Z, add,
     MODELES, pas, arrondi, ajuster, planDuJour, swapOptions, boucler, lissage,
-    serie, mm7, serieMM7, pente, tendance, verdictRythme, eta, tdee, ajustementHebdo, revueCalories, historiqueSemaines, AVENT, AVENT_MIN, aventJour, aventDefi, appliquerAjustement, adherence, navy, lecture,
+    serie, mm7, serieMM7, pente, tendance, verdictRythme, eta, tdee, ajustementHebdo, revueCalories, sectionsBilan, historiqueSemaines, AVENT, AVENT_MIN, aventJour, aventDefi, appliquerAjustement, adherence, navy, lecture,
     MUSCLES, EXOS, PROG, GROUPES, allExos, progOf, setFait, setCoche, setDur, e1rm, volumeEntre, volumePlanType, focusSemaine,
     histoExo, objectif, tendanceExo, liftCle, alertesFocus, fatigue, prochaineSeance, cardioKcal, resumeSeance,
   };
@@ -4444,7 +4458,7 @@ function BilanSemaine({ date }) {
       const scores = [['calories dans la cible', ad.kcal], ['protéines', ad.prot], ['pas', ad.pas], ['sommeil', ad.sommeil], ['eau', ad.eau], ['séances', ad.seances]].map(x => x[0] + ' ' + x[1][0] + '/' + x[1][1]).join(', ');
       const prompt = coachRegles(cfg) + '\n\nDONNÉES ACTUELLES DE L’APP\n' + coachContexte(date) + '\n\n7 DERNIERS JOURS, jours réussis : ' + scores + '.'
         + (aj.date ? ' Dernière revue des calories le ' + aj.date + ' : ' + (aj.delta || 0) + ' kcal/j' + (aj.annule ? ' (annulée par la personne)' : '') + '.' : '')
-        + '\n\nÉcris le bilan de SA semaine, texte brut sans Markdown, titres en MAJUSCULES suivis de deux-points, 18 à 28 lignes : CETTE SEMAINE (le fait le plus marquant), FACE AUX SEMAINES D’AVANT (poids, calories et macros, force exercice par exercice, volume, sommeil, pas : les chiffres des deux périodes et la tendance), CE QUI L’EXPLIQUE (liens PROBABLES entre ces données, habitudes du week-end : écris « probablement », n’invente jamais la raison d’une séance manquée), CE QUE TU AS SUIVI (par rapport aux actions du bilan précédent, seulement s’il existe), TES 3 ACTIONS (chiffrées, réalisables cette semaine, la plus utile en premier). Les calories ne changent que lors de la revue toutes les 2 semaines : ne propose pas d’autre total.'
+        + '\n\nÉcris le bilan de SA semaine, texte brut sans Markdown, titres en MAJUSCULES suivis de deux-points, COURT : 14 à 18 lignes en tout, chaque ligne = une puce de 18 mots au plus, jamais de paragraphe. Rubriques : CETTE SEMAINE (le fait le plus marquant), FACE AUX SEMAINES D’AVANT (poids, calories et macros, force exercice par exercice, volume, sommeil, pas : les chiffres des deux périodes et la tendance), CE QUI L’EXPLIQUE (liens PROBABLES entre ces données, habitudes du week-end : écris « probablement », n’invente jamais la raison d’une séance manquée), CE QUE TU AS SUIVI (par rapport aux actions du bilan précédent, seulement s’il existe), TES 3 ACTIONS (chiffrées, réalisables cette semaine, la plus utile en premier). Les calories ne changent que lors de la revue toutes les 2 semaines : ne propose pas d’autre total.'
         + iaVariete(date, liste.slice(-2).map(b => b.t).join('\n---\n'));
       const r = await sample(prompt, { cache: false, think: 'medium', maxTokens: 5000, temp: 0.8, onText: u => setTxt(u.text) });
       if (r.text) Store.patch('cfg', null, { bilans: liste.slice(-3).concat([{ s: sem, d: date, v: 2, t: r.text.slice(0, 3500) }]) });
@@ -4454,14 +4468,18 @@ function BilanSemaine({ date }) {
   const auto = cfg.bilanAuto !== false;
   useEffect(() => { if (du && auto && bilanTente !== sem) run(); }, [du, auto]);
   if (date !== Apex.today() || (!dernier && !busy && !err && !du)) return null;
-  const t = txt || (dernier && dernier.t) || '';
-  return html`<${Card} cls="c12" title="Ton bilan de la semaine" sub=${busy ? 'L’IA lit tes résultats…' : dernier ? 'Écrit le ' + dMid(dernier.d) + (auto ? ' · un nouveau chaque semaine' : '') : 'Écrit par l’IA chaque semaine'}>
-    ${t ? html`<div className="pre" aria-live="polite" style=${voir || busy ? null : { display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>${t}</div>` : null}
-    ${t && !busy ? html`<button type="button" className="btn sm ghost" aria-expanded=${voir} onClick=${() => setVoir(!voir)}>${voir ? 'Réduire' : 'Lire tout'}</button><${IaNote} court />` : null}
-    ${err ? html`<div className="note"><${Icon} n="alert" /><div><span>${err}</span></div></div>` : null}
-    ${du && !busy ? html`<button type="button" className="btn wide" onClick=${run}><${Icon} n="sparkles" s=${18} />Générer le bilan de cette semaine</button>` : null}
-    ${auto && !busy ? html`<button type="button" className="btn sm ghost" onClick=${() => { Store.patch('cfg', null, { bilanAuto: false }); toast('Bilan automatique coupé (Paramètres › Intelligence artificielle)'); }}>Ne plus l’envoyer automatiquement</button>` : null}
-  <//>`;
+  const secs = Apex.sectionsBilan(txt || (dernier && dernier.t) || ''), apercu = busy ? 'L’IA lit tes résultats…' : err ? err : du && !auto ? 'Touche pour générer celui de cette semaine' : secs.length ? secs[0].l[0] : 'Touche pour le générer';
+  return html`<div className="c12">
+    <button type="button" className="bilan-mini" onClick=${() => setVoir(true)}><${Icon} n="sparkles" s=${20} /><span><b>Ton bilan de la semaine</b><small>${apercu}</small></span><${Icon} n="chevR" s=${18} /></button>
+    ${voir ? html`<${Sheet} title="Ton bilan de la semaine" onClose=${() => setVoir(false)}>
+      <p className="mut" aria-live="polite">${busy ? 'L’IA lit tes résultats…' : dernier ? 'Écrit le ' + dMid(dernier.d) + (auto ? ' · un nouveau chaque semaine' : '') : 'Écrit par l’IA chaque semaine'}</p>
+      ${secs.map((x, k) => html`<details key=${x.t} className=${cx('bilan-s', k === 0 && 'une')} open=${k === 0}><summary>${x.t}</summary><ul>${x.l.map((l, n) => html`<li key=${n}>${l}</li>`)}</ul></details>`)}
+      ${err ? html`<div className="note"><${Icon} n="alert" /><div><span>${err}</span></div></div>` : null}
+      ${du && !busy ? html`<button type="button" className="btn pri wide" onClick=${run}><${Icon} n="sparkles" s=${18} />Générer le bilan de cette semaine</button>` : null}
+      ${secs.length && !busy ? html`<${IaNote} court />` : null}
+      ${auto && !busy ? html`<button type="button" className="btn sm ghost" onClick=${() => { Store.patch('cfg', null, { bilanAuto: false }); toast('Bilan automatique coupé (Paramètres › Intelligence artificielle)'); }}>Ne plus l’envoyer automatiquement</button>` : null}
+    <//>` : null}
+  </div>`;
 }
 /* Calendrier de l'Avent (fenêtre ouverte au lancement et par le bouton cadeau) : en décembre, une case de plus chaque jour (les précédentes restent ouvrables). */
 const AventRecette = ({ r }) => html`<div className="avent-r"><b>${r[0]}</b><small>${r[3]}</small><p><em>Ingrédients :</em> ${r[1]}.</p><p>${r[2]}</p></div>`;
