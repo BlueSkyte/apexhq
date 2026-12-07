@@ -473,22 +473,16 @@ const Apex = (() => {
     { d: ['sommeil', 'Dors la durée visée et note ta nuit.'] },
     { r: ['Dinde, marrons et haricots verts', '150 g d’escalope de dinde, 80 g de marrons cuits, 200 g de haricots verts, 5 g d’huile', 'Saisis la dinde, ajoute marrons et haricots, déglace avec un peu d’eau.', '≈ 400 kcal · 41 g de protéines'] },
     { a: 'À l’apéritif, sers-toi une assiette une fois au lieu de piocher : tu vois ce que tu manges.' },
-    { d: ['pesee', 'Pèse-toi ce matin, à jeun : seule la tendance compte.'] },
     { q: ['Repère de fibres par jour pour un adulte (ANSES) :', ['10 g', '30 g', '80 g'], 1, 'Environ 30 g : légumes, fruits, légumineuses, céréales complètes.'] },
     { r: ['Pancakes façon pain d’épices', '30 g de flocons d’avoine mixés, 25 g de whey, 1 œuf, cannelle, gingembre, un peu de lait', 'Mélange et cuis à feu doux 2 min par face.', '≈ 300 kcal · 30 g de protéines'] },
-    { d: ['pas', 'Une marche après un repas : atteins ton objectif de pas.'] },
-    { q: ['La forme de créatine la plus étudiée :', ['Monohydrate', 'Éthyl ester', 'Liquide'], 0, 'La créatine monohydrate est la référence des études.'] },
-    { d: ['prot', 'Même en vacances : protéines au minimum du jour.'] },
     { r: ['Verrine orange et spéculoos', '200 g de fromage blanc, 1 orange, 1 spéculoos, cannelle', 'Alterne fromage blanc et dés d’orange, émiette le spéculoos au dernier moment.', '≈ 200 kcal · 17 g de protéines'] },
-    { q: ['Lequel apporte le plus de protéines pour 100 g ?', ['Crème fraîche', 'Skyr', 'Beurre'], 1, 'Le skyr : environ 10 g de protéines pour 100 g.'] },
-    { a: 'Un repas copieux ne se « rattrape » pas par un jeûne : reprends simplement ton plan au repas suivant.' },
     { f: [['Bûche roulée au skyr (6 parts)', '3 œufs, 40 g de sucre, 30 g de farine, 250 g de skyr, 20 g de cacao', 'Biscuit 10 min à 180 °C, roule-le tiède, garnis de skyr au cacao, 4 h au frais.', '≈ 120 kcal · 9 g de protéines par part'],
       ['Chocolat chaud protéiné', '250 ml de lait demi-écrémé, 15 g de whey chocolat, 1 c. à café de cacao', 'Chauffe le lait, laisse tiédir 1 min, fouette la whey et le cacao.', '≈ 190 kcal · 21 g de protéines'],
       ['Verrine crevettes et avocat', '80 g de crevettes, 50 g d’avocat, citron vert, aneth', 'Écrase l’avocat au citron, pose les crevettes dessus.', '≈ 160 kcal · 18 g de protéines']] },
   ];
-  const AVENT_MIN = 15;   // cases à ouvrir (hors le 24) pour le cadeau final
-  /* Nombre de cases ouvrables à cette date (0 hors décembre). */
-  const aventJour = date => (date.slice(5, 7) === '12' ? Math.min(24, +date.slice(8)) : 0);
+  const AVENT_MIN = 10;   // cases à ouvrir (hors la dernière) pour le cadeau final
+  /* Nombre de cases ouvrables à cette date (0 hors décembre). En 2026, la case 1 est le 7 décembre (jour du lancement), la 18 (dernière) le 24. */
+  const aventJour = date => (date.slice(5, 7) === '12' ? Math.max(0, Math.min(AVENT.length, +date.slice(8) - (date.slice(0, 4) === '2026' ? 6 : 0))) : 0);
   /* Le défi est-il réussi avec les données de ce jour ? */
   function aventDefi(cle, j, seance, cfg) {
     const c = cfg.cibles; j = j || {};
@@ -4439,8 +4433,8 @@ const AventRecette = ({ r }) => html`<div className="avent-r"><b>${r[0]}</b><sma
 function Avent({ onClose }) {
   const date = Apex.today();
   const st = useStore(), S = st.get(), cfg = st.cfg(), max = Apex.aventJour(date), [sel, setSel] = useState(0);
-  const an = date.slice(0, 4), a = cfg.avent && cfg.avent.an === an ? cfg.avent : { an, o: [], f: [], q: {} };
-  const n = a.o.filter(d => d < 24).length, c = sel ? Apex.AVENT[sel - 1] : null;
+  const an = date.slice(0, 4) + '-7', a = cfg.avent && cfg.avent.an === an ? cfg.avent : { an, o: [], f: [], q: {} };
+  const n = a.o.filter(d => d < Apex.AVENT.length).length, c = sel ? Apex.AVENT[sel - 1] : null;
   const garder = p => Store.patch('cfg', null, { avent: Object.assign({}, a, p) });
   const reussi = !!(c && c.d && !a.f.includes(sel) && Apex.aventDefi(c.d[0], S.journal[date], S.seances[date], cfg));
   useEffect(() => { if (!reussi) return; garder({ f: a.f.concat([sel]) }); toast('Défi de l’Avent réussi 🎄'); }, [reussi, sel]);
@@ -4448,7 +4442,7 @@ function Avent({ onClose }) {
   const ouvrir = d => { setSel(sel === d ? 0 : d); if (!a.o.includes(d)) garder({ o: a.o.concat([d]) }); };
   const rep = c && c.q ? a.q[sel] : undefined;
   return html`<${Sheet} title="🎄 Calendrier de l’Avent" onClose=${onClose}>
-    <p className="mut">${a.o.length + ' / 24 cases ouvertes · ' + a.f.length + ' défi' + (a.f.length > 1 ? 's' : '') + ' réussi' + (a.f.length > 1 ? 's' : '')}</p>
+    <p className="mut">${a.o.length + ' / ' + Apex.AVENT.length + ' cases ouvertes · ' + a.f.length + ' défi' + (a.f.length > 1 ? 's' : '') + ' réussi' + (a.f.length > 1 ? 's' : '')}</p>
     <div className="avent-g">${Apex.AVENT.map((x, i) => { const d = i + 1, ouv = a.o.includes(d);
       return html`<button key=${d} type="button" className=${cx('avent-c', ouv && 'ouv', d === max && !ouv && 'auj', sel === d && 'sel')} disabled=${d > max} aria-expanded=${sel === d} aria-label=${'Case ' + d + (d > max ? ', pas encore disponible' : ouv ? ', déjà ouverte' : ', à ouvrir')} onClick=${() => ouvrir(d)}><b>${d}</b><span aria-hidden="true">${ouv ? (x.r ? '🍽️' : x.d ? (a.f.includes(d) ? '✅' : '🎯') : x.q ? '❓' : x.f ? '🎁' : x.t ? '🎨' : '💡') : d > max ? '🔒' : '🎁'}</span></button>`; })}</div>
     ${c ? html`<div className="avent-o" aria-live="polite">
