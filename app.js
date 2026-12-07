@@ -216,8 +216,12 @@ const Apex = (() => {
     return (foods || FOODS)[it.a] || null;
   }
   const grams = (it, f) => (f.u ? it.q * f.u[1] : it.q);
-  const LIQ = /^(lait|huile|jus|sauce soja|vinaigre|cr[eè]me liquide|sirop|bouillon|soupe|velout[eé]|smoothie|k[eé]fir|boisson|eau|coca|pepsi|fanta|sprite|orangina|ice tea|soda|limonade|bi[eè]re|th[eé](?![a-z])|caf[eé](?![a-z])|milkshake)/i;
+  const LIQ = /^(lait|huile|jus|sauce soja|vinaigre|cr[eè]me liquide|sirop|bouillon|soupe|velout[eé]|smoothie|k[eé]fir|boisson|eau|coca|pepsi|fanta|sprite|orangina|ice tea|soda|limonade|cidre|nectar|citronnade|vin |whisky|vodka|rhum|pastis|bi[eè]re|th[eé](?![a-z])|caf[eé](?![a-z])|milkshake)/i;
   const liquide = f => !!(f && !f.u && (f.ml || LIQ.test(f.n || '')));
+  /* Plats « à la portion » de la base : les 100 g de l'unité sont une convention de calcul, jamais un vrai poids à afficher. */
+  const portionFictive = f => !!(f && f.u && f.u[1] === 100 && /^w_/.test(f.id || '') && !/100 ?(g|ml)/.test(f.n || ''));
+  /* Aliments pesés en grammes qu'on compte aussi à la pièce (repère affiché et donné à l'IA ; la quantité reste en grammes). */
+  const PIECES = { avocat: ['avocat', 150], tomate: ['tomate', 120], carotte: ['carotte', 80], courgette: ['courgette', 200], poivron: ['poivron', 150], pdt: ['pomme de terre', 120], patate: ['patate douce', 200], concombre: ['concombre', 300] };
   /* quantité IA d'un aliment au poids donnée en « nombre » (1 c. à soupe, 2 portions) : remise en grammes */
   const grammesIA = (f, q, txt) => (f && !f.u && q > 0 && q < 5 ? Math.round(q * (/caf[eé]/i.test(txt || '') ? 5 : /soupe|cuill|c\.? ?[aà] ?s/i.test(txt || '') ? 12 : f.d || 10)) : q);
   /* Aliments perso enregistrés en « portion de 100 g » (ancienne saisie manuelle) : passés en grammes, quantités ×100, mêmes calories.
@@ -744,7 +748,7 @@ const Apex = (() => {
 
   return {
     pad, iso, parse, today, addDays, dow, diffDays, range, lundi, uid, num, fx, sg, kgTxt,
-    TYPES, types, SUPPS_DEF, supps, groupes, MIGR, migrList, MAX_SERIES, GROUPES_DEF, focusLabel, DEFAULT_CFG, mergeCfg, migrerPortions, paliers, liquide, grammesIA, seanceDuJour, sportsDuJour, statutDuJour, cibleDuJour, ciblesA, legumeFaux, LEG_OK, mifflin, ancreDepense, seancesParSemaine, bilanTheorique,
+    TYPES, types, SUPPS_DEF, supps, groupes, MIGR, migrList, MAX_SERIES, GROUPES_DEF, focusLabel, DEFAULT_CFG, mergeCfg, migrerPortions, paliers, liquide, portionFictive, PIECES, grammesIA, seanceDuJour, sportsDuJour, statutDuJour, cibleDuJour, ciblesA, legumeFaux, LEG_OK, mifflin, ancreDepense, seancesParSemaine, bilanTheorique,
     FOODS, CATS, allFoods, foodOf, grams, mac, totMeal, totJour, Z, add,
     MODELES, pas, arrondi, ajuster, planDuJour, swapOptions, boucler, lissage,
     serie, mm7, serieMM7, pente, tendance, verdictRythme, eta, tdee, ajustementHebdo, appliquerAjustement, adherence, navy, lecture,
@@ -4624,7 +4628,8 @@ function Qty({ it, f, onChange, pesee }) {
 }
 
 /* Détail d'un repas : chaque aliment avec sa quantité, ses kcal et ses macros, puis le total. */
-const qteTxt = (it, f) => (it.x && !it.x.g100 ? fq(it.q) + ' portion' + (it.q > 1 ? 's' : '') : f.u ? fq(it.q) + ' ' + (it.q > 1 && !/[sx]$/.test(String(f.u[0]).split(' ')[0]) ? String(f.u[0]).replace(/^(\S+)/, '$1s') : f.u[0]) : f0(it.q) + ' g');
+const pieceTxt = (f, q) => { const p = Apex.PIECES[f.id], n = p ? Math.round(q / p[1] * 2) / 2 : 0; return n ? ' (≈ ' + fq(n) + ' ' + p[0] + ')' : ''; };
+const qteTxt = (it, f) => (it.x && !it.x.g100 ? fq(it.q) + ' portion' + (it.q > 1 ? 's' : '') : f.u ? fq(it.q) + ' ' + (it.q > 1 && !/[sx]$/.test(String(f.u[0]).split(' ')[0]) ? String(f.u[0]).replace(/^(\S+)/, '$1s') : f.u[0]) : f0(it.q) + (Apex.liquide(f) ? ' ml' : ' g') + pieceTxt(f, it.q));
 function MealDetail({ m, foods, onClose, onSwap, onQty, pesee }) {
   const t = Apex.totMeal(m, foods), rows = m.items.map(it => ({ it, f: Apex.foodOf(it, foods), x: Apex.mac(it, foods) })).filter(r => r.f);
   const bar = x => { const k = x.p * 4 + x.g * 4 + x.l * 9 || 1; return html`<div className="md-bar" aria-hidden="true"><i style=${{ width: x.p * 4 / k * 100 + '%', background: 'var(--p)' }}></i><i style=${{ width: x.g * 4 / k * 100 + '%', background: 'var(--g)' }}></i><i style=${{ width: x.l * 9 / k * 100 + '%', background: 'var(--l)' }}></i></div>`; };
@@ -4651,7 +4656,7 @@ function MealDetail({ m, foods, onClose, onSwap, onQty, pesee }) {
 function FoodDetail({ it, foods, onClose, onSwap, onDel, onQty, pesee }) {
   const f = Apex.foodOf(it, foods); if (!f) return null;
   const qte = onQty && !it.x ? html`<div className="fd-q"><span>Quantité</span><${Qty} it=${it} f=${f} pesee=${pesee} onChange=${q => onQty(it, q)} /></div>` : null;
-  const x = Apex.mac(it, foods), g = it.x ? null : (f.u ? it.q * f.u[1] : it.q), c100 = g ? Apex.mac({ a: it.a, q: f.u ? 100 / f.u[1] : 100 }, foods) : null;
+  const x = Apex.mac(it, foods), g = it.x || Apex.portionFictive(f) ? null : (f.u ? it.q * f.u[1] : it.q), c100 = g ? Apex.mac({ a: it.a, q: f.u ? 100 / f.u[1] : 100 }, foods) : null;
   const k = x.p * 4 + x.g * 4 + x.l * 9 || 1, pct = v => Math.round(v / k * 100);
   const ligne = (lab, v, u, col, p) => html`<div className="fd-l"><span><i style=${{ background: col }}></i>${lab}</span><b>${fq(Math.round(v * 10) / 10)} ${u}</b>${p != null ? html`<small>${p} % des kcal</small>` : html`<small></small>`}</div>`;
   return html`<${Sheet} title=${f.n} onClose=${onClose}>
@@ -4797,7 +4802,8 @@ function AddSheet({ foods, title, onAdd, onClose }) {
       let image = photo ? await photoIA(photo) : null;
       const intro = image ? 'Tu es diététicien. Analyse la PHOTO jointe. Si c’est un ticket de caisse, une commande ou un menu de restaurant : un aliment par article réellement commandé (quantités du ticket), avec les valeurs officielles de l’enseigne et ses portions (ex. Burger King, McDonald’s, KFC). Si c’est un emballage : lis le nom et le tableau nutritionnel s’il est visible. Si c’est une assiette : identifie chaque composant visible, estime son poids en te servant de la taille de l’assiette, des couverts et des mains comme repères, et compte l’huile de cuisson et les sauces probables. ' + (txt ? 'Précision de la personne : « ' + txt.slice(0, 300) + ' ». ' : '') + 'Découpe en aliments séparés. '
         : 'Tu es diététicien. Découpe ce repas en aliments séparés, un par composant (ex. « box crousty, frites de patate douce, chips » = 3 aliments). Sans quantité précisée, prends la portion réellement servie à un adulte. ';
-      const cands = Apex.chercherAliments(foods, txt || 'burger frites poulet riz pâtes salade pizza', 25).map(f => f.id + ' | ' + f.n + ' | ' + (f.u ? 'unité ' + f.u[0] + ' (1 = ' + f.u[1] + ' g), 1 = ' + Math.round(f.k * f.u[1] / 100) + ' kcal' : 'grammes, 100 g = ' + Math.round(f.k) + ' kcal')).join('\n');
+      const vus = {}, trouves = [txt || 'burger frites poulet riz pâtes salade pizza'].concat(txt.split(/[,;+\n]| et | avec /).map(s => s.replace(/\d+([.,]\d+)?\s*(kg|g|ml|cl|l)?\b/gi, ' ').trim()).filter(s => s.length > 2).slice(0, 8)).reduce((t, q, i) => t.concat(Apex.chercherAliments(foods, q, i ? 5 : 25)), []).filter(f => !vus[f.id] && (vus[f.id] = 1)).slice(0, 50);
+      const cands = trouves.map(f => f.id + ' | ' + f.n + ' | ' + (f.u ? 'unité ' + f.u[0] + (Apex.portionFictive(f) ? '' : ' (1 = ' + f.u[1] + ' g)') + ', 1 = ' + Math.round(f.k * f.u[1] / 100) + ' kcal' : (Apex.liquide(f) ? 'ml' : 'grammes') + ', 100 = ' + Math.round(f.k) + ' kcal' + (Apex.PIECES[f.id] ? ', 1 ' + Apex.PIECES[f.id][0] + ' = ' + Apex.PIECES[f.id][1] + ' g' : ''))).join('\n');
       const prompt = intro + IA_PORTIONS + ' Pour chaque aliment : si un élément de la BASE ci-dessous est le même aliment ou plat ET la même préparation (frit, en frites, cuit, en sauce, cru : un aliment cru ne vaut jamais pour des frites ou une friture), donne son "id" et la quantité "q" dans son unité : nombre d’unités pour un aliment « unité » (si la personne donne des grammes : q = grammes ÷ poids de l’unité, ex. 150 g de brownie avec une part de 70 g → 2,15 ; « 1 scoop » ou « 1 dose » de poudre = 1 unité), sinon TOUJOURS en grammes (1 c. à soupe d’huile = 12 g, 1 c. à café = 5 g, 1 verre de lait = 200 g, 1 noix de beurre = 10 g) ; sinon "id": null, "q" en grammes et les valeurs POUR 100 g (table Ciqual, valeurs officielles des enseignes). Réponds uniquement par un objet JSON : {"items": [{"id": "id de la base ou null", "nom": "libellé court", "q": nombre, "kcal100": nombre, "p100": nombre, "g100": nombre, "l100": nombre, "f100": nombre}], "detail": "ce que tu as reconnu et tes hypothèses de portions, en une ligne"}. Si la photo ne montre ni nourriture ni ticket, réponds {"items": [], "detail": "pas de repas reconnu"}.\n\nBASE (id | nom | unité) :\n' + (cands || 'aucun élément') + (image ? '' : '\n\nRepas : """' + txt.slice(0, 600) + '"""');
       const oIA = { modelTier: 'quick', cache: false, maxTokens: 3072, onRetry: () => setAi(s => Object.assign({}, s, { retry: true })) };
       const vision = () => iaEssais(signal => sample.json(prompt, Object.assign({}, oIA, { image, signal, think: 'medium' })), 45000, oIA.onRetry);
@@ -4805,7 +4811,8 @@ function AddSheet({ foods, title, onAdd, onClose }) {
       if (!image) r = await iaMemo(sample.json, prompt, oIA);
       else try { r = await vision(); } catch (e) { if (!/trop long|invalide/i.test((e && e.message) || '') || image.data.length < 50000) throw e; image = await photoIA(photo, 50000); r = await vision(); } // ancien relais : photo réduite
       const items = (r && Array.isArray(r.items) ? r.items : []).slice(0, 12).map(it => {
-        const q = +it.q, f = it.id && foods[it.id];
+        const f = it.id && foods[it.id]; let q = +it.q;
+        if (f && f.u && q > 20 && q <= 3000 && !Apex.portionFictive(f)) q = q / f.u[1];   // l'IA a répondu en grammes pour un aliment à l'unité
         if (f && q > 0 && q <= (f.u ? 20 : 3000)) return { a: f.id, q: f.u ? Math.round(q * 20) / 20 : Math.round(Apex.grammesIA(f, q, (it.nom || '') + ' ' + txt)) };
         let k = +it.kcal100; if (!(k >= 0 && k <= 950) || !(q > 0 && q <= 3000)) return null;
         const n = String(it.nom || 'Aliment').slice(0, 60), lf = Apex.legumeFaux(n, k); if (lf) k = Apex.LEG_OK.k; return { q: Math.round(q), x: { n, k, p: lf ? Apex.LEG_OK.p : +it.p100 || 0, g: lf ? Apex.LEG_OK.g : +it.g100 || 0, l: lf ? Apex.LEG_OK.l : +it.l100 || 0, f: lf ? Apex.LEG_OK.f : +it.f100 || 0, g100: 1, ml: Apex.liquide({ n }) ? 1 : 0 } };
@@ -5131,7 +5138,7 @@ function MenuIASheet({ onClose, jour }) {
   const seanceO = salle && hS ? { h: hS, duree: muscuJ ? (cfg.q && cfg.q.duree) || 60 : (spJ[0] && spJ[0].duree) || 60 } : null;
   const ajoute = p => setTxt(t => (t.indexOf(p) >= 0 ? t : (t ? t.replace(/[. ]+$/, '') + '. ' : '') + p));
   const nom = it => (it.x ? it.x.n : (foods[it.a] ? foods[it.a].n : it.a));
-  const qte = it => { if (it.x) return ''; const f = foods[it.a]; if (!f) return ''; if (!f.u) return ' ' + Math.round(it.q) + ' g'; const u = String(f.u[0]).split(' ')[0]; return ' ' + fq(it.q) + ' ' + (it.q > 1 && !/[sx]$/.test(u) ? u + 's' : u); };
+  const qte = it => { if (it.x) return ''; const f = foods[it.a]; if (!f) return ''; if (!f.u) return ' ' + Math.round(it.q) + (Apex.liquide(f) ? ' ml' : ' g'); const u = String(f.u[0]).split(' ')[0]; return ' ' + fq(it.q) + ' ' + (it.q > 1 && !/[sx]$/.test(u) ? u + 's' : u); };
   const plats = r => { const ms = day ? r.meals : [].concat.apply([], Object.keys(r.semaine).map(d => r.semaine[d])); return ms.map(m => m.items.filter(it => it.x || (foods[it.a] && foods[it.a].c !== 'leg')).map(nom).slice(0, 3).join(' + ')).filter(Boolean); };
   const heure = () => { if (jour !== Apex.today()) return '07:00'; const d = new Date(); return Apex.pad(d.getHours()) + ':' + Apex.pad(Math.floor(d.getMinutes() / 15) * 15); };
   /* séance déjà faite (heure + durée dépassées) ou à venir, d'après l'heure actuelle */
@@ -6438,9 +6445,12 @@ function Analytics({ date }) {
 const CAN_SCAN = !!window.APEX_STANDALONE;
 const r1 = v => Math.round(v * 10) / 10;
 
+/* Chiffre de contrôle des codes EAN / UPC : détecte un numéro mal recopié. */
+const gtinOk = c => /^\d{8}$|^\d{12,14}$/.test(c) && c.split('').reverse().reduce((s, d, i) => s + Number(d) * (i % 2 ? 3 : 1), 0) % 10 === 0;
 async function offLookup(code) {
   const c = String(code).replace(/\D/g, ''); if (c.length < 8 || c.length > 14) throw new Error('code');
-  const r = await fetch('https://world.openfoodfacts.org/api/v2/product/' + c + '.json?fields=product_name,brands,nutriments,serving_quantity,product_quantity,quantity', { headers: { Accept: 'application/json' } });
+  const r = await fetch('https://world.openfoodfacts.org/api/v2/product/' + c + '.json?fields=product_name,brands,nutriments,serving_quantity,product_quantity,quantity,product_quantity_unit', { headers: { Accept: 'application/json' } });
+  if (r.status === 404) return null;   // Open Food Facts répond 404 quand le produit n'existe pas : ce n'est pas une panne
   if (!r.ok) throw new Error('http');
   const j = await r.json(); if (!j || j.status !== 1 || !j.product) return null;
   return offProd(j.product, c);
@@ -6455,8 +6465,12 @@ function paquetDe(p) {
 function offProd(p, c) {
   const nu = p.nutriments || {}, g = k => (typeof nu[k + '_100g'] === 'number' ? nu[k + '_100g'] : null);
   let kcal = g('energy-kcal'); if (kcal == null && g('energy') != null) kcal = g('energy') / 4.184;
+  const calc = 4 * (g('proteins') || 0) + 4 * (g('carbohydrates') || 0) + 9 * (g('fat') || 0);
+  /* énergie absente, ou saisie en kJ à la place des kcal : recalculée avec les macros */
+  if (calc > 0 && calc <= 900 && (kcal == null || kcal > 900 || (calc > 30 && kcal > calc * 3))) kcal = calc;
+  const ml = p.product_quantity_unit === 'ml' || /\d\s*(ml|cl|l)\b/i.test(String(p.quantity || '')) ? 1 : 0;
   const name = [p.brands ? String(p.brands).split(',')[0].trim() : '', p.product_name || ''].filter(Boolean).join(' ').slice(0, 60) || 'Produit ' + c, dose = Number(p.serving_quantity);
-  return { n: name, k: kcal == null ? null : Math.round(kcal), p: r1(g('proteins') || 0), g: r1(g('carbohydrates') || 0), l: r1(g('fat') || 0), f: r1(g('fiber') || 0), dose: dose > 0 && dose <= 200 ? Math.round(dose) : null, paquet: paquetDe(p), code: c };
+  return { n: name, k: kcal == null ? null : Math.round(kcal), p: r1(g('proteins') || 0), g: r1(g('carbohydrates') || 0), l: r1(g('fat') || 0), f: r1(g('fiber') || 0), dose: dose > 0 && dose <= 200 ? Math.round(dose) : null, paquet: paquetDe(p), ml, code: c };
 }
 /* Recherche par nom dans les produits vendus en France (Open Food Facts) : seulement sur appui, jamais en tapant.
    Moteur rapide (search.openfoodfacts.org, produits en français, les plus populaires d'abord) puis valeurs de chaque produit ;
@@ -6469,10 +6483,10 @@ async function offSearch(q) {
     const r = await fetch('https://search.openfoodfacts.org/search?q=' + encodeURIComponent(q.slice(0, 80) + ' lc:fr') + '&sort_by=-popularity_key&page_size=14&fields=code');
     if (!r.ok) throw new Error('http');
     const codes = ((await r.json()).hits || []).map(h => h.code).filter(Boolean);
-    const prods = await Promise.all(codes.map(c => fetch('https://world.openfoodfacts.org/api/v2/product/' + c + '.json?fields=product_name,brands,nutriments,serving_quantity').then(x => (x.ok ? x.json() : null)).catch(() => null)));
+    const prods = await Promise.all(codes.map(c => fetch('https://world.openfoodfacts.org/api/v2/product/' + c + '.json?fields=product_name,brands,nutriments,serving_quantity,quantity,product_quantity_unit').then(x => (x.ok ? x.json() : null)).catch(() => null)));
     res = prods.map((j, n) => (j && j.status === 1 && j.product ? offProd(j.product, codes[n]) : null)).filter(Boolean);
   } catch (e) {
-    const r = await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_terms=' + encodeURIComponent(q.slice(0, 80)) + '&json=1&page_size=24&fields=code,product_name,brands,nutriments,serving_quantity');
+    const r = await fetch('https://world.openfoodfacts.org/cgi/search.pl?search_terms=' + encodeURIComponent(q.slice(0, 80)) + '&json=1&page_size=24&fields=code,product_name,brands,nutriments,serving_quantity,quantity,product_quantity_unit');
     if (!r.ok) throw new Error('http');
     res = ((await r.json()).products || []).map(p => offProd(p, p.code));
   }
@@ -6495,7 +6509,7 @@ const roleDe = p => (p.p >= 15 ? 'P' : p.g >= 40 ? 'G' : p.l >= 30 ? 'L' : '');
 /* Produit scanné → aliment de ma base (valeurs pour 100 g, portion si connue). Renvoie son id. */
 /* entier = true (scan) : si le poids du paquet est connu, la quantité par défaut est le paquet ENTIER, en grammes (à toi de régler ta portion) */
 function ajouterProduit(p, entier) {
-  const tout = entier && p.paquet > 0, id = 'u_' + Apex.uid(), f = { id, n: p.n, c: 'perso', r: roleDe(p), k: p.k || 0, p: p.p || 0, g: p.g || 0, l: p.l || 0, f: p.f || 0, d: tout ? p.paquet : p.dose ? 1 : 100, u: !tout && p.dose ? ['portion ' + p.dose + ' g', p.dose] : null, etq: 0 };
+  const tout = entier && p.paquet > 0, id = 'u_' + Apex.uid(), f = { id, n: p.n, c: 'perso', r: roleDe(p), k: p.k || 0, p: p.p || 0, g: p.g || 0, l: p.l || 0, f: p.f || 0, d: tout ? p.paquet : p.dose ? 1 : 100, u: !tout && p.dose ? ['portion ' + p.dose + (p.ml ? ' ml' : ' g'), p.dose] : null, ml: p.ml || 0, etq: 0 };
   Store.patch('cfg', null, { aliments: Object.assign({}, Store.cfg().aliments, { [id]: f }) }); return id;
 }
 
@@ -6523,7 +6537,7 @@ function ScanSheet({ title, onProduct, onClose }) {
     if (done.current) return; setBusy(true); setErr('');
     try {
       const p = await offLookup(c);
-      if (!p) { setErr('Produit introuvable dans Open Food Facts. Saisis les valeurs à la main.'); setBusy(false); return; }
+      if (!p) { const n = String(c).replace(/\D/g, ''); setErr(gtinOk(n) ? 'Ce produit n’est pas dans Open Food Facts. Saisis les valeurs de l’étiquette à la main.' : 'Numéro probablement mal recopié : vérifie les chiffres sous le code-barres (souvent 13).'); setBusy(false); return; }
       if (p.k == null) { setErr('Valeurs nutritionnelles absentes pour ce produit. Saisis-les à la main.'); setBusy(false); return; }
       done.current = true; onProduct(p); onClose();
     } catch (e) { setErr(e && e.message === 'code' ? 'Code-barres invalide (8 à 14 chiffres).' : 'Recherche impossible : vérifie ta connexion.'); setBusy(false); }
