@@ -4431,7 +4431,7 @@ function BilanSemaine({ date }) {
 /* Calendrier de l'Avent (fenêtre ouverte au lancement et par le bouton cadeau) : en décembre, une case de plus chaque jour (les précédentes restent ouvrables). */
 const AventRecette = ({ r }) => html`<div className="avent-r"><b>${r[0]}</b><small>${r[3]}</small><p><em>Ingrédients :</em> ${r[1]}.</p><p>${r[2]}</p></div>`;
 function Avent({ onClose }) {
-  const date = Apex.today();
+  const date = Apex.today(), decal = date.slice(0, 4) === '2026' ? 6 : 0;   // les cases portent la date : du 7 au 24 en 2026
   const st = useStore(), S = st.get(), cfg = st.cfg(), max = Apex.aventJour(date), [sel, setSel] = useState(0);
   const an = date.slice(0, 4) + '-7', a = cfg.avent && cfg.avent.an === an ? cfg.avent : { an, o: [], f: [], q: {} };
   const n = a.o.filter(d => d < Apex.AVENT.length).length, c = sel ? Apex.AVENT[sel - 1] : null;
@@ -4444,7 +4444,7 @@ function Avent({ onClose }) {
   return html`<${Sheet} title="🎄 Calendrier de l’Avent" onClose=${onClose}>
     <p className="mut">${a.o.length + ' / ' + Apex.AVENT.length + ' cases ouvertes · ' + a.f.length + ' défi' + (a.f.length > 1 ? 's' : '') + ' réussi' + (a.f.length > 1 ? 's' : '')}</p>
     <div className="avent-g">${Apex.AVENT.map((x, i) => { const d = i + 1, ouv = a.o.includes(d);
-      return html`<button key=${d} type="button" className=${cx('avent-c', ouv && 'ouv', d === max && !ouv && 'auj', sel === d && 'sel')} disabled=${d > max} aria-expanded=${sel === d} aria-label=${'Case ' + d + (d > max ? ', pas encore disponible' : ouv ? ', déjà ouverte' : ', à ouvrir')} onClick=${() => ouvrir(d)}><b>${d}</b><span aria-hidden="true">${ouv ? (x.r ? '🍽️' : x.d ? (a.f.includes(d) ? '✅' : '🎯') : x.q ? '❓' : x.f ? '🎁' : x.t ? '🎨' : '💡') : d > max ? '🔒' : '🎁'}</span></button>`; })}</div>
+      return html`<button key=${d} type="button" className=${cx('avent-c', ouv && 'ouv', d === max && !ouv && 'auj', sel === d && 'sel')} disabled=${d > max} aria-expanded=${sel === d} aria-label=${'Case du ' + (d + decal) + (d > max ? ', pas encore disponible' : ouv ? ', déjà ouverte' : ', à ouvrir')} onClick=${() => ouvrir(d)}><b>${d + decal}</b><span aria-hidden="true">${ouv ? (x.r ? '🍽️' : x.d ? (a.f.includes(d) ? '✅' : '🎯') : x.q ? '❓' : x.f ? '🎁' : x.t ? '🎨' : '💡') : d > max ? '🔒' : '🎁'}</span></button>`; })}</div>
     ${c ? html`<div className="avent-o" aria-live="polite">
       ${c.t ? html`<p><b>🎨 Thème de Noël débloqué !</b> Couleurs de fête et neige dans toute l’app.</p><button type="button" className="btn pri wide" onClick=${() => { const on = cfg.theme === c.t; Store.patch('cfg', null, { theme: on ? '' : c.t }); toast(on ? 'Thème retiré' : 'Thème de Noël appliqué 🎄'); }}>${cfg.theme === c.t ? 'Revenir au thème orange' : 'Appliquer le thème'}</button><p className="mut">Tu le retrouves dans Paramètres › Apparence.</p>` : null}
       ${c.r ? html`<${AventRecette} r=${c.r} />` : null}
