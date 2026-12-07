@@ -4497,6 +4497,7 @@ function Avent({ onClose }) {
   const date = Apex.today(), decal = date.slice(0, 4) === '2026' ? 6 : 0;   // les cases portent la date : du 7 au 24 en 2026
   const st = useStore(), S = st.get(), cfg = st.cfg(), max = Apex.aventJour(date), [sel, setSel] = useState(0);
   const an = date.slice(0, 4) + '-7', a = cfg.avent && cfg.avent.an === an ? cfg.avent : { an, o: [], f: [], q: {} };
+  const noelDans = Math.max(0, 25 - +date.slice(8));
   const n = a.o.filter(d => d < Apex.AVENT.length).length, c = sel ? Apex.AVENT[sel - 1] : null;
   const garder = p => Store.patch('cfg', null, { avent: Object.assign({}, a, p) });
   const reussi = !!(c && c.d && !a.f.includes(sel) && Apex.aventDefi(c.d[0], S.journal[date], S.seances[date], cfg));
@@ -4505,13 +4506,17 @@ function Avent({ onClose }) {
   const ouvrir = d => { setSel(sel === d ? 0 : d); if (!a.o.includes(d)) garder({ o: a.o.concat([d]) }); };
   const rep = c && c.q ? a.q[sel] : undefined;
   return html`<${Sheet} title="🎄 Calendrier de l’Avent" onClose=${onClose}>
-    <p className="mut">${a.o.length + ' / ' + Apex.AVENT.length + ' cases ouvertes · ' + a.f.length + ' défi' + (a.f.length > 1 ? 's' : '') + ' réussi' + (a.f.length > 1 ? 's' : '')}</p>
-    <ul className="avent-rec" aria-label="Récompenses à débloquer">${Apex.aventRecompenses(a).map(x => { const actif = x.type === 'theme' ? cfg.theme === x.id : cfg.badge === x.id;
-      return html`<li key=${x.id} className=${cx(x.fait && 'ok')}><i aria-hidden="true">${x.fait ? x.ico : '🔒'}</i><span><b>${x.nom}</b><small>${x.fait ? (x.type === 'theme' ? 'Débloqué' : 'Débloqué : il peut remplacer le cadeau en haut') : x.regle + ' · ' + x.n + ' / ' + x.but}</small></span>
-        ${x.fait ? html`<button type="button" className=${cx('btn sm', !actif && 'pri')} onClick=${() => Store.patch('cfg', null, x.type === 'theme' ? { theme: actif ? '' : x.id } : { badge: actif ? '' : x.id })}>${actif ? 'Retirer' : x.type === 'theme' ? 'Appliquer' : 'Porter'}</button>` : null}</li>`; })}</ul>
+    <div className="avent-hero">
+      <span className="avent-sapin" aria-hidden="true">🎄</span>
+      <b>${noelDans > 1 ? 'Noël dans ' + noelDans + ' jours' : noelDans === 1 ? 'Noël, c’est demain !' : 'Joyeux Noël !'}</b>
+      <small>${a.o.length + ' / ' + Apex.AVENT.length + ' cases ouvertes · ' + a.f.length + ' défi' + (a.f.length > 1 ? 's' : '') + ' réussi' + (a.f.length > 1 ? 's' : '')}</small>
+      <div className="avent-bar" role="progressbar" aria-label="Progression vers le cadeau final" aria-valuemin="0" aria-valuemax=${Apex.AVENT_MIN} aria-valuenow=${Math.min(n, Apex.AVENT_MIN)}><i style=${{ width: Math.min(100, n / Apex.AVENT_MIN * 100) + '%' }}></i><span aria-hidden="true">🎁</span></div>
+      <small>${n >= Apex.AVENT_MIN ? 'Cadeau final assuré : rendez-vous le 24.' : 'Encore ' + (Apex.AVENT_MIN - n) + ' cases pour le cadeau final'}</small>
+      ${!a.o.includes(max) ? html`<button type="button" className="avent-cta" onClick=${() => ouvrir(max)}>✨ Ouvrir la case du ${max + decal}</button>` : null}
+    </div>
     <div className="avent-g">${Apex.AVENT.map((x, i) => { const d = i + 1, ouv = a.o.includes(d);
       return html`<button key=${d} type="button" className=${cx('avent-c', ouv && 'ouv', d === max && !ouv && 'auj', sel === d && 'sel')} disabled=${d > max} aria-expanded=${sel === d} aria-label=${'Case du ' + (d + decal) + (d > max ? ', pas encore disponible' : ouv ? ', déjà ouverte' : ', à ouvrir')} onClick=${() => ouvrir(d)}><b>${d + decal}</b><span aria-hidden="true">${ouv ? (x.r ? '🍽️' : x.d ? (a.f.includes(d) ? '✅' : '🎯') : x.q ? '❓' : x.f ? '🎁' : x.t ? '🎨' : '💡') : d > max ? '🔒' : '🎁'}</span></button>`; })}</div>
-    ${c ? html`<div className="avent-o" aria-live="polite">
+    ${c ? html`<div key=${sel} className="avent-o" aria-live="polite" ref=${el => el && !el.dataset.vu && (el.dataset.vu = 1, el.scrollIntoView({ block: 'nearest', behavior: MOINS_ANIM() ? 'auto' : 'smooth' }))}>
       ${c.t ? html`<p><b>🎨 Thème de Noël débloqué !</b> Couleurs de fête et neige dans toute l’app.</p><button type="button" className="btn pri wide" onClick=${() => { const on = cfg.theme === c.t; Store.patch('cfg', null, { theme: on ? '' : c.t }); toast(on ? 'Thème retiré' : 'Thème de Noël appliqué 🎄'); }}>${cfg.theme === c.t ? 'Revenir au thème orange' : 'Appliquer le thème'}</button><p className="mut">Tu le retrouves dans Paramètres › Apparence.</p>` : null}
       ${c.r ? html`<${AventRecette} r=${c.r} />` : null}
       ${c.a ? html`<p><b>Astuce des fêtes.</b> ${c.a}</p>` : null}
@@ -4519,6 +4524,10 @@ function Avent({ onClose }) {
       ${c.q ? html`<p><b>${c.q[0]}</b></p><div className="avent-q">${c.q[1].map((t, i) => html`<button key=${i} type="button" className=${cx('btn', rep !== undefined && i === c.q[2] && 'ok', rep === i && i !== c.q[2] && 'ko')} disabled=${rep !== undefined} onClick=${() => garder({ q: Object.assign({}, a.q, { [sel]: i }) })}>${t}${rep !== undefined && i === c.q[2] ? ' ✓' : rep === i ? ' ✗' : ''}</button>`)}</div>${rep !== undefined ? html`<p>${rep === c.q[2] ? 'Bonne réponse. ' : 'Raté. '}${c.q[3]}</p>` : null}` : null}
       ${c.f ? (n >= Apex.AVENT_MIN ? html`<p><b>Joyeux Noël !</b> Voici ton cadeau : 3 recettes de réveillon.</p>${c.f.map(r => html`<${AventRecette} key=${r[0]} r=${r} />`)}` : html`<p>Le cadeau final s’ouvre avec ${Apex.AVENT_MIN} cases ouvertes. Tu en as ${n} : il reste les précédentes à rattraper.</p>`) : null}
     </div>` : null}
+    <h3 className="avent-t">Tes récompenses</h3>
+    <ul className="avent-rec">${Apex.aventRecompenses(a).map(x => { const actif = x.type === 'theme' ? cfg.theme === x.id : cfg.badge === x.id;
+      return html`<li key=${x.id} className=${cx(x.fait && 'ok')}><i aria-hidden="true">${x.fait ? x.ico : '🔒'}</i><b>${x.nom.replace(/^(Badge|Thème) /, '')}</b>
+        ${x.fait ? html`<button type="button" className=${cx('btn sm', !actif && 'pri')} aria-label=${(actif ? 'Retirer ' : x.type === 'theme' ? 'Appliquer ' : 'Porter ') + x.nom} onClick=${() => Store.patch('cfg', null, x.type === 'theme' ? { theme: actif ? '' : x.id } : { badge: actif ? '' : x.id })}>${actif ? 'Retirer' : x.type === 'theme' ? 'Appliquer' : 'Porter'}</button>` : html`<small>${x.regle}<br />${x.n} / ${x.but}</small>`}</li>`; })}</ul>
   <//>`;
 }
 function Dashboard({ date, go, setDate }) {
