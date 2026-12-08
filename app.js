@@ -3031,10 +3031,24 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     return { semaine, totaux, manquants };
   }
   /* Repas du journal à partir du modèle fixe (nouveaux identifiants, rien de coché). */
-  const repasDepuisFixe = tpl => tpl.map(m => ({ id: m.id, nom: m.nom, h: m.h, ok: false, items: m.items.map(x => ({ id: A.uid(), a: x.a, q: x.q })) })).filter(m => m.items.length);
+  const repasDepuisFixe = tpl => tpl.map(m => ({ id: A.uid(), nom: m.nom, h: m.h, ok: false, items: m.items.map(x => ({ id: A.uid(), a: x.a, q: x.q })) })).filter(m => m.items.length);
   /* Repas vides en double d'un repas rempli (« Petit-déj » vide à côté de « Petit-déjeuner ») : à retirer. Même début de nom = même repas. */
   const cleRepas = n => String(n || '').toLowerCase().normalize('NFD').replace(/[^a-z]/g, '').slice(0, 6);
   const repasDoublons = ms => { const pleins = (ms || []).filter(m => (m.items || []).length).map(m => cleRepas(m.nom)); return (ms || []).filter(m => !(m.items || []).length && !m.ok && !m.extra && pleins.indexOf(cleRepas(m.nom)) >= 0); }; // un repas ajouté à la main (extra) n'est jamais retiré
+  /* Repas ajoutés à une journée entamée : un repas déjà mangé n'est pas reproposé (un pour un, par nom). */
+  const completerJour = (manges, neufs) => { const reste = neufs.slice(); manges.forEach(m => { const k = reste.findIndex(n => cleRepas(n.nom) === cleRepas(m.nom)); if (k >= 0) reste.splice(k, 1); }); return manges.concat(reste); };
+  /* Répare une journée : identifiants en double (cocher un repas en cochait un autre), copie non cochée d'un même repas
+     (même nom, même heure, mêmes aliments), repas vide en double. Rend le tableau reçu si tout va bien. */
+  const repasSains = ms => {
+    if (!Array.isArray(ms)) return ms;
+    const sig = m => ((m.items || []).length ? cleRepas(m.nom) + '|' + (m.h || '') + '|' + m.items.map(it => it.a || (it.x && it.x.n)).sort().join() : '');
+    const vus = {}, garde = {}; let change = false;
+    ms.forEach(m => { const k = sig(m); if (k && (!garde[k] || (m.ok && !garde[k].ok))) garde[k] = m; });
+    let out = ms.filter(m => { const k = sig(m), ok = !k || m.ok || m.extra || garde[k] === m; if (!ok) change = true; return ok; });
+    const vides = repasDoublons(out); if (vides.length) { change = true; out = out.filter(m => vides.indexOf(m) < 0); }
+    out = out.map(m => { let id = m.id; for (let n = 2; vus[id]; n++) id = m.id + '-' + n; vus[id] = 1; if (id === m.id) return m; change = true; return Object.assign({}, m, { id }); }); // identifiant stable : le même à chaque affichage
+    return change ? out : ms;
+  };
 
   /* planDuJour : un jour importé (repas « fixe ») garde les quantités écrites, sans recalage. */
   const planAvant = A.planDuJour;
@@ -3044,7 +3058,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     return planAvant(cfg, statut, cible, date);
   };
 
-  Object.assign(A, { repasDoublons, lireAliment, lireMenu, cleAliment: cle, candidatsImport: candidats, aReconnaitre, promptReconnaissance, lireReconnaissance, alimentNeuf, quantiteImport: quantite, construireSemaine, repasDepuisFixe });
+  Object.assign(A, { repasSains, completerJour, repasDoublons, lireAliment, lireMenu, cleAliment: cle, candidatsImport: candidats, aReconnaitre, promptReconnaissance, lireReconnaissance, alimentNeuf, quantiteImport: quantite, construireSemaine, repasDepuisFixe });
 })();
 
 /* ---- 14-program-logic.js ---- */
@@ -5137,7 +5151,7 @@ function ImportMenuSheet({ onClose, jour }) {
   const enregistrerJour = () => {
     const cfg = Store.cfg(), j = Store.get().journal[jour] || {}, tpl = res.semaine[Apex.dow(jour)] || res.semaine[ordre[0]];
     Store.patch('cfg', null, { aliments: Object.assign({}, cfg.aliments, res.neufs) });
-    Store.patch('journal', jour, { date: jour, repas: (j.repas || []).filter(m => m.ok).concat(Apex.repasDepuisFixe(tpl)), man: null });
+    Store.patch('journal', jour, { date: jour, repas: Apex.completerJour((j.repas || []).filter(m => m.ok), Apex.repasDepuisFixe(tpl)), man: null });
     toast('Menu du jour ajouté'); onClose();
   };
   const enregistrer = () => {
@@ -5248,7 +5262,7 @@ function MenusFaitsSheet({ cfg, onClose, jour }) {
   const prendre = id => { Store.patch('cfg', null, { repasMode: 'perso', repasProg: id, repasSemaine: Apex.semaineDepuis(cfg, id) }); toast('Ta semaine est prête : ajuste chaque jour'); onClose(); };
   const prendreJour = id => {
     const j = Store.get().journal[jour] || {}, c = Apex.cibleDuJour(cfg, j, jour), plan = Apex.planDuJour(Object.assign({}, cfg, { repasMode: 'programme', repasProg: id }), c.statut, c, jour);
-    Store.patch('journal', jour, { date: jour, repas: (j.repas || []).filter(m => m.ok).concat(plan.filter(m => !(j.repas || []).some(x => x.ok && norm(x.nom) === norm(m.nom))).map(m => Object.assign({}, m, { id: Apex.uid(), ok: false }))), man: null }); // un repas déjà mangé n'est pas reproposé
+    Store.patch('journal', jour, { date: jour, repas: Apex.completerJour((j.repas || []).filter(m => m.ok), plan.map(m => Object.assign({}, m, { id: Apex.uid(), ok: false }))), man: null }); // un repas déjà mangé n'est pas reproposé
     toast('Menu du jour prêt : ajuste ce que tu veux'); onClose();
   };
   if (sel && jour) { const p = Apex.PROGRAMMES[sel], rep = Apex.programmeJour(cfg, sel, Apex.dow(jour)) || [], foods = Apex.allFoods(cfg);
@@ -5363,7 +5377,7 @@ function MenuIASheet({ onClose, jour }) {
   const apply = () => {
     if (day) {
       const neufs = res.meals.map(m => Object.assign({}, m, { id: Apex.uid(), ok: false, items: m.items.map(it => Object.assign({}, it, { id: Apex.uid() })) }));
-      Store.patch('journal', jour, { date: jour, repas: manges.concat(neufs), man: null });
+      Store.patch('journal', jour, { date: jour, repas: Apex.completerJour(manges, neufs), man: null });
       toast(manges.length ? 'Ta journée est complétée' : 'Ta journée est prête'); onClose(); return;
     }
     Store.patch('cfg', null, { repasMode: 'perso', repasSemaine: res.semaine }); toast('Ta semaine est prête. Charge le menu de chaque jour dans l’onglet Repas.'); onClose();
@@ -5440,7 +5454,7 @@ const slotsVides = (cfg, statut, date, j) => { const hs = statut === 'salle' && 
   return (hs ? Apex.horairesJour('05:00', repasNb(cfg), { h: hs, duree: (cfg.q && cfg.q.duree) || 60 }) : (SLOTS_N[statut] || SLOTS_N.repos)[repasNb(cfg)]).map(s => ({ id: Apex.uid(), nom: s[0], h: s[1], ok: false, items: [] })); };
 function Repas({ date }) {
   const st = useStore(), S = st.get(), cfg = st.cfg(), foods = Apex.allFoods(cfg);
-  const j = S.journal[date] || {}, meals = j.repas || [], c = Apex.cibleDuJour(cfg, j, date), t = Apex.totJour(j, foods);
+  const j = S.journal[date] || {}, meals = Apex.repasSains(j.repas) || [], c = Apex.cibleDuJour(cfg, j, date), t = Apex.totJour(j, foods);
   const [sheet, setSheet] = useState(null), [wk, setWk] = useState(''), [ia, setIa] = useState(false), [iaJ, setIaJ] = useState(false), [lib, setLib] = useState(false), [frigo, setFrigo] = useState(false), [imp, setImp] = useState(false);
   const put = ms => Store.patch('journal', date, { date, repas: ms });
   const mapMeal = (mid, fn) => put(meals.map(m => (m.id === mid ? fn(m) : m)));
@@ -5461,7 +5475,7 @@ function Repas({ date }) {
     if (man || (j.repas || []).some(m => m.ok || (m.items || []).length)) return;
     if (mode === 'perso' && semOk) put(Apex.planDuJour(cfg, c.statut, c, date)); else if (j.repas == null) put(slotsVides(cfg, c.statut, date, j));
   }, [date, c.statut, semOk]);
-  useEffect(() => { const d = Apex.repasDoublons(j.repas); if (d.length) put(j.repas.filter(m => d.indexOf(m) < 0)); }, [date, (j.repas || []).map(m => m.nom + (m.items || []).length).join()]);
+  useEffect(() => { const sains = Apex.repasSains(j.repas); if (sains !== j.repas) put(sains); }, [date, (j.repas || []).map(m => m.id + m.nom + (m.items || []).length + !!m.ok).join()]);
   /* Changer le nombre de repas : si la journée est encore vide, ses repas sont recréés ; sinon on garde ce qui est rempli. */
   const setNb = n => { Store.patch('cfg', null, { repasNb: n }); if (vide && !man) put(slotsVides(Object.assign({}, cfg, { repasNb: n }), c.statut, date, j)); toast(n + ' repas par jour'); };
   const gen = () => { put(Apex.planDuJour(cfg, c.statut, c, date)); toast('Menu du ' + jourNom + ' chargé, calé sur ' + f0(c.kcal) + ' kcal'); };
