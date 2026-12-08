@@ -933,6 +933,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
       : { obj, p, pMin: 1.6, pMax: 2.2, l, lMin: 0.7, lMax: 1.1, gMin: 3, gMax: 5 };
   }
 
+  /* Au-delà d'un IMC de 30, protéines et lipides se calculent sur le poids à IMC 30 (sinon les glucides tombent à zéro).
+     Sauf masse grasse connue et basse : un gabarit très musclé garde son vrai poids. */
+  const poidsRef = (kg, taille, mg) => (taille > 0 && !(mg >= 4 && mg <= 20) ? Math.min(kg, 30 * Math.pow(taille / 100, 2)) : kg);
+  const KCAL_MAX = 6000;
+
   /* ---------- calories ---------- */
   function calcPlan(q) {
     const kg = q.poids, warn = [], n = clamp(Math.round(q.seances || 0), 0, 7);
@@ -950,12 +955,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     if (obj === 'seche') { const cap = 0.01 * kg * 7700 / 7; if (-delta > cap) { delta = -cap; warn.push('Déficit plafonné à 1 % du poids par semaine.'); } }
     if (obj === 'seche' && q.age < 18) { const lim = -tdee * 0.1; if (delta < lim) delta = lim; warn.push('Moins de 18 ans : tu es en pleine croissance, le déficit est limité à 10 % et une perte de poids se fait avec l’avis d’un médecin ou d’un diététicien.'); }
     if (q.age >= 65 && obj === 'seche') warn.push('Après 65 ans, garde au moins 1,2 g de protéines par kg et parle-en à ton médecin avant une perte de poids.');
+    const imc = v => v / Math.pow(q.taille / 100, 2);
+    if (obj === 'seche' && imc(kg) < 18.5) { delta = 0; warn.push('Ton poids est déjà sous la zone de référence (IMC ' + imc(kg).toFixed(1).replace('.', ',') + ') : pas de déficit, tes calories restent au maintien. Parles-en à un médecin ou à un diététicien.'); }
+    else if (obj === 'seche' && q.poidsCible > 0 && imc(q.poidsCible) < 18.5) warn.push('Ton poids visé est sous la zone de référence (IMC ' + imc(q.poidsCible).toFixed(1).replace('.', ',') + ') : vise plus haut, ou demande l’avis d’un médecin.');
     const floor = Math.max(q.sexe === 'F' ? 1200 : 1500, 0.9 * bmr);
     let avg = tdee + delta;
     if (avg < floor) { avg = floor; delta = avg - tdee; warn.push('Calories relevées au plancher de sécurité (' + rd(floor) + ' kcal).'); }
     const rm = recoMacros(q), gkg = rm.p, lkg = rm.l;
-    let P = Math.round(gkg * kg); if (P * 4 > avg * 0.35) P = Math.round(avg * 0.35 / 4);
-    const L = Math.max(Math.round(0.6 * kg), Math.min(Math.round(lkg * kg), Math.round((avg - P * 4) * 0.5 / 9)));
+    const ref = poidsRef(kg, q.taille, mg);
+    let P = Math.round(gkg * ref); if (P * 4 > avg * 0.35) P = Math.round(avg * 0.35 / 4);
+    const L = Math.max(Math.round(0.6 * ref), Math.min(Math.round(lkg * ref), Math.round((avg - P * 4) * 0.5 / 9)));
     let salleK = avg, reposK = avg;
     /* Chaque jour a sa propre dépense : repos = métabolisme, quotidien, pas, cardio ; jour actif = la même chose + la séance du jour
        (muscu et autres sports de la semaine répartis sur les jours actifs). Le même % d'objectif s'applique aux deux,
@@ -965,11 +974,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
       salleK = actifT * r; reposK = reposT * r;
       if (reposK < floor) { reposK = floor; salleK = (7 * avg - (7 - actifs) * floor) / actifs; }
     }
+    if (Math.max(salleK, reposK) > KCAL_MAX) { salleK = Math.min(salleK, KCAL_MAX); reposK = Math.min(reposK, KCAL_MAX); warn.push('Calories plafonnées à 6 000 kcal par jour : vérifie tes pas, ta durée de séance et ton cardio.'); }
     const mk = k => { const kk = rd(k); return { kcal: kk, p: P, g: Math.max(0, Math.round((kk - 4 * P - 9 * L) / 4)), l: L }; };
     const kgSem = delta * 7 / 7700;
     return {
       bmr, tdee, delta, avg, n, actifs, mg, it, warn, nap: tdee / bmr, kgSem, pctSem: kgSem / kg * 100,
-      salle: mk(salleK), repos: mk(reposK), planchers: { kcal: rd(floor), p: Math.round(P * 0.9 / 5) * 5, l: Math.min(L, Math.max(40, Math.round(0.65 * kg))) },
+      salle: mk(salleK), repos: mk(reposK), planchers: { kcal: rd(floor), p: Math.round(P * 0.9 / 5) * 5, l: Math.min(L, Math.max(40, Math.round(0.65 * ref))) },
       parts: { base: bmr * jobF, steps: stepsK, train: trainK, cardio: cardioK, sport: sportK },
     };
   }
@@ -1332,7 +1342,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     return { obj, objTxt: OBJ_TXT[obj], sexe, rythme, focus, prenom: String(p.prenom || '').trim(), ligne: (p.prenom ? 'prénom ' + String(p.prenom).trim() + ', ' : '') + sexe + ', ' + p.age + ' ans, ' + p.taille + ' cm, départ ' + p.poidsDepart + ' kg le ' + p.dateDepart + ', cible ' + p.poidsCible + ' kg' };
   }
 
-  Object.assign(A, { prioriserFaibles, SPLIT_CHOIX, SPLIT_N, splitNorm, iaProfil, completerProgramme, ajusterDuree, OBJECTIFS, INTENSITES, intensites, calcPlan, recoMacros, planToCfg, SPORTS, sportsNorm, sportsKcal, joursSports, joursMuscu, FOCUS_CHOIX, VOL, cibleVolume, focusGroupes, focusEclate, plafonnerVolume, SPLITS, SPLIT_TYPES, splitBase, splitSuggere, genProgramme, volumeGroupe, validerProgrammeIA, exclusIds, modelesPour, wheyAliments, SUPP_CHOIX, suppsListe });
+  Object.assign(A, { prioriserFaibles, SPLIT_CHOIX, SPLIT_N, splitNorm, iaProfil, completerProgramme, ajusterDuree, OBJECTIFS, INTENSITES, intensites, calcPlan, poidsRef, recoMacros, planToCfg, SPORTS, sportsNorm, sportsKcal, joursSports, joursMuscu, FOCUS_CHOIX, VOL, cibleVolume, focusGroupes, focusEclate, plafonnerVolume, SPLITS, SPLIT_TYPES, splitBase, splitSuggere, genProgramme, volumeGroupe, validerProgrammeIA, exclusIds, modelesPour, wheyAliments, SUPP_CHOIX, suppsListe });
 })();
 
 /* ---- 12-adapt-logic.js ---- */
@@ -3214,8 +3224,11 @@ const Store = (() => {
   const collOf = key => (key === 'cfg' ? 'cfg' : key.slice(0, key.indexOf('/')));
   const idOf = key => key.slice(key.indexOf('/') + 1);
 
+  let abime = false;
   try {
-    const o = JSON.parse(localStorage.getItem(LS) || 'null');
+    const brut = localStorage.getItem(LS); let o = null;
+    try { o = JSON.parse(brut || 'null'); } catch (e) { /* illisible */ }
+    if (brut && !(o && isObj(o.s))) { abime = true; localStorage.setItem(LS + ':abime', brut); } // la copie est faite avant toute réécriture
     if (o && isObj(o.s)) {
       ['cfg'].concat(COLLS).forEach(c => { if (isObj(o.s[c])) s[c] = o.s[c]; });
       if (isObj(o.dirty)) dirty = o.dirty;
@@ -3405,7 +3418,7 @@ const Store = (() => {
     sub: f => { subs.add(f); return () => subs.delete(f); },
     sync: () => sync, caps: () => caps, pendingKeys: () => Object.keys(dirty).length,
     patch, del, replace, connect, refreshAI, exportAll, importAll,
-    cloud: () => !!cloud, pullNow: () => cloudPull(), adopt, wipe, hasData, saveNow,
+    cloud: () => !!cloud, pullNow: () => cloudPull(), adopt, wipe, hasData, saveNow, abime,
   };
 })();
 
@@ -4475,16 +4488,17 @@ function BilanSemaine({ date }) {
     } catch (e) { setErr(aiMsg(e)); }
     setTxt(''); setBusy(false);
   };
-  const auto = cfg.bilanAuto !== false;
+  const auto = cfg.bilanAuto === true;
   useEffect(() => { if (du && auto && bilanTente !== sem) run(); }, [du, auto]);
   if (date !== Apex.today() || (!dernier && !busy && !err && !du)) return null;
-  const secs = Apex.sectionsBilan(txt || (dernier && dernier.t) || ''), apercu = busy ? 'L’IA lit tes résultats…' : err ? err : du && !auto ? 'Touche pour générer celui de cette semaine' : secs.length ? secs[0].l[0] : 'Touche pour le générer';
+  const secs = Apex.sectionsBilan(txt || (dernier && dernier.t) || ''), apercu = busy ? 'L’IA lit tes résultats…' : err ? err : du && !auto ? (cfg.bilanAuto == null ? 'Touche pour choisir : automatique ou à la demande' : 'Touche pour générer celui de cette semaine') : secs.length ? secs[0].l[0] : 'Touche pour le générer';
   return html`<div className="c12">
     <button type="button" className="bilan-mini" onClick=${() => setVoir(true)}><${Icon} n="sparkles" s=${20} /><span><b>Ton bilan de la semaine</b><small>${apercu}</small></span><${Icon} n="chevR" s=${18} /></button>
     ${voir ? html`<${Sheet} title="Ton bilan de la semaine" onClose=${() => setVoir(false)}>
-      <p className="mut" aria-live="polite">${busy ? 'L’IA lit tes résultats…' : dernier ? 'Écrit le ' + dMid(dernier.d) + (auto ? ' · un nouveau chaque semaine' : '') : 'Écrit par l’IA chaque semaine'}</p>
+      <p className="mut" aria-live="polite">${busy ? 'L’IA lit tes résultats…' : dernier ? 'Écrit le ' + dMid(dernier.d) + (auto ? ' · un nouveau chaque semaine' : '') : 'Écrit par l’IA à partir de tes résultats'}</p>
       ${secs.map((x, k) => html`<details key=${x.t} className=${cx('bilan-s', k === 0 && 'une')} open=${k === 0}><summary>${x.t}</summary><ul>${x.l.map((l, n) => html`<li key=${n}>${l}</li>`)}</ul></details>`)}
       ${err ? html`<div className="note"><${Icon} n="alert" /><div><span>${err}</span></div></div>` : null}
+      ${cfg.bilanAuto == null && !busy ? html`<div className="note"><${Icon} n="sparkles" /><div><span>Recevoir ce bilan tout seul chaque semaine ? L’app enverrait alors à l’IA (Google) tes données de suivi : poids, repas, séances, sommeil, pas, jusqu’à 6 semaines.</span><div className="row"><button type="button" className="btn sm pri" onClick=${() => Store.patch('cfg', null, { bilanAuto: true })}>Oui, chaque semaine</button><button type="button" className="btn sm ghost" onClick=${() => Store.patch('cfg', null, { bilanAuto: false })}>Non</button></div></div></div>` : null}
       ${du && !busy ? html`<button type="button" className="btn pri wide" onClick=${run}><${Icon} n="sparkles" s=${18} />Générer le bilan de cette semaine</button>` : null}
       ${secs.length && !busy ? html`<${IaNote} court />` : null}
       ${auto && !busy ? html`<button type="button" className="btn sm ghost" onClick=${() => { Store.patch('cfg', null, { bilanAuto: false }); toast('Bilan automatique coupé (Paramètres › Intelligence artificielle)'); }}>Ne plus l’envoyer automatiquement</button>` : null}
@@ -4654,7 +4668,7 @@ function CheckIn({ date, go }) {
     forme: ok.forme ? 'énergie ' + d.energie / 2 + '/5 · récup ' + d.force / 2 + '/5' : (d.energie != null || d.force != null ? 'à compléter' : null), photos: nPh ? nPh + ' / ' + POSES.length : null };
   const fait = etapes.filter(e => ok[e[0]]).length;
   const upK = (k, f) => v => { setOpen(k); up(f)(v); };
-  const corps = k => k === 'poids' ? html`<${BigNum} id="ci-poids" label="Poids ce matin" unit="kg" value=${d.poids} onChange=${upK(k, 'poids')} step=${0.1} min=${40} max=${160} dec=${1} ph=${Math.round(lastW * 10) / 10}
+  const corps = k => k === 'poids' ? html`<${BigNum} id="ci-poids" label="Poids ce matin" unit="kg" value=${d.poids} onChange=${upK(k, 'poids')} step=${0.1} min=${35} max=${250} dec=${1} ph=${Math.round(lastW * 10) / 10}
       hint=${d.poids == null ? 'Dernière pesée : ' + f1(lastW) + ' kg. Seule la moyenne 7 jours compte.' : (dw === 0 ? 'Identique à ta dernière pesée.' : sgn(dw) + ' kg vs ta dernière pesée (' + f1(lastW) + ' kg).')} />`
     : k === 'sommeil' ? html`<${React.Fragment}><${BigNum} id="ci-sommeil" label="Durée de sommeil" unit="h" value=${d.sommeil} onChange=${upK(k, 'sommeil')} step=${0.25} min=${0} max=${16} dec=${2} ph=${7.5}
         hint=${auto.sommeil != null && auto.sommeil === d.sommeil ? 'Importé de ta montre ou de ton téléphone. Corrige si besoin.' : d.sommeil != null && d.sommeil < 7 ? 'Sous 7 h : récupération et faim en pâtissent.' : 'Objectif : 7 h ou plus.'} />
@@ -7048,7 +7062,7 @@ function coachTools(ref, push) {
       execute: inp => {
         const d = dOf(inp.date), h = Apex.addDays(d, -1), f = { date: d }, fh = { date: h }, u = [snap('journal', d)], lab = [];
         const set = (k, v, t) => { if (v != null) { f[k] = v; lab.push(t); } };
-        set('poids', n(inp.poids, 35, 200), 'poids'); set('sommeil', n(inp.sommeil, 0, 16), 'sommeil'); set('sommeilQ', n(inp.qualite_sommeil, 1, 10), 'qualité'); set('reveils', n(inp.reveils, 0, 30), 'réveils'); set('energie', n(inp.energie, 1, 10), 'énergie'); set('force', n(inp.force, 1, 10), 'récupération');
+        set('poids', n(inp.poids, 35, 250), 'poids'); set('sommeil', n(inp.sommeil, 0, 16), 'sommeil'); set('sommeilQ', n(inp.qualite_sommeil, 1, 10), 'qualité'); set('reveils', n(inp.reveils, 0, 30), 'réveils'); set('energie', n(inp.energie, 1, 10), 'énergie'); set('force', n(inp.force, 1, 10), 'récupération');
         const ph = n(inp.pas_hier, 0, 100000); if (ph != null) { fh.pas = Math.round(ph); lab.push('pas d’hier'); }
         const b = inp.bilan_hier, bk = b && n(b.kcal, 0, 12000); if (bk != null) { fh.man = { kcal: Math.round(bk), p: Math.round(n(b.p, 0, 600) || 0), g: Math.round(n(b.g, 0, 1500) || 0), l: Math.round(n(b.l, 0, 600) || 0) }; lab.push('bilan d’hier'); }
         if (!lab.length) throw new Error('Aucune valeur valide fournie.');
@@ -7513,9 +7527,9 @@ function ClaudeLink({ onChange }) {
   </div>`;
 }
 
-/* Envoi automatique du bilan de la semaine : actif par défaut, coupé ici ou depuis la carte du bilan. */
+/* Envoi automatique du bilan de la semaine : seulement après un oui (ici ou sur la carte du bilan). */
 function BilanAutoChoix() {
-  const on = useStore().cfg().bilanAuto !== false;
+  const on = useStore().cfg().bilanAuto === true;
   return html`<label className="row" style=${{ gap: 10, fontSize: 14, cursor: 'pointer' }}><input type="checkbox" checked=${on} onChange=${e => Store.patch('cfg', null, { bilanAuto: e.target.checked })} /><span>Bilan de la semaine automatique <small className="mut">(envoie tes données de suivi à l’IA une fois par semaine)</small></span></label>`;
 }
 /* Bandeau « Activer l'IA gratuite » : un seul geste quand Gemini est intégré à l'app. */
@@ -8488,8 +8502,8 @@ function ProfilBody({ cfg, journal, setP, cib, onRedo }) {
       </div></div></div>
     <div className="pf-g"><span className="prm-t">Poids et objectif</span><div className="pf-c">
       <div className="form">
-        <${Num} id="p-dep" label="Poids de départ" unit="kg" value=${p.poidsDepart} onChange=${setP('poidsDepart')} dec=${1} min=${40} max=${200} />
-        <${Num} id="p-cib" label="Poids cible" unit="kg" value=${p.poidsCible} onChange=${setP('poidsCible')} dec=${1} min=${40} max=${200} />
+        <${Num} id="p-dep" label="Poids de départ" unit="kg" value=${p.poidsDepart} onChange=${setP('poidsDepart')} dec=${1} min=${35} max=${250} />
+        <${Num} id="p-cib" label="Poids cible" unit="kg" value=${p.poidsCible} onChange=${setP('poidsCible')} dec=${1} min=${35} max=${250} />
         <label className="fld full" htmlFor="p-date"><span className="fld-l">Date de début de l’objectif</span><input id="p-date" className="inp inp-date" type="date" value=${p.dateDepart} onChange=${e => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) setP('dateDepart')(e.target.value); }} /></label>
       </div>
       <fieldset className="hs"><legend className="fld-l">Niveau d’activité au quotidien (NAP)<b>${String(p.nap).replace('.', ',')}</b></legend>
@@ -8501,7 +8515,7 @@ function ProfilBody({ cfg, journal, setP, cib, onRedo }) {
       <div className="pf-kc"><b className="num">${f0(c.kcal)}</b><span>kcal</span></div>
       <div className="pf-mac" aria-hidden="true"><i style=${{ flex: c.p * 4, background: 'var(--p)' }}></i><i style=${{ flex: c.g * 4, background: 'var(--g)' }}></i><i style=${{ flex: c.l * 9, background: 'var(--l)' }}></i></div>
       <div className="pf-leg"><span><i style=${{ background: 'var(--p)' }}></i>Prot. ${c.p} g · ${pc(c.p * 4)} %</span><span><i style=${{ background: 'var(--g)' }}></i>Gluc. ${c.g} g · ${pc(c.g * 4)} %</span><span><i style=${{ background: 'var(--l)' }}></i>Lip. ${c.l} g · ${pc(c.l * 9)} %</span></div>
-      ${(() => { const rm = Apex.recoMacros(cfg.q || {}), kg = now || p.poidsDepart, ci = cfg.cibles, v1 = x => String(x.toFixed(1)).replace('.', ',');
+      ${(() => { const rm = Apex.recoMacros(cfg.q || {}), kg = Apex.poidsRef(now || p.poidsDepart, p.taille, (cfg.q || {}).mg), ci = cfg.cibles, v1 = x => String(x.toFixed(1)).replace('.', ',');
         const OBJ = { seche: 'sèche', masse: 'prise de masse', neutre: 'maintien' }[rm.obj];
         /* même valeur les jours actifs et de repos ; glucides recalculés ; le plancher suit si on descend */
         const setKg = (k, v) => { const n = Math.round(v * kg), o = { salle: Object.assign({}, ci.salle, { [k]: n }), repos: Object.assign({}, ci.repos, { [k]: n }) };
@@ -8622,6 +8636,13 @@ class Boundary extends React.Component {
 /* Bouton d'actualisation : cherche une nouvelle version puis recharge l'app (les données sont conservées). */
 const refreshApp = async () => { toast('Actualisation…'); try { if (STANDALONE) await checkUpdate(true); } catch (e) { /* hors ligne : on recharge quand même */ } setTimeout(() => { try { location.reload(); } catch (e) { /* sans effet */ } }, 500); };
 
+/* Sauvegarde de l'appareil illisible au lancement (une copie est gardée sous apexhq:v1:abime). */
+function AbimeBanner() {
+  const [vu, setVu] = useState(false);
+  if (!Store.abime || vu) return null;
+  return html`<div className="note" role="alert"><${Icon} n="alert" /><div><span>La sauvegarde de cet appareil était illisible : une copie est gardée. Reconnecte ton compte, ou importe un fichier dans Paramètres › Données.</span><button type="button" className="btn sm" onClick=${() => setVu(true)}>Compris</button></div></div>`;
+}
+
 function App() {
   const st = useStore(), S = st.get(), cfg = st.cfg(), sy = st.sync();
   const [tab, setTabV] = useState(tabOf), [nav, setNav] = useState(tabOf); const setTab = t => { setNav(t); (React.startTransition || (fn => fn()))(() => setTabV(t)); }; const [date, setDate] = useState(Apex.today); const [open, setOpen] = useState(false);
@@ -8673,7 +8694,7 @@ function App() {
         <${Seg} label="Statut du jour" value=${statut} onChange=${setStatut} options=${[['repos', 'Repos'], ['salle', 'Salle']]} />
       </div>`}
     </div></header>
-    <main className="wrap"><${RappelBanner} go=${go} /><${AvisDemande} /><${InstallBanner} /><${IABanner} /><${Boundary} key=${tab}><${View} date=${tab === 'coach' ? today : date} setDate=${setDate} go=${go} /><//></main>
+    <main className="wrap"><${RappelBanner} go=${go} /><${AbimeBanner} /><${AvisDemande} /><${InstallBanner} /><${IABanner} /><${Boundary} key=${tab}><${View} date=${tab === 'coach' ? today : date} setDate=${setDate} go=${go} /><//></main>
     <div className="dock"><${SessionPill} tab=${tab} go=${go} /><${Chrono} /></div>
     <nav className="tabs" aria-label="Sections" style=${{ gridTemplateColumns: 'repeat(' + tabs.length + ', 1fr)' }}>${tabs.map(t => html`<button key=${t[0]} type="button" aria-current=${nav === t[0] ? 'page' : undefined} onClick=${() => go(t[0])}><${Icon} n=${t[2]} s=${22} />${t[1]}</button>`)}</nav>
     ${open && html`<${SettingsSheet} sec0=${typeof open === 'string' ? open : null} onClose=${() => setOpen(false)} />`}
