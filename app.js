@@ -6295,7 +6295,7 @@ function PlanningCard({ cfg }) {
   return html`<${Card} cls="c5" title="Ma semaine" sub="Ta séance de muscu et ton sport ou cardio, jour par jour.">
     <div className="plan-w">${JOURS_C.map(d => html`<div key=${d[0]} className=${cx('plan-d', (pl[d[0]] || duJour(d[0]).length) && 'on')}><span>${d[1]}</span>
       <select id=${'pl-' + d[0]} className="inp" value=${types.indexOf(pl[d[0]]) >= 0 ? pl[d[0]] : ''} onChange=${e => set(d[0], e.target.value)} aria-label=${'Séance du ' + d[1]}>
-        <option value="">Pas de muscu</option>${types.map(t => html`<option key=${t} value=${t}>${t}</option>`)}</select>
+        <option value="">Repos</option>${types.map(t => html`<option key=${t} value=${t}>${t}</option>`)}</select>
       <button type="button" className="ib" aria-label=${'Ajouter un sport ou du cardio le ' + d[1]} onClick=${() => setJour(d)}><${Icon} n="plus" s=${18} /></button>
       ${duJour(d[0]).length ? html`<div className="plan-sp">${duJour(d[0]).map(s => html`<button key=${s.id} type="button" className="chip" aria-label=${'Retirer ' + s.n + ' du ' + d[1]} onClick=${() => oter(s.id, d[0])}>${sportDef(s.id)[2]} ${s.n} · ${s.duree} min <b aria-hidden="true">×</b></button>`)}</div>` : null}
     </div>`)}</div>
