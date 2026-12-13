@@ -826,11 +826,13 @@ const Apex = (() => {
   }
   /* Alertes points faibles : volume, fréquence, tendance de force. */
   function alertesFocus(seances, journal, cfg, date) {
-    const f = focusSemaine(seances, journal, cfg, date), exos = allExos(cfg), out = [];
+    const f = focusSemaine(seances, journal, cfg, date), exos = allExos(cfg), out = [], G0 = groupes(cfg);
     Object.keys(f).forEach(k => {
       const o = f[k], lk = liftCle(seances, k, cfg), t = lk ? tendanceExo(lk.h) : null;
       let st = 'good', tag = 'Dans la cible'; const txt = [];
-      if (o.proj < o.min) { st = 'warn'; tag = 'Sous-dosé'; txt.push('Projection ' + fx(o.proj, 0) + ' séries pour ' + o.min + '–' + o.max + ' : ajoute ' + Math.ceil(o.min - o.proj) + ' séries cette semaine.'); }
+      const ent = G0[k] && G0[k].m.every(q => (cfg.entretien || []).indexOf(q) >= 0);
+      if (ent) { tag = 'Entretien'; }
+      else if (o.proj < o.min) { st = 'warn'; tag = 'Sous-dosé'; txt.push('Projection ' + fx(o.proj, 0) + ' séries pour ' + o.min + '–' + o.max + ' : ajoute ' + Math.ceil(o.min - o.proj) + ' séries cette semaine.'); }
       else if (o.fait > o.max) { st = 'warn'; tag = 'Au-dessus'; txt.push(fx(o.fait, 0) + ' séries > ' + o.max + ' : en déficit, la récupération plafonne. Garde la qualité.'); }
       if (o.sub && o.sub.proj < o.sub.min) { if (st === 'good') { st = 'warn'; tag = 'Faisceau ' + o.sub.n + ' court'; } txt.push('Faisceau ' + o.sub.n + ' : ' + fx(o.sub.proj, 0) + ' séries projetées pour ≥ ' + o.sub.min + '.'); }
       if (o.freqProj < o.freqMin) { if (st === 'good') { st = 'warn'; tag = 'Fréquence basse'; } txt.push('Fréquence ' + o.freqProj + '×/sem pour ≥ ' + o.freqMin + '×.'); }
@@ -1033,7 +1035,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
   const VOL = { pecH: [4, 8, 8, 12], pec: [6, 10, 8, 12], dLat: [8, 12, 12, 20], dAnt: [0, 4, 4, 8], dPost: [6, 10, 10, 14], bic: [4, 8, 8, 14], tri: [4, 8, 8, 12], avb: [0, 4, 4, 8],
     lats: [6, 10, 10, 16], dosH: [6, 10, 10, 16], trap: [0, 4, 4, 8], lomb: [0, 3, 3, 6], quad: [6, 10, 10, 16], isch: [4, 8, 8, 12], fess: [2, 6, 6, 10], adduc: [0, 4, 4, 8], abduc: [0, 4, 4, 8], mol: [6, 10, 10, 14], abd: [2, 6, 6, 10] };
   function cibleVolume(m, o) {
-    o = o || {}; const v = VOL[m] || [4, 8, 8, 12], lo = o.focus ? v[2] : v[0], hi = o.focus ? v[3] : v[1];
+    o = o || {};
+    if ((o.entretien || []).indexOf(m) >= 0) return { min: 3, max: 6, freq: 1, entretien: true };
+    const v = VOL[m] || [4, 8, 8, 12], lo = o.focus ? v[2] : v[0], hi = o.focus ? v[3] : v[1];
     const k = ({ debutant: 0.75, intermediaire: 1, avance: 1.15 }[o.niveau] || 1) * ({ seche: 0.85, masse: 1.05, neutre: 0.95 }[o.objectif] || 1);
     const min = Math.max(o.focus ? 3 : 0, Math.round(lo * k)), max = Math.max(min + 2, Math.round(hi * k));
     return { min, max, freq: max >= 14 ? 3 : 2 };
@@ -3150,9 +3154,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     Object.keys(cfg.planning || {}).forEach(d => { const t = cfg.planning[d]; if (t && items[t]) occ[t] = (occ[t] || 0) + 1; });
     Object.keys(occ).forEach(t => items[t].forEach(x => { const e = exos[x.e]; if (!e) return; const n = occ[t] * A.nbSeries(x.n, x); vol[e.m] = (vol[e.m] || 0) + n; (e.s || []).forEach(m => { ind[m] = (ind[m] || 0) + n * 0.5; }); }));
     const cible = {}; Object.keys(G).forEach(k => { G[k].m.forEach(m => { cible[m] = { min: G[k].min / G[k].m.length, max: G[k].max / G[k].m.length, foc: G[k].n }; }); });
-    return ORDRE_MUSCLES.filter(m => vol[m] || cible[m]).map(m => {
-      const c = cible[m] || A.cibleVolume(m, { focus: false, niveau: (cfg.q || {}).niveau, objectif: (cfg.q || {}).objectif }), sets = vol[m] || 0;
-      return { m, nom: A.MUSCLES[m], sets, indirect: Math.round(ind[m] || 0), min: Math.round(c.min), max: Math.round(c.max), focus: c.foc || '', st: sets < c.min * 0.8 ? 'low' : sets > c.max * 1.25 ? 'high' : 'ok' };
+    const ent = cfg.entretien || [];
+    return ORDRE_MUSCLES.filter(m => vol[m] || cible[m] || ent.indexOf(m) >= 0).map(m => {
+      const e = ent.indexOf(m) >= 0, c = (!e && cible[m]) || A.cibleVolume(m, { focus: false, niveau: (cfg.q || {}).niveau, objectif: (cfg.q || {}).objectif, entretien: ent }), sets = vol[m] || 0;
+      return { m, nom: A.MUSCLES[m], sets, indirect: Math.round(ind[m] || 0), min: Math.round(c.min), max: Math.round(c.max), focus: c.foc || '', entretien: e, st: !e && sets < c.min * 0.8 ? 'low' : sets > c.max * 1.25 ? 'high' : 'ok' };
     });
   }
   const resumeProgramme = cfg => {
@@ -6142,11 +6147,12 @@ function ProgVolume({ cfg }) {
     ${rows.some(r => r.st === 'high') && html`<div className="note acc"><${Icon} n="alert" /><div><span><b>${rows.filter(r => r.st === 'high').map(r => r.nom).join(', ')}</b> : plus de séries que nécessaire. Au-delà de la cible les gains ralentissent et la fatigue monte.</span>
       <button type="button" className="btn sm pri" onClick=${() => { const r = Apex.plafonnerVolume({ programme: Apex.progItems(cfg), planning: cfg.planning }, Object.values(Apex.groupes(cfg)), cfg); saveProg(r.programme, Apex.types(cfg)); toast('Volume ramené aux recommandations'); }}><${Icon} n="check" s=${16} />Ajuster mon programme</button></div></div>`}
     ${rows.length ? html`<div className="vols">${rows.map(r => html`<div key=${r.m} className=${cx('vol', r.st)}>
-      <div className="vol-h"><span>${r.nom}${r.focus && html`<em>point faible</em>`}</span><b>${r.sets}<small> / ${r.min}–${r.max}${r.indirect ? ' · +' + r.indirect + ' indirectes' : ''}</small></b></div>
+      <div className="vol-h"><span>${r.nom}${r.entretien ? html`<em>entretien</em>` : r.focus && html`<em>point faible</em>`}</span><b>${r.sets}<small> / ${r.min}–${r.max}${r.indirect ? ' · +' + r.indirect + ' indirectes' : ''}</small></b></div>
       <div className="vb" role="img" aria-label=${r.nom + ' : ' + r.sets + ' séries par semaine, cible ' + r.min + ' à ' + r.max + ', ' + lab[r.st]}>
         <div className="vb-t"><i style=${{ width: Math.min(100, r.sets / top * 100) + '%' }}></i></div>
         <div className="vb-z" style=${{ left: r.min / top * 100 + '%', width: (r.max - r.min) / top * 100 + '%' }}></div></div></div>`)}</div>`
     : html`<div className="empty"><span>Place des séances dans la semaine pour voir le volume par muscle.</span></div>`}
+    <details className="ent"><summary>Muscles en entretien (3–6 séries)</summary><div className="chips">${Object.keys(Apex.MUSCLES).map(m => { const ent = cfg.entretien || [], on = ent.indexOf(m) >= 0; return html`<button key=${m} type="button" className="chip" aria-pressed=${on} onClick=${() => Store.patch('cfg', null, { entretien: on ? ent.filter(x => x !== m) : ent.concat(m) })}>${Apex.MUSCLES[m]}</button>`; })}</div></details>
   <//>`;
 }
 
