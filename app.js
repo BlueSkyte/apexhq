@@ -3876,7 +3876,7 @@ const Cloud = (() => {
 const Sante = (() => {
   'use strict';
   const LK = 'apexhq:sante';
-  const LIRE = ['steps', 'sleep', 'restingHeartRate', 'heartRate', 'weight'];
+  const LIRE = ['steps', 'sleep', 'restingHeartRate', 'weight'];
   const DORT = { asleep: 1, rem: 1, deep: 1, light: 1 };
   const subs = new Set();
   let etat = { on: false, last: 0, err: '', busy: false };
