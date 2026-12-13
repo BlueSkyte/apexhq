@@ -844,24 +844,36 @@ const Apex = (() => {
     });
     return out;
   }
+  /* Règle du plan : deload dès que 2 signaux sont présents ensemble ; un seul = simple mention. */
   function fatigue(journal, seances, cfg, date) {
     const J = range(addDays(date, -6), date).map(d => journal[d]).filter(Boolean);
-    const avg = k => { const v = J.map(j => j[k]).filter(num); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-    const som = avg('sommeil'), en = avg('energie'), fo = avg('force'); let score = 0; const why = [];
-    if (som != null && som < 6.5) { score += 3; why.push('Sommeil moyen ' + fx(som, 1) + ' h'); } else if (som != null && som < 7) { score += 2; why.push('Sommeil moyen ' + fx(som, 1) + ' h'); }
-    if (en != null && en <= 5) { score += 2; why.push('Énergie ' + fx(en, 1) + '/10'); }
-    if (fo != null && fo <= 5) { score += 2; why.push('Récupération musculaire ' + fx(fo, 1) + '/10'); }
-    let rs = 0, rn = 0; const from = addDays(date, -6);
-    Object.keys(seances).forEach(k => { const se = seances[k]; if (!se || se.date < from || se.date > date) return; (se.exos || []).forEach(x => (x.sets || []).forEach(s => { if (setFait(s) && num(s.rpe)) { rs += s.rpe; rn++; } })); });
-    const rpe = rn ? rs / rn : null;
-    if (rpe != null && rpe >= 9.3) { score += 2; why.push('RPE moyen ' + fx(rpe, 1)); }
-    let reg = 0; const GR = groupes(cfg); Object.keys(GR).concat(['squat', 'tractions']).forEach(k => {
-      const h = GR[k] ? (liftCle(seances, k, cfg) || {}).h : histoExo(seances, k); const t = h ? tendanceExo(h) : null; if (t && t.st === 'regression') reg++;
+    const val = k => J.map(j => j[k]).filter(num), moy = v => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
+    const som = moy(val('sommeil')), en = moy(val('energie')), fo = moy(val('force')), why = [];
+    let rs = 0, rn = 0; const tops = {};
+    Object.keys(seances).forEach(k => {
+      const se = seances[k]; if (!se || !se.date || se.date > date) return; const age = diffDays(date, se.date), sem = Math.floor(age / 7);
+      (se.exos || []).forEach(x => (x.sets || []).forEach(s => {
+        if (!setFait(s)) return;
+        if (age < 7 && num(s.rpe)) { rs += s.rpe; rn++; }
+        if (s.t === 'top' && sem >= 0 && sem < 3) { const o = tops[x.e] || (tops[x.e] = []); o[sem] = Math.max(o[sem] || 0, e1rm(s)); }
+      }));
     });
-    if (reg >= 2) { score += 2; why.push(reg + ' mouvements en régression'); }
-    const niveau = score >= 6 ? 'élevée' : score >= 3 ? 'modérée' : 'faible';
-    const txt = score >= 6 ? 'Décharge : 1 semaine à −40 % de séries, RPE ≤ 7, calories à maintenance 1 à 2 jours.' : score >= 3 ? 'Retire 1 série par exercice sur les composés, garde les charges. Priorité sommeil.' : 'Récupération suffisante. Progression normale.';
-    return { score, niveau, st: score >= 6 ? 'crit' : score >= 3 ? 'warn' : 'good', why, txt, som, en, fo, rpe };
+    /* a. top sets en baisse 2 semaines de suite, sur au moins 2 exercices */
+    const baisse = Object.keys(tops).filter(k => { const o = tops[k]; return o[0] > 0 && o[1] > 0 && o[2] > 0 && o[0] < o[1] && o[1] < o[2]; }).length;
+    if (baisse >= 2) why.push('Top sets en baisse 2 semaines sur ' + baisse + ' exercices');
+    const nuits = val('sommeil').filter(v => v < 7).length; if (nuits >= 3) why.push(nuits + ' nuits sous 7 h sur 7');
+    if (J.some(j => j.douleur) || range(addDays(date, -6), date).some(d => (((seances[d] || {}).bilan || {}).gene || []).length)) why.push('Douleur articulaire notée');
+    if (en != null && en <= 4) why.push('Motivation basse (énergie ' + fx(en, 1) + '/10)');
+    /* e. pouls au réveil : 3 derniers matins face aux 14 jours d'avant */
+    const pouls = d => { const j = journal[d]; return j && num(j.pouls) ? j.pouls : j && num(j.fcRepos) ? j.fcRepos : null; };
+    const der = range(addDays(date, -6), date).filter(d => pouls(d) != null).slice(-3);
+    if (der.length === 3) {
+      const avant = range(addDays(der[0], -14), addDays(der[0], -1)).map(pouls).filter(v => v != null), a = moy(der.map(pouls)), b = moy(avant);
+      if (avant.length >= 5 && a >= b + 5) why.push('Pouls au repos en hausse (' + Math.round(a) + ' contre ' + Math.round(b) + ' bpm)');
+    }
+    const n = why.length, rpe = rn ? rs / rn : null;
+    const txt = n >= 2 ? 'Deload conseillé : une semaine avec moitié moins de séries, mêmes charges.' : n ? 'Un seul signal : pas de deload à prévoir.' : 'Récupération suffisante. Progression normale.';
+    return { score: n, niveau: n >= 2 ? 'élevée' : 'faible', st: n >= 2 ? 'crit' : 'good', why, txt, som, en, fo, rpe };
   }
   function prochaineSeance(seances, cfg, date) {
     const from = lundi(date), fait = {};
@@ -4610,6 +4622,7 @@ function Dashboard({ date, go, setDate }) {
       <div className="c12"><${WeekStrip} date=${date} setDate=${setDate} /></div>
       <${Hero} date=${date} go=${go} />
       <${PhaseBandeau} date=${date} cls="c12" />
+    <${DeloadCard} date=${date} cls="c12" />
     <${CoachHebdo} date=${date} />
       <${BilanSemaine} date=${date} />
       <${CheckIn} date=${date} go=${go} />
@@ -4709,13 +4722,13 @@ function CheckIn({ date, go }) {
   const st = useStore(), S = st.get(), cfg = st.cfg(), j = S.journal[date] || {};
   const pw = Apex.serie(S.journal, 'poids').filter(p => p.d < date), lastW = pw.length ? pw[pw.length - 1].v : cfg.profil.poidsDepart;
   const init = () => ({ poids: j.poids == null ? null : j.poids, sommeil: j.sommeil == null ? null : j.sommeil, sommeilQ: j.sommeilQ == null ? null : j.sommeilQ, reveils: j.reveils == null ? null : j.reveils,
-    energie: j.energie == null ? null : j.energie, force: j.force == null ? null : j.force });
+    energie: j.energie == null ? null : j.energie, force: j.force == null ? null : j.force, pouls: j.pouls == null ? null : j.pouls, douleur: j.douleur == null ? null : j.douleur });
   const [d, setD] = useState(init); const [edit, setEdit] = useState(!j.ci); const [open, setOpen] = useState(null);
   useEffect(() => { setD(init()); setEdit(!j.ci); setOpen(null); }, [date, j.ci]);
   const up = k => v => setD(x => Object.assign({}, x, { [k]: v }));
   const photoDay = Apex.dow(date) === (cfg.photosJour == null ? 0 : cfg.photosJour), ph = photosDuJour(S.photos, date), nPh = POSES.filter(p => ph[p[0]]).length;
   const save = () => {
-    Store.patch('journal', date, { date, poids: d.poids, sommeil: d.sommeil, sommeilQ: d.sommeilQ, reveils: d.reveils, energie: d.energie, force: d.force, ci: new Date().toISOString() });
+    Store.patch('journal', date, { date, poids: d.poids, sommeil: d.sommeil, sommeilQ: d.sommeilQ, reveils: d.reveils, energie: d.energie, force: d.force, pouls: d.pouls, douleur: d.douleur, ci: new Date().toISOString() });
     setEdit(false); toast('Routine du matin validée');
   };
   if (!edit) return html`<${DebriefCard} date=${date} go=${go} onEdit=${() => { setOpen(null); setEdit(true); }} photos=${photoDay ? nPh : null} />`;
@@ -4734,7 +4747,9 @@ function CheckIn({ date, go }) {
         hint=${auto.sommeil != null && auto.sommeil === d.sommeil ? 'Importé de ta montre ou de ton téléphone. Corrige si besoin.' : d.sommeil != null && d.sommeil < 7 ? 'Sous 7 h : récupération et faim en pâtissent.' : 'Objectif : 7 h ou plus.'} />
       <${Lvl} label="Qualité du sommeil" value=${d.sommeilQ} onChange=${upK(k, 'sommeilQ')} />
       <div className="stack"><span className="fld-l">Réveils dans la nuit</span><div className="chips">${[0, 1, 2, 3].map(n => html`<button key=${n} type="button" className="chip" aria-pressed=${d.reveils === n} onClick=${() => upK(k, 'reveils')(d.reveils === n ? null : n)}>${n === 3 ? '3 ou +' : n}</button>`)}</div></div><//>`
-    : k === 'forme' ? html`<${React.Fragment}><${Lvl} label="Énergie ce matin" value=${d.energie} onChange=${upK(k, 'energie')} /><${Lvl} label="Récupération musculaire" opts=${RECUP} value=${d.force} onChange=${upK(k, 'force')} /><//>`
+    : k === 'forme' ? html`<${React.Fragment}><${Lvl} label="Énergie ce matin" value=${d.energie} onChange=${upK(k, 'energie')} /><${Lvl} label="Récupération musculaire" opts=${RECUP} value=${d.force} onChange=${upK(k, 'force')} />
+      <div className="stack"><span className="fld-l">Douleur articulaire ?</span><div className="chips">${[[false, 'Non']].concat(WK_GENE).map(z => html`<button key=${z[1]} type="button" className="chip" aria-pressed=${d.douleur === z[0]} onClick=${() => upK(k, 'douleur')(d.douleur === z[0] ? null : z[0])}>${z[1]}</button>`)}</div></div>
+      <${Num} id="ci-pouls" label="Pouls au réveil (facultatif)" unit="bpm" value=${d.pouls} placeholder=${j.fcRepos ? String(j.fcRepos) : ''} onChange=${upK(k, 'pouls')} dec=${0} min=${30} max=${130} /><//>`
     : html`<${PhotosMatin} date=${date} />`;
   const btnSuite = k => (ok[k] || k === 'photos') && html`<button type="button" className="btn sm rt-n" onClick=${() => suite(k)}>${etapes.some(e => e[0] !== k && !ok[e[0]]) ? 'Suivant' : 'OK'}<${Icon} n="chevR" s=${16} /></button>`;
   return html`<${Card} cls="c5 r2 ci-card" title="Routine du matin" sub=${(cfg.profil.prenom ? 'Bonjour ' + cfg.profil.prenom + ' · ' : '') + 'à jeun · ' + dMid(date)} right=${j.ci && html`<button type="button" className="btn sm ghost" onClick=${() => { setD(init()); setEdit(false); }}>Annuler</button>`}>
@@ -5781,6 +5796,15 @@ function Gauge({ ic, label, v, max, unit, hint, good, inv }) {
   </div>`;
 }
 
+/* Deux signaux ensemble : on propose de passer la semaine en deload (phase datée). */
+function DeloadCard({ date, cls }) {
+  const st = useStore(), S = st.get(), cfg = st.cfg();
+  if (date !== Apex.today() || Apex.phaseDe(cfg, date).entr === 'deload') return null;
+  const f = Apex.fatigue(S.journal, S.seances, cfg, date); if (f.why.length < 2) return null;
+  const faire = () => { const du = Apex.lundi(date); Store.patch('cfg', null, { phases: (cfg.phases || []).concat({ du, au: Apex.addDays(du, 6), entr: 'deload', nutri: 'deficit' }) }); toast('Deload posé sur cette semaine'); };
+  return html`<div className=${cx('note acc', cls)}><${Icon} n="alert" /><div><span><b>Deload conseillé</b></span>${f.why.map(w => html`<span key=${w}>• ${w}</span>`)}
+    <div className="row"><button type="button" className="btn sm pri" onClick=${faire}>Passer cette semaine en deload</button></div></div></div>`;
+}
 function FatigueCard({ date }) {
   const st = useStore(), S = st.get(), cfg = st.cfg(), f = Apex.fatigue(S.journal, S.seances, cfg, date), j = S.journal[date] || {};
   const m = Apex.mm7(S.journal, date), poids = m ? m.v : cfg.profil.poidsDepart, ca = j.cardio || {};
@@ -5788,7 +5812,8 @@ function FatigueCard({ date }) {
   const kc = Apex.cardioKcal(ca.min, ca.vit, ca.incl, poids), cible = cfg.cibles.sommeil || 7;
   return html`<${Card} cls="fat" title="Fatigue et cardio" sub="7 derniers jours" right=${html`<${Pill} st=${f.st}>Fatigue ${f.niveau}<//>`}>
     <div className=${cx('fat-b', f.st)}><i><${Icon} n=${f.st === 'crit' ? 'alert' : f.st === 'warn' ? 'clock' : 'check'} s=${22} /></i>
-      <div><b>${f.st === 'crit' ? 'Fatigue élevée, à surveiller' : f.st === 'warn' ? 'Fatigue modérée' : 'Tout est au vert'}</b><span>${f.why.length ? f.why.join(' · ') + '. ' : ''}${f.txt}</span></div></div>
+      <div><b>${f.st === 'crit' ? 'Deload conseillé' : f.why.length ? 'Un signal de fatigue' : 'Tout est au vert'}</b><span>${f.why.length ? f.why.join(' · ') + '. ' : ''}${f.txt}</span></div></div>
+    <${DeloadCard} date=${date} />
     <div className="ggs">
       <${Gauge} ic="moon" label="Sommeil moyen" v=${f.som} max=${10} unit="h" good=${cible} hint=${'objectif ' + cible + ' h'} />
       <${Gauge} ic="bolt" label="Énergie" v=${f.en} max=${10} unit="/10" good=${6.5} hint="ressenti sur 10" />
