@@ -669,41 +669,41 @@ const Apex = (() => {
   const MAX_SERIES = 4; // séries maximum par exercice proposées par l'app
   const MUSCLES = { pecH: 'Pecs haut', pec: 'Pecs', dLat: 'Deltoïdes latéraux', dAnt: 'Deltoïdes antérieurs', dPost: 'Deltoïdes postérieurs', bic: 'Biceps', tri: 'Triceps', avb: 'Avant-bras', lats: 'Grand dorsal (lats)', dosH: 'Haut du dos', trap: 'Trapèzes', lomb: 'Lombaires', quad: 'Quadriceps', isch: 'Ischios', fess: 'Fessiers', adduc: 'Adducteurs', abduc: 'Abducteurs', mol: 'Mollets', abd: 'Abdos' };
   const EXOS = {};
-  const X = (id, n, m, s, lo, hi, inc) => { EXOS[id] = { id, n, m, s: s || [], lo, hi, inc }; };
+  const X = (id, n, m, s, lo, hi, inc) => { const ms = [].concat(m); EXOS[id] = { id, n, m: ms[0], ms, s: s || [], lo, hi, inc }; };
   X('di_halt', 'Développé incliné haltères 30°', 'pecH', ['dAnt', 'tri'], 6, 10, 2);
   X('dc', 'Développé couché barre', 'pec', ['dAnt', 'tri'], 6, 10, 2.5);
-  X('ec_bh', 'Écarté poulie bas → haut', 'pecH', [], 12, 15, 2.5);
+  X('ec_bh', 'Écarté poulie bas → haut', 'pecH', ['dAnt'], 12, 15, 2.5);
   X('el_halt', 'Élévations latérales haltères', 'dLat', [], 10, 15, 1);
   X('dm_halt', 'Développé militaire haltères', 'dAnt', ['tri', 'dLat'], 8, 12, 2);
   X('tri_corde', 'Extension triceps corde', 'tri', [], 10, 15, 2.5);
   X('tri_oh', 'Extension triceps au-dessus de la tête', 'tri', [], 10, 15, 2.5);
-  X('tractions', 'Tractions', 'lats', ['bic', 'avb'], 6, 10, 2.5);
-  X('row_barre', 'Rowing barre', 'dosH', ['bic', 'dPost', 'lats'], 8, 12, 2.5);
-  X('tir_horiz', 'Tirage horizontal poulie', 'dosH', ['bic', 'lats'], 10, 12, 2.5);
-  X('curl_inc', 'Curl incliné haltères', 'bic', [], 8, 12, 1);
-  X('curl_pup', 'Curl pupitre barre EZ', 'bic', [], 10, 12, 2.5);
+  X('tractions', 'Tractions', 'lats', ['bic', 'dosH'], 6, 10, 2.5);
+  X('row_barre', 'Rowing barre', ['dosH', 'lats'], ['bic', 'dPost'], 8, 12, 2.5);
+  X('tir_horiz', 'Tirage horizontal poulie', ['dosH', 'lats'], ['bic', 'dPost'], 10, 12, 2.5);
+  X('curl_inc', 'Curl incliné haltères', 'bic', ['avb'], 8, 12, 1);
+  X('curl_pup', 'Curl pupitre barre EZ', 'bic', ['avb'], 10, 12, 2.5);
   X('el_poulie', 'Élévations latérales poulie', 'dLat', [], 12, 15, 1.25);
-  X('face_pull', 'Face pull', 'dPost', [], 12, 15, 2.5);
-  X('squat', 'Squat barre', 'quad', ['fess'], 5, 8, 5);
-  X('presse', 'Presse à cuisses', 'quad', ['fess'], 8, 12, 10);
-  X('rdl', 'Soulevé de terre roumain', 'isch', ['fess'], 8, 10, 5);
+  X('face_pull', 'Face pull', ['dPost', 'dosH'], ['trap'], 12, 15, 2.5);
+  X('squat', 'Squat barre', ['quad', 'fess'], ['adduc'], 5, 8, 5);
+  X('presse', 'Presse à cuisses', 'quad', ['fess', 'adduc'], 8, 12, 10);
+  X('rdl', 'Soulevé de terre roumain', ['isch', 'fess'], ['lomb'], 8, 10, 5);
   X('leg_curl', 'Leg curl allongé', 'isch', [], 10, 12, 2.5);
   X('leg_ext', 'Leg extension', 'quad', [], 12, 15, 2.5);
   X('mollets', 'Mollets debout', 'mol', [], 10, 15, 5);
   X('crunch', 'Crunch poulie', 'abd', [], 12, 15, 2.5);
   X('di_smith', 'Développé incliné Smith 30°', 'pecH', ['dAnt', 'tri'], 6, 10, 2.5);
-  X('tir_neutre', 'Tirage vertical prise neutre', 'lats', ['bic'], 8, 12, 2.5);
-  X('pec_deck', 'Pec deck (butterfly)', 'pec', [], 10, 15, 2.5);
-  X('row_uni', 'Rowing unilatéral', 'dosH', ['bic', 'dPost', 'lats'], 8, 12, 2);
+  X('tir_neutre', 'Tirage vertical prise neutre', 'lats', ['bic', 'dosH'], 8, 12, 2.5);
+  X('pec_deck', 'Pec deck (butterfly)', 'pec', ['dAnt'], 10, 15, 2.5);
+  X('row_uni', 'Rowing unilatéral', ['dosH', 'lats'], ['bic', 'dPost'], 8, 12, 2);
   X('el_mach', 'Élévations latérales machine', 'dLat', [], 12, 20, 2.5);
-  X('curl_bay', 'Curl bayésien poulie', 'bic', [], 10, 15, 1.25);
-  X('curl_mart', 'Curl marteau', 'bic', ['avb'], 8, 12, 1);
+  X('curl_bay', 'Curl bayésien poulie', 'bic', ['avb'], 10, 15, 1.25);
+  X('curl_mart', 'Curl marteau', ['bic', 'avb'], [], 8, 12, 1);
   X('barre_front', 'Barre au front EZ', 'tri', [], 10, 12, 2.5);
-  X('hack', 'Hack squat', 'quad', ['fess'], 8, 12, 5);
-  X('fentes', 'Fentes bulgares', 'quad', ['fess'], 8, 12, 2);
+  X('hack', 'Hack squat', 'quad', ['fess', 'adduc'], 8, 12, 5);
+  X('fentes', 'Fentes bulgares', ['quad', 'fess'], ['adduc'], 8, 12, 2);
   X('leg_curl_assis', 'Leg curl assis', 'isch', [], 10, 15, 2.5);
   X('mollets_assis', 'Mollets assis', 'mol', [], 12, 15, 5);
-  X('curl_ez', 'Curl barre EZ', 'bic', [], 8, 12, 2.5);
+  X('curl_ez', 'Curl barre EZ', 'bic', ['avb'], 8, 12, 2.5);
   const PROG = {
     Push: [['di_halt', 4], ['dc', 3], ['ec_bh', 3], ['el_halt', 4], ['dm_halt', 2], ['tri_corde', 3], ['tri_oh', 2]],
     Pull: [['tractions', 3], ['row_barre', 3], ['tir_horiz', 2], ['curl_inc', 3], ['curl_pup', 3], ['el_poulie', 3], ['face_pull', 2]],
@@ -721,9 +721,12 @@ const Apex = (() => {
   const MIGR = { dos: ['lats', 'dosH'] };
   const migrM = m => (MIGR[m] ? MIGR[m][0] : m);
   const migrList = a => { const o = []; (a || []).forEach(m => (MIGR[m] || [m]).forEach(x => { if (o.indexOf(x) < 0) o.push(x); })); return o; };
+  const prim = e => (e && e.ms) || [].concat((e && e.m) || []);
+  const aLe = (e, m) => prim(e).indexOf(m) >= 0, touche = (e, liste) => prim(e).some(m => liste.indexOf(m) >= 0);
+  const nomMuscles = e => prim(e).map(m => MUSCLES[m] || m).join(' + ');
   const allExos = cfg => {
     const c = (cfg && cfg.exos) || {}, o = Object.assign({}, EXOS);
-    Object.keys(c).forEach(k => { const e = c[k]; o[k] = e && (MIGR[e.m] || (e.s || []).some(m => MIGR[m])) ? Object.assign({}, e, { m: migrM(e.m), s: migrList(e.s) }) : e; });
+    Object.keys(c).forEach(k => { const e = c[k]; if (!e) { o[k] = e; return; } const ms = migrList([].concat(e.m)); o[k] = Object.assign({}, e, { m: ms[0], ms, s: migrList(e.s).filter(q => ms.indexOf(q) < 0) }); });
     return o;
   };
   const progOf = cfg => {
@@ -753,7 +756,7 @@ const Apex = (() => {
       (se.exos || []).forEach(ex => {
         const e = exos[ex.e]; if (!e) return;
         const n = vers === 'plan' ? (ex.sets || []).length : (ex.sets || []).filter(setDur).length; if (!n) return;
-        vol[e.m] = (vol[e.m] || 0) + n; (jours[e.m] = jours[e.m] || {})[se.date] = 1;
+        prim(e).forEach(m => { vol[m] = (vol[m] || 0) + n; (jours[m] = jours[m] || {})[se.date] = 1; });
         (e.s || []).forEach(m => { ind[m] = (ind[m] || 0) + n * 0.5; });
       });
     });
@@ -763,7 +766,7 @@ const Apex = (() => {
   const nbSeries = (n, o) => (+n || 0) + (o && +o.tech & 2 ? +o.nd || 1 : 0);
   function volumePlanType(type, cfg) {
     const exos = allExos(cfg), vol = {}, ind = {};
-    (progOf(cfg)[type] || []).forEach(x => { const e = exos[x[0]]; if (!e) return; const n = nbSeries(x[1], x[2]); vol[e.m] = (vol[e.m] || 0) + n; (e.s || []).forEach(m => { ind[m] = (ind[m] || 0) + n * 0.5; }); });
+    (progOf(cfg)[type] || []).forEach(x => { const e = exos[x[0]]; if (!e) return; const n = nbSeries(x[1], x[2]); prim(e).forEach(m => { vol[m] = (vol[m] || 0) + n; }); (e.s || []).forEach(m => { ind[m] = (ind[m] || 0) + n * 0.5; }); });
     return { vol, ind };
   }
   /* Volume hebdo des points faibles : fait, projeté (séances planifiées restantes), fréquence. */
@@ -776,12 +779,12 @@ const Apex = (() => {
       const se = seances[d];
       if (se) { // séance ouverte : les séries pas encore faites restent projetées
         if (se.fin) return;
-        (se.exos || []).forEach(ex => { const e = exos[ex.e]; if (!e) return; const n = (ex.sets || []).filter(x => !setFait(x)).length; if (!n) return; reste[e.m] = (reste[e.m] || 0) + n; (reste['#' + e.m] = reste['#' + e.m] || {})[d] = 1; });
+        (se.exos || []).forEach(ex => { const e = exos[ex.e]; if (!e) return; const n = (ex.sets || []).filter(x => !setFait(x)).length; if (!n) return; prim(e).forEach(m => { reste[m] = (reste[m] || 0) + n; (reste['#' + m] = reste['#' + m] || {})[d] = 1; }); });
         return;
       }
       const t = seanceDuJour(cfg, journal[d], d); if (!t) return;
       const v = volumePlanType(t, cfg).vol; for (const m in v) reste[m] = (reste[m] || 0) + v[m];
-      const e = progOf(cfg)[t] || []; e.forEach(x => { const ex = exos[x[0]]; if (ex) (reste['#' + ex.m] = reste['#' + ex.m] || {})[d] = 1; });
+      const e = progOf(cfg)[t] || []; e.forEach(x => { const ex = exos[x[0]]; if (ex) prim(ex).forEach(m => { (reste['#' + m] = reste['#' + m] || {})[d] = 1; }); });
     });
     const out = {};
     const GR = groupes(cfg);
@@ -821,7 +824,7 @@ const Apex = (() => {
   /* Mouvement clé d'un groupe : l'exercice du groupe le plus souvent noté. */
   function liftCle(seances, g, cfg) {
     const G = groupes(cfg)[g], ex = allExos(cfg); let pick = null; if (!G) return null;
-    Object.keys(ex).forEach(id => { if (G.m.indexOf(ex[id].m) < 0) return; const h = histoExo(seances, id); if (h.length && (!pick || h.length > pick.h.length)) pick = { id, h }; });
+    Object.keys(ex).forEach(id => { if (!touche(ex[id], G.m)) return; const h = histoExo(seances, id); if (h.length && (!pick || h.length > pick.h.length)) pick = { id, h }; });
     return pick;
   }
   /* Alertes points faibles : volume, fréquence, tendance de force. */
@@ -899,7 +902,7 @@ const Apex = (() => {
     FOODS, CATS, allFoods, foodOf, grams, mac, totMeal, totJour, Z, add,
     MODELES, pas, arrondi, ajuster, planDuJour, swapOptions, boucler, lissage,
     serie, mm7, serieMM7, pente, tendance, verdictRythme, eta, tdee, ajustementHebdo, revueCalories, phaseDe, sectionsBilan, historiqueSemaines, AVENT, AVENT_MIN, aventRecompenses, aventJour, aventDefi, appliquerAjustement, adherence, navy, lecture,
-    MUSCLES, EXOS, PROG, GROUPES, allExos, progOf, setFait, setCoche, setDur, e1rm, volumeEntre, volumePlanType, nbSeries, focusSemaine,
+    MUSCLES, prim, aLe, touche, nomMuscles, EXOS, PROG, GROUPES, allExos, progOf, setFait, setCoche, setDur, e1rm, volumeEntre, volumePlanType, nbSeries, focusSemaine,
     histoExo, objectif, tendanceExo, liftCle, alertesFocus, fatigue, prochaineSeance, cardioKcal, resumeSeance,
   };
 })();
@@ -1152,10 +1155,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     const scale = { debutant: 0.75, intermediaire: 1, avance: 1.1 }[q.niveau] || 1, prog = {};
     used.forEach(t => { const tpl = t === 'Full body' ? FULL : (A.PROG[t] || []); prog[t] = tpl.map(x => ({ e: x[0], n: clamp(Math.round(x[1] * scale), 2, MAX_SERIES) })); });
     if (q.persoVide) used.forEach(t => { prog[t] = []; }); // personnalisé : séances vides, l'utilisateur choisit tous ses exercices
-    const has = (t, mus) => prog[t].some(x => ex[x.e] && mus.indexOf(ex[x.e].m) >= 0);
+    const has = (t, mus) => prog[t].some(x => ex[x.e] && A.touche(ex[x.e], mus));
     (q.persoVide ? [] : (groupes || [])).forEach(g => {
       if (g.sub) { // faisceau prioritaire (ex. haut des pecs) : on le sert d'abord avec des exercices dédiés
-        const sm = g.sub.m, sc = () => used.reduce((s, t) => s + occ[t] * prog[t].filter(x => ex[x.e] && ex[x.e].m === sm).reduce((a, x) => a + x.n, 0), 0);
+        const sm = g.sub.m, sc = () => used.reduce((s, t) => s + occ[t] * prog[t].filter(x => ex[x.e] && A.aLe(ex[x.e], sm)).reduce((a, x) => a + x.n, 0), 0);
         for (let guard = 0; guard < 20 && sc() < g.sub.min; guard++) {
           const cand = []; used.forEach(t => prog[t].forEach(x => { if (ex[x.e] && ex[x.e].m === sm && x.n < MAX_SERIES) cand.push([t, x]); }));
           if (cand.length) { cand.sort((a, b) => a[1].n - b[1].n || occ[b[0]] - occ[a[0]]); cand[0][1].n++; continue; }
@@ -1163,7 +1166,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
           const tg = used.filter(t => !prog[t].some(x => x.e === id)).sort((a, b) => occ[b] - occ[a])[0]; if (!tg) break; prog[tg].push({ e: id, n: 3 });
         }
       }
-      const mus = g.m, cnt = () => used.reduce((s, t) => s + occ[t] * prog[t].filter(x => ex[x.e] && mus.indexOf(ex[x.e].m) >= 0).reduce((a, x) => a + x.n, 0), 0), freq = () => used.filter(t => has(t, mus)).reduce((s, t) => s + occ[t], 0);
+      const mus = g.m, cnt = () => used.reduce((s, t) => s + occ[t] * prog[t].filter(x => ex[x.e] && A.touche(ex[x.e], mus)).reduce((a, x) => a + x.n, 0), 0), freq = () => used.filter(t => has(t, mus)).reduce((s, t) => s + occ[t], 0);
       for (let guard = 0; guard < 30 && (cnt() < g.min || freq() < (g.freq || 1)); guard++) {
         if (cnt() < g.min && freq() >= (g.freq || 1)) {
           const cand = []; used.forEach(t => prog[t].forEach(x => { if (ex[x.e] && mus.indexOf(ex[x.e].m) >= 0 && x.n < MAX_SERIES) cand.push([t, x]); }));
@@ -1172,7 +1175,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
         // exercice à ajouter : l'isolation de référence d'abord, puis les autres exercices du muscle (un second exercice si la séance a déjà le premier)
         const cands = mus.reduce((l, m) => l.concat([ISO[m]], Object.keys(ex).filter(id => ex[id].m === m && id !== ISO[m])), []).filter(id => id && ex[id]); if (!cands.length) break;
         const jambes = t => /^(Legs|Lower|Full body)$/.test(t), legish = mus.every(m => LEGM.indexOf(m) >= 0), okT = t => !legish || jambes(t) || !used.some(jambes); // un muscle de jambe va sur une séance de jambes si elle existe
-        const nbMus = t => prog[t].filter(x => ex[x.e] && mus.indexOf(ex[x.e].m) >= 0).length, ordre = used.filter(t => okT(t) && nbMus(t) < 2).sort((x, y) => (has(x, mus) ? 1 : 0) - (has(y, mus) ? 1 : 0) || occ[y] - occ[x]); let place = false;
+        const nbMus = t => prog[t].filter(x => ex[x.e] && A.touche(ex[x.e], mus)).length, ordre = used.filter(t => okT(t) && nbMus(t) < 2).sort((x, y) => (has(x, mus) ? 1 : 0) - (has(y, mus) ? 1 : 0) || occ[y] - occ[x]); let place = false;
         for (const t of ordre) { const id = cands.find(c => !prog[t].some(x => x.e === c)); if (id) { prog[t].push({ e: id, n: 3 }); place = true; break; } }
         if (!place) break;
       }
@@ -1189,7 +1192,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     if (!Object.keys(faibles).length) return res;
     const prog = {};
     Object.keys(res.programme).forEach(t => {
-      const l = res.programme[t].map(x => Object.assign({}, x)), fa = x => !!(ex[x.e] && faibles[ex[x.e].m]);
+      const l = res.programme[t].map(x => Object.assign({}, x)), fa = x => !!(ex[x.e] && A.prim(ex[x.e]).some(m => faibles[m]));
       l.forEach(x => { if (fa(x) && x.rir == null) x.rir = ex[x.e].lo <= 8 ? 1 : 0; });
       const devant = x => fa(x) && ex[x.e].m !== 'abd'; // abdos fatigués avant un squat ou un soulevé de terre : risque pour le dos, ils restent à la fin
       prog[t] = l.filter(devant).sort((a, b) => ex[a.e].lo - ex[b.e].lo).concat(l.filter(x => !devant(x)));
@@ -1232,10 +1235,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     Object.keys(res.planning || {}).forEach(d => { const t = res.planning[d]; if (t && prog[t]) occ[t] = (occ[t] || 0) + 1; });
     Object.keys(A.MUSCLES).forEach(m => { const c = cibleVolume(m, { focus: false, niveau: qq.niveau, objectif: qq.objectif }); cap[m] = c.max; plancher[m] = c.min; });
     (groupes || []).forEach(g => g.m.forEach(m => { if (g.m.length > 1) { cap[m] = 999; return; } cap[m] = Math.max(cap[m], g.max); plancher[m] = Math.max(plancher[m], g.min); }));
-    const vol = m => Object.keys(prog).reduce((s, t) => s + (occ[t] || 0) * prog[t].filter(x => ex[x.e] && ex[x.e].m === m).reduce((a, x) => a + x.n, 0), 0);
+    const vol = m => Object.keys(prog).reduce((s, t) => s + (occ[t] || 0) * prog[t].filter(x => ex[x.e] && A.aLe(ex[x.e], m)).reduce((a, x) => a + x.n, 0), 0);
     /* Plafond sur le volume « fractionné » : séries directes + moitié des séries où le muscle aide (biceps aux tirages, triceps aux développés…).
        Le plancher, lui, reste compté en séries directes : on ne retire pas le travail ciblé d'un muscle sous son minimum. */
-    const volInd = m => Object.keys(prog).reduce((s, t) => s + (occ[t] || 0) * prog[t].filter(x => ex[x.e] && ex[x.e].m !== m && (ex[x.e].s || []).indexOf(m) >= 0).reduce((a, x) => a + x.n * 0.5, 0), 0);
+    const volInd = m => Object.keys(prog).reduce((s, t) => s + (occ[t] || 0) * prog[t].filter(x => ex[x.e] && !A.aLe(ex[x.e], m) && (ex[x.e].s || []).indexOf(m) >= 0).reduce((a, x) => a + x.n * 0.5, 0), 0);
     const volF = m => vol(m) + volInd(m);
     Object.keys(A.MUSCLES).forEach(m => {
       for (let guard = 0; guard < 40 && volF(m) > cap[m] + 1; guard++) {
@@ -1258,7 +1261,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
   /* Séries directes par semaine pour un groupe, d'après programme + planning. */
   function volumeGroupe(res, g, cfg) {
     const ex = A.allExos(cfg), occ = {}; Object.keys(res.planning).forEach(d => { const t = res.planning[d]; if (t) occ[t] = (occ[t] || 0) + 1; });
-    return Object.keys(res.programme).reduce((s, t) => s + (occ[t] || 0) * res.programme[t].filter(x => ex[x.e] && g.m.indexOf(ex[x.e].m) >= 0).reduce((a, x) => a + x.n, 0), 0);
+    return Object.keys(res.programme).reduce((s, t) => s + (occ[t] || 0) * res.programme[t].filter(x => ex[x.e] && A.touche(ex[x.e], g.m)).reduce((a, x) => a + x.n, 0), 0);
   }
   /* Valide la réponse de l'IA : renvoie un programme propre ou null. */
   function validerProgrammeIA(r, n, cfg, jours) {
@@ -1341,11 +1344,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     Object.keys(res.planning).forEach(d => { const t = res.planning[d]; if (t && prog[t]) occ[t] = (occ[t] || 0) + 1; });
     const used = Object.keys(occ);
     (groupes || []).forEach(g => {
-      const cnt = () => used.reduce((s, t) => s + occ[t] * prog[t].filter(x => ex[x.e] && g.m.indexOf(ex[x.e].m) >= 0).reduce((a, x) => a + x.n, 0), 0), avant = cnt();
+      const cnt = () => used.reduce((s, t) => s + occ[t] * prog[t].filter(x => ex[x.e] && A.touche(ex[x.e], g.m)).reduce((a, x) => a + x.n, 0), 0), avant = cnt();
       for (let guard = 0; guard < 30 && cnt() < g.min; guard++) {
         const cand = []; used.forEach(t => prog[t].forEach(x => { if (ex[x.e] && g.m.indexOf(ex[x.e].m) >= 0 && x.n < MAX_SERIES) cand.push([t, x]); }));
         if (cand.length) { cand.sort((a, b) => a[1].n - b[1].n || occ[b[0]] - occ[a[0]]); cand[0][1].n++; continue; }
-        const tg = used.slice().sort((a, b) => occ[b] - occ[a]).find(t => Object.keys(ex).some(id => g.m.indexOf(ex[id].m) >= 0 && A.eqOk(equip || 'salle', ex[id]) && !prog[t].some(x => x.e === id)));
+        const tg = used.slice().sort((a, b) => occ[b] - occ[a]).find(t => Object.keys(ex).some(id => A.touche(ex[id], g.m) && A.eqOk(equip || 'salle', ex[id]) && !prog[t].some(x => x.e === id)));
         if (!tg) break;
         const id = Object.keys(ex).filter(i => g.m.indexOf(ex[i].m) >= 0 && A.eqOk(equip || 'salle', ex[i]) && !prog[tg].some(x => x.e === i)).sort((a, b) => ex[b].lo - ex[a].lo)[0];
         prog[tg].push({ e: id, n: 3 });
@@ -1360,7 +1363,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     if (!(minutes > 0)) return res;
     const ex = A.allExos(cfg), prog = {}, focM = {}; (groupes || []).forEach(g => g.m.forEach(m => { focM[m] = 1; }));
     Object.keys(res.programme).forEach(t => { prog[t] = res.programme[t].map(x => Object.assign({}, x)); });
-    const dur = t => A.dureeSeance(prog[t].map(x => ({ e: x.e, n: x.n })), ex), isFoc = x => !!(ex[x.e] && focM[ex[x.e].m]);
+    const dur = t => A.dureeSeance(prog[t].map(x => ({ e: x.e, n: x.n })), ex), isFoc = x => !!(ex[x.e] && A.prim(ex[x.e]).some(m => focM[m]));
     Object.keys(prog).forEach(t => {
       for (let guard = 0; guard < 60 && dur(t) > minutes + 3; guard++) {
         const c = prog[t].filter(x => !isFoc(x) && x.n > 2).sort((a, b) => b.n - a.n)[0];
@@ -1400,14 +1403,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
   const A = Apex, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   /* ---------- exercices au poids du corps (séances sans matériel) ---------- */
-  const X = (id, n, m, s, lo, hi, inc) => { A.EXOS[id] = { id, n, m, s: s || [], lo, hi, inc }; };
+  const X = (id, n, m, s, lo, hi, inc) => { const ms = [].concat(m); A.EXOS[id] = { id, n, m: ms[0], ms, s: s || [], lo, hi, inc }; };
   X('pompes', 'Pompes', 'pec', ['dAnt', 'tri'], 8, 20, 2.5);
   X('pompes_pieds', 'Pompes pieds surélevés', 'pecH', ['dAnt', 'tri'], 8, 15, 2.5);
-  X('pompes_pike', 'Pompes en V (épaules)', 'dAnt', ['tri'], 6, 15, 2.5);
-  X('pompes_diamant', 'Pompes diamant', 'tri', ['pec'], 8, 15, 2.5);
-  X('rowing_inv', 'Rowing inversé barre basse', 'dosH', ['bic', 'lats'], 8, 15, 2.5);
-  X('squat_pdc', 'Squat poids du corps', 'quad', ['fess'], 15, 30, 2.5);
-  X('fentes_pdc', 'Fentes marchées', 'quad', ['fess'], 12, 24, 2.5);
+  X('pompes_pike', 'Pompes en V (épaules)', 'dAnt', ['tri', 'dLat'], 6, 15, 2.5);
+  X('pompes_diamant', 'Pompes diamant', ['tri', 'pec'], ['dAnt'], 8, 15, 2.5);
+  X('rowing_inv', 'Rowing inversé barre basse', ['dosH', 'lats'], ['bic', 'dPost'], 8, 15, 2.5);
+  X('squat_pdc', 'Squat poids du corps', ['quad', 'fess'], ['adduc'], 15, 30, 2.5);
+  X('fentes_pdc', 'Fentes marchées', ['quad', 'fess'], ['adduc'], 12, 24, 2.5);
   X('pont_fessier', 'Pont fessier', 'fess', ['isch'], 12, 25, 2.5);
   X('gainage', 'Gainage (planche)', 'abd', [], 8, 20, 2.5);
 
@@ -1425,150 +1428,150 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
   const NEW = [
     // pectoraux
     ['dc_halt', 'Développé couché haltères', 'pec', ['dAnt', 'tri'], 8, 12, 2, 'halteres'], ['dc_machine', 'Développé machine convergente', 'pec', ['dAnt', 'tri'], 8, 12, 2.5, 'machine'],
-    ['ec_halt', 'Écarté haltères', 'pec', [], 10, 15, 1, 'halteres'], ['ec_poulie', 'Écarté poulie vis-à-vis', 'pec', [], 12, 15, 1.25, 'poulie'],
-    ['dips_pec', 'Dips penché (pecs)', 'pec', ['tri', 'dAnt'], 6, 12, 2.5, 'barrefixe'], ['pullover_halt', 'Pull-over haltère', 'pec', ['lats'], 10, 15, 2, 'halteres'],
-    ['di_barre', 'Développé incliné barre', 'pecH', ['dAnt', 'tri'], 6, 10, 2.5, 'barre'], ['ec_inc_halt', 'Écarté incliné haltères', 'pecH', [], 10, 15, 1, 'halteres'],
-    ['di_machine', 'Développé incliné machine', 'pecH', ['dAnt', 'tri'], 8, 12, 2.5, 'machine'], ['ec_poulie_bas', 'Écarté poulie basse unilatéral', 'pecH', [], 12, 15, 1.25, 'poulie'],
+    ['ec_halt', 'Écarté haltères', 'pec', ['dAnt'], 10, 15, 1, 'halteres'], ['ec_poulie', 'Écarté poulie vis-à-vis', 'pec', ['dAnt'], 12, 15, 1.25, 'poulie'],
+    ['dips_pec', 'Dips penché (pecs)', 'pec', ['dAnt', 'tri'], 6, 12, 2.5, 'barrefixe'], ['pullover_halt', 'Pull-over haltère', 'pec', ['lats'], 10, 15, 2, 'halteres'],
+    ['di_barre', 'Développé incliné barre', 'pecH', ['dAnt', 'tri'], 6, 10, 2.5, 'barre'], ['ec_inc_halt', 'Écarté incliné haltères', 'pecH', ['dAnt'], 10, 15, 1, 'halteres'],
+    ['di_machine', 'Développé incliné machine', 'pecH', ['dAnt', 'tri'], 8, 12, 2.5, 'machine'], ['ec_poulie_bas', 'Écarté poulie basse unilatéral', 'pecH', ['dAnt'], 12, 15, 1.25, 'poulie'],
     // épaules
     ['el_unil_poulie', 'Élévation latérale unilatérale poulie', 'dLat', [], 12, 20, 1.25, 'poulie'], ['el_allonge', 'Élévation latérale sur banc incliné', 'dLat', [], 12, 20, 1, 'halteres'],
-    ['upright', 'Tirage menton barre EZ', 'dLat', ['dAnt'], 8, 12, 2.5, 'barre'],
+    ['upright', 'Tirage menton barre EZ', ['dLat', 'trap'], ['dAnt'], 8, 12, 2.5, 'barre'],
     ['dm_barre', 'Développé militaire barre', 'dAnt', ['tri', 'dLat'], 5, 8, 2.5, 'barre'], ['dm_machine', 'Développé épaules machine', 'dAnt', ['tri', 'dLat'], 8, 12, 2.5, 'machine'],
     ['arnold', 'Arnold press', 'dAnt', ['tri', 'dLat'], 8, 12, 2, 'halteres'], ['el_front', 'Élévations frontales', 'dAnt', [], 10, 15, 1, 'halteres'],
-    ['oiseau_halt', 'Oiseau haltères buste penché', 'dPost', [], 12, 20, 1, 'halteres'], ['oiseau_poulie', 'Oiseau poulie vis-à-vis', 'dPost', [], 12, 20, 1.25, 'poulie'],
-    ['reverse_pec', 'Reverse pec deck', 'dPost', [], 12, 20, 2.5, 'machine'],
+    ['oiseau_halt', 'Oiseau haltères buste penché', 'dPost', ['dosH'], 12, 20, 1, 'halteres'], ['oiseau_poulie', 'Oiseau poulie vis-à-vis', 'dPost', ['dosH'], 12, 20, 1.25, 'poulie'],
+    ['reverse_pec', 'Reverse pec deck', 'dPost', ['dosH'], 12, 20, 2.5, 'machine'],
     // bras
-    ['curl_halt', 'Curl haltères alterné', 'bic', [], 8, 12, 1, 'halteres'], ['curl_poulie', 'Curl poulie basse', 'bic', [], 10, 15, 2.5, 'poulie'],
-    ['curl_conc', 'Curl concentré', 'bic', [], 10, 15, 1, 'halteres'], ['curl_spider', 'Curl spider haltères', 'bic', [], 10, 15, 1, 'halteres'],
-    ['dips_tri', 'Dips triceps (buste droit)', 'tri', ['pec'], 6, 12, 2.5, 'barrefixe'], ['tri_barre', 'Extension poulie barre droite', 'tri', [], 10, 15, 2.5, 'poulie'],
-    ['kickback', 'Kickback haltère', 'tri', [], 12, 15, 1, 'halteres'], ['dc_serre', 'Développé couché prise serrée', 'tri', ['pec', 'dAnt'], 6, 10, 2.5, 'barre'],
+    ['curl_halt', 'Curl haltères alterné', 'bic', ['avb'], 8, 12, 1, 'halteres'], ['curl_poulie', 'Curl poulie basse', 'bic', ['avb'], 10, 15, 2.5, 'poulie'],
+    ['curl_conc', 'Curl concentré', 'bic', ['avb'], 10, 15, 1, 'halteres'], ['curl_spider', 'Curl spider haltères', 'bic', ['avb'], 10, 15, 1, 'halteres'],
+    ['dips_tri', 'Dips triceps (buste droit)', ['tri', 'pec'], ['dAnt'], 6, 12, 2.5, 'barrefixe'], ['tri_barre', 'Extension poulie barre droite', 'tri', [], 10, 15, 2.5, 'poulie'],
+    ['kickback', 'Kickback haltère', 'tri', [], 12, 15, 1, 'halteres'], ['dc_serre', 'Développé couché prise serrée', ['tri', 'pec'], ['dAnt'], 6, 10, 2.5, 'barre'],
     // grand dorsal (lats)
-    ['tirage_large', 'Tirage vertical prise large', 'lats', ['bic'], 8, 12, 2.5, 'poulie'], ['pullover_poulie', 'Pull-over poulie', 'lats', [], 10, 15, 2.5, 'poulie'],
-    ['tirage_unil_haut', 'Tirage vertical unilatéral poulie', 'lats', ['bic'], 10, 15, 1.25, 'poulie'], ['tirage_bras_tendus', 'Tirage bras tendus poulie haute', 'lats', [], 12, 15, 2.5, 'poulie'],
-    ['tractions_neutres', 'Tractions prise neutre', 'lats', ['bic', 'avb'], 6, 10, 2.5, 'barrefixe'],
+    ['tirage_large', 'Tirage vertical prise large', 'lats', ['bic', 'dosH'], 8, 12, 2.5, 'poulie'], ['pullover_poulie', 'Pull-over poulie', 'lats', [], 10, 15, 2.5, 'poulie'],
+    ['tirage_unil_haut', 'Tirage vertical unilatéral poulie', 'lats', ['bic', 'dosH'], 10, 15, 1.25, 'poulie'], ['tirage_bras_tendus', 'Tirage bras tendus poulie haute', 'lats', [], 12, 15, 2.5, 'poulie'],
+    ['tractions_neutres', 'Tractions prise neutre', 'lats', ['bic', 'dosH'], 6, 10, 2.5, 'barrefixe'],
     // haut du dos (rhomboïdes, trapèzes moyens)
-    ['row_machine', 'Rowing machine assis', 'dosH', ['bic', 'dPost', 'lats'], 8, 12, 2.5, 'machine'], ['row_poulie_unil', 'Rowing poulie unilatéral', 'dosH', ['bic', 'lats'], 10, 15, 1.25, 'poulie'],
-    ['row_halt_unil', 'Rowing haltère un bras (banc)', 'dosH', ['lats', 'bic'], 8, 12, 2, 'halteres'], ['row_poulie_large', 'Tirage horizontal prise large', 'dosH', ['dPost', 'bic'], 10, 15, 2.5, 'poulie'],
-    ['row_appui', 'Rowing buste appuyé machine', 'dosH', ['bic', 'dPost'], 8, 12, 2.5, 'machine'], ['row_pendlay', 'Rowing Pendlay', 'dosH', ['lats', 'bic'], 5, 8, 2.5, 'barre'],
+    ['row_machine', 'Rowing machine assis', ['dosH', 'lats'], ['bic', 'dPost'], 8, 12, 2.5, 'machine'], ['row_poulie_unil', 'Rowing poulie unilatéral', ['dosH', 'lats'], ['bic', 'dPost'], 10, 15, 1.25, 'poulie'],
+    ['row_halt_unil', 'Rowing haltère un bras (banc)', ['dosH', 'lats'], ['bic', 'dPost'], 8, 12, 2, 'halteres'], ['row_poulie_large', 'Tirage horizontal prise large', ['dosH', 'lats'], ['bic', 'dPost'], 10, 15, 2.5, 'poulie'],
+    ['row_appui', 'Rowing buste appuyé machine', ['dosH', 'lats'], ['bic', 'dPost'], 8, 12, 2.5, 'machine'], ['row_pendlay', 'Rowing Pendlay', ['dosH', 'lats'], ['bic', 'dPost'], 5, 8, 2.5, 'barre'],
     // trapèzes
     ['shrug', 'Haussements d’épaules haltères', 'trap', ['avb'], 10, 15, 2.5, 'halteres'], ['shrug_barre', 'Haussements d’épaules barre', 'trap', ['avb'], 8, 12, 5, 'barre'],
-    ['shrug_machine', 'Haussements d’épaules machine', 'trap', [], 10, 15, 5, 'machine'], ['shrug_poulie', 'Haussements poulie basse', 'trap', [], 10, 15, 2.5, 'poulie'],
+    ['shrug_machine', 'Haussements d’épaules machine', 'trap', ['avb'], 10, 15, 5, 'machine'], ['shrug_poulie', 'Haussements poulie basse', 'trap', ['avb'], 10, 15, 2.5, 'poulie'],
     // lombaires
-    ['souleve', 'Soulevé de terre', 'lomb', ['isch', 'fess', 'trap'], 4, 6, 5, 'barre'], ['lombaires', 'Extension lombaires machine', 'lomb', ['isch', 'fess'], 10, 15, 2.5, 'machine'],
-    ['hyperext', 'Hyperextension banc à 45°', 'lomb', ['isch', 'fess'], 10, 15, 2.5, 'corps'], ['superman', 'Extension lombaires au sol (superman)', 'lomb', [], 12, 20, 2.5, 'corps'],
+    ['souleve', 'Soulevé de terre', ['fess', 'isch'], ['lomb', 'dosH', 'trap', 'avb'], 4, 6, 5, 'barre'], ['lombaires', 'Extension lombaires machine', 'lomb', ['fess', 'isch'], 10, 15, 2.5, 'machine'],
+    ['hyperext', 'Hyperextension banc à 45°', 'lomb', ['fess', 'isch'], 10, 15, 2.5, 'corps'], ['superman', 'Extension lombaires au sol (superman)', 'lomb', ['fess', 'isch'], 12, 20, 2.5, 'corps'],
     // avant-bras
     ['curl_poignets', 'Curl poignets (flexion)', 'avb', [], 12, 20, 1, 'halteres'], ['ext_poignets', 'Extension poignets (dos de la main)', 'avb', [], 12, 20, 1, 'halteres'],
     ['curl_inverse', 'Curl inversé barre EZ', 'avb', ['bic'], 10, 15, 2.5, 'barre'], ['farmer', 'Marche du fermier (m)', 'avb', ['trap'], 20, 40, 2.5, 'halteres'],
     ['suspension', 'Suspension à la barre (s)', 'avb', [], 20, 45, 2.5, 'barrefixe'],
     // unilatéraux supplémentaires
     ['dm_unil', 'Développé épaules haltère un bras', 'dAnt', ['tri', 'dLat'], 8, 12, 2, 'halteres'], ['tri_unil_poulie', 'Extension triceps unilatérale poulie', 'tri', [], 10, 15, 1.25, 'poulie'],
-    ['curl_unil_poulie', 'Curl unilatéral poulie', 'bic', [], 10, 15, 1.25, 'poulie'], ['dc_unil', 'Développé couché haltère un bras', 'pec', ['dAnt', 'tri'], 8, 12, 2, 'halteres'],
+    ['curl_unil_poulie', 'Curl unilatéral poulie', 'bic', ['avb'], 10, 15, 1.25, 'poulie'], ['dc_unil', 'Développé couché haltère un bras', 'pec', ['dAnt', 'tri'], 8, 12, 2, 'halteres'],
     ['leg_ext_unil', 'Leg extension unilatérale', 'quad', [], 10, 15, 2.5, 'machine'], ['hip_thrust_unil', 'Hip thrust unilatéral', 'fess', ['isch'], 8, 12, 2.5, 'corps'],
     // bibliothèque élargie (2e vague)
-    ['dc_declin', 'Développé décliné haltères', 'pec', ['tri', 'dAnt'], 8, 12, 2, 'halteres'], ['floor_press', 'Floor press haltères', 'pec', ['tri', 'dAnt'], 8, 12, 2, 'halteres'],
-    ['svend', 'Svend press', 'pec', [], 12, 20, 1, 'halteres'], ['ec_haut_bas', 'Écarté poulie haute → basse', 'pec', [], 12, 15, 1.25, 'poulie'],
-    ['dips_lestes', 'Dips lestés (pecs)', 'pec', ['tri', 'dAnt'], 6, 10, 2.5, 'barrefixe'], ['pompes_lestees', 'Pompes lestées', 'pec', ['tri', 'dAnt'], 8, 15, 2.5, 'corps'],
-    ['di_neutre', 'Développé incliné haltères prise neutre', 'pecH', ['dAnt', 'tri'], 8, 12, 2, 'halteres'], ['ec_inc_poulie', 'Écarté incliné poulie', 'pecH', [], 12, 15, 1.25, 'poulie'],
-    ['di_smith_prise_serree', 'Développé incliné Smith prise serrée', 'pecH', ['tri', 'dAnt'], 8, 12, 2.5, 'machine'], ['pompes_inclinees_pieds', 'Pompes déclinées lestées', 'pecH', ['dAnt', 'tri'], 8, 15, 2.5, 'corps'],
+    ['dc_declin', 'Développé décliné haltères', 'pec', ['dAnt', 'tri'], 8, 12, 2, 'halteres'], ['floor_press', 'Floor press haltères', 'pec', ['dAnt', 'tri'], 8, 12, 2, 'halteres'],
+    ['svend', 'Svend press', 'pec', ['dAnt'], 12, 20, 1, 'halteres'], ['ec_haut_bas', 'Écarté poulie haute → basse', 'pec', ['dAnt'], 12, 15, 1.25, 'poulie'],
+    ['dips_lestes', 'Dips lestés (pecs)', 'pec', ['dAnt', 'tri'], 6, 10, 2.5, 'barrefixe'], ['pompes_lestees', 'Pompes lestées', 'pec', ['dAnt', 'tri'], 8, 15, 2.5, 'corps'],
+    ['di_neutre', 'Développé incliné haltères prise neutre', 'pecH', ['dAnt', 'tri'], 8, 12, 2, 'halteres'], ['ec_inc_poulie', 'Écarté incliné poulie', 'pecH', ['dAnt'], 12, 15, 1.25, 'poulie'],
+    ['di_smith_prise_serree', 'Développé incliné Smith prise serrée', 'pecH', ['dAnt', 'tri'], 8, 12, 2.5, 'machine'], ['pompes_inclinees_pieds', 'Pompes déclinées lestées', 'pecH', ['dAnt', 'tri'], 8, 15, 2.5, 'corps'],
     ['el_assis', 'Élévations latérales assis haltères', 'dLat', [], 12, 20, 1, 'halteres'], ['el_incl_unil', 'Élévation latérale unilatérale appui incliné', 'dLat', [], 12, 20, 1, 'halteres'],
     ['el_poulie_dos', 'Élévation latérale poulie derrière le dos', 'dLat', [], 12, 20, 1.25, 'poulie'],
     ['dm_smith', 'Développé militaire Smith', 'dAnt', ['tri', 'dLat'], 6, 10, 2.5, 'machine'], ['landmine_press', 'Landmine press', 'dAnt', ['tri', 'pecH'], 8, 12, 2.5, 'barre'],
-    ['rowing_arriere', 'Rowing buste penché prise large (arrière d’épaule)', 'dPost', ['dosH'], 10, 15, 2.5, 'barre'], ['face_pull_halt', 'Oiseau haltères appui incliné', 'dPost', [], 12, 20, 1, 'halteres'],
-    ['curl_larry', 'Curl pupitre haltère un bras', 'bic', [], 10, 15, 1, 'halteres'], ['curl_haut_poulie', 'Curl poulie haute (double biceps)', 'bic', [], 10, 15, 1.25, 'poulie'],
-    ['curl_incl_unil', 'Curl incliné un bras', 'bic', [], 10, 15, 1, 'halteres'], ['curl_21', 'Curl barre droite', 'bic', ['avb'], 8, 12, 2.5, 'barre'],
-    ['jm_press', 'JM press', 'tri', ['pec'], 8, 12, 2.5, 'barre'], ['tri_nuque_halt', 'Extension triceps nuque haltère', 'tri', [], 10, 15, 1, 'halteres'],
+    ['rowing_arriere', 'Rowing buste penché prise large (arrière d’épaule)', ['dPost', 'dosH'], ['trap'], 10, 15, 2.5, 'barre'], ['face_pull_halt', 'Oiseau haltères appui incliné', 'dPost', ['dosH'], 12, 20, 1, 'halteres'],
+    ['curl_larry', 'Curl pupitre haltère un bras', 'bic', ['avb'], 10, 15, 1, 'halteres'], ['curl_haut_poulie', 'Curl poulie haute (double biceps)', 'bic', ['avb'], 10, 15, 1.25, 'poulie'],
+    ['curl_incl_unil', 'Curl incliné un bras', 'bic', ['avb'], 10, 15, 1, 'halteres'], ['curl_21', 'Curl barre droite', 'bic', ['avb'], 8, 12, 2.5, 'barre'],
+    ['jm_press', 'JM press', ['tri', 'pec'], ['dAnt'], 8, 12, 2.5, 'barre'], ['tri_nuque_halt', 'Extension triceps nuque haltère', 'tri', [], 10, 15, 1, 'halteres'],
     ['tri_unil_oh', 'Extension triceps unilatérale au-dessus de la tête (poulie)', 'tri', [], 10, 15, 1.25, 'poulie'], ['tri_machine', 'Extension triceps machine', 'tri', [], 10, 15, 2.5, 'machine'],
-    ['dips_machine', 'Dips machine', 'tri', ['pec'], 8, 12, 2.5, 'machine'],
-    ['chin_up', 'Tractions supination', 'lats', ['bic'], 6, 10, 2.5, 'barrefixe'], ['tractions_lestees', 'Tractions lestées', 'lats', ['bic', 'avb'], 4, 8, 2.5, 'barrefixe'],
-    ['tractions_assistees', 'Tractions assistées machine', 'lats', ['bic'], 8, 12, 2.5, 'machine'], ['tirage_poitrine_serre', 'Tirage poitrine prise serrée', 'lats', ['bic'], 8, 12, 2.5, 'poulie'],
-    ['row_incl_halt', 'Rowing haltères appui sur banc incliné', 'dosH', ['lats', 'bic'], 8, 12, 2, 'halteres'], ['meadows', 'Meadows row (landmine)', 'dosH', ['lats', 'bic'], 8, 12, 2.5, 'barre'],
-    ['row_poulie_haute', 'Tirage horizontal poulie haute', 'dosH', ['dPost', 'bic'], 10, 15, 2.5, 'poulie'],
-    ['shrug_smith', 'Haussements Smith derrière le dos', 'trap', [], 8, 12, 5, 'machine'], ['tirage_menton_halt', 'Tirage menton haltères', 'trap', ['dLat'], 10, 15, 1, 'halteres'],
+    ['dips_machine', 'Dips machine', ['tri', 'pec'], ['dAnt'], 8, 12, 2.5, 'machine'],
+    ['chin_up', 'Tractions supination', 'lats', ['bic', 'dosH'], 6, 10, 2.5, 'barrefixe'], ['tractions_lestees', 'Tractions lestées', 'lats', ['bic', 'dosH'], 4, 8, 2.5, 'barrefixe'],
+    ['tractions_assistees', 'Tractions assistées machine', 'lats', ['bic', 'dosH'], 8, 12, 2.5, 'machine'], ['tirage_poitrine_serre', 'Tirage poitrine prise serrée', 'lats', ['bic', 'dosH'], 8, 12, 2.5, 'poulie'],
+    ['row_incl_halt', 'Rowing haltères appui sur banc incliné', ['dosH', 'lats'], ['bic', 'dPost'], 8, 12, 2, 'halteres'], ['meadows', 'Meadows row (landmine)', ['dosH', 'lats'], ['bic', 'dPost'], 8, 12, 2.5, 'barre'],
+    ['row_poulie_haute', 'Tirage horizontal poulie haute', ['dosH', 'lats'], ['bic', 'dPost'], 10, 15, 2.5, 'poulie'],
+    ['shrug_smith_dos', 'Haussements Smith derrière le dos', 'trap', ['avb'], 8, 12, 5, 'machine'], ['tirage_menton_halt', 'Tirage menton haltères', ['trap', 'dLat'], ['dAnt'], 10, 15, 1, 'halteres'],
     ['reverse_hyper', 'Reverse hyper', 'lomb', ['fess', 'isch'], 10, 15, 2.5, 'machine'], ['bird_dog', 'Bird dog', 'lomb', ['fess'], 10, 20, 2.5, 'corps'],
     ['curl_poignets_barre', 'Curl poignets barre', 'avb', [], 12, 20, 2.5, 'barre'], ['ext_poignets_poulie', 'Extension poignets poulie', 'avb', [], 12, 20, 1.25, 'poulie'],
     ['maintien_disque', 'Maintien de disque (pince)', 'avb', [], 20, 40, 2.5, 'halteres'], ['rouleau_poignets', 'Rouleau d’avant-bras', 'avb', [], 8, 15, 1.25, 'halteres'],
-    ['sq_pause', 'Squat pause', 'quad', ['fess'], 5, 8, 2.5, 'barre'], ['presse_pieds_bas', 'Presse à cuisses pieds bas', 'quad', [], 10, 15, 5, 'machine'],
-    ['fentes_smith', 'Fentes bulgares Smith', 'quad', ['fess'], 8, 12, 2.5, 'machine'], ['sissy', 'Sissy squat', 'quad', [], 8, 15, 2.5, 'corps'],
-    ['rdl_unil', 'Soulevé roumain unilatéral haltère', 'isch', ['fess', 'lomb'], 8, 12, 2, 'halteres'], ['glute_ham', 'Glute-ham raise', 'isch', ['fess', 'lomb'], 8, 12, 2.5, 'machine'],
+    ['sq_pause', 'Squat pause', ['quad', 'fess'], ['adduc'], 5, 8, 2.5, 'barre'], ['presse_pieds_bas', 'Presse à cuisses pieds bas', 'quad', ['fess', 'adduc'], 10, 15, 5, 'machine'],
+    ['fentes_smith', 'Fentes bulgares Smith', ['quad', 'fess'], ['adduc'], 8, 12, 2.5, 'machine'], ['sissy', 'Sissy squat', 'quad', [], 8, 15, 2.5, 'corps'],
+    ['rdl_unil', 'Soulevé roumain unilatéral haltère', ['isch', 'fess'], ['lomb'], 8, 12, 2, 'halteres'], ['glute_ham', 'Glute-ham raise', 'isch', [], 8, 12, 2.5, 'machine'],
     ['leg_curl_allonge_unil', 'Leg curl allongé unilatéral', 'isch', [], 10, 15, 2.5, 'machine'],
-    ['hip_thrust_halt', 'Hip thrust haltère', 'fess', ['isch'], 10, 15, 2, 'halteres'], ['abduction_poulie', 'Abduction poulie debout', 'abduc', ['fess'], 12, 20, 1.25, 'poulie'],
-    ['pull_through', 'Pull-through poulie', 'fess', ['isch'], 10, 15, 2.5, 'poulie'], ['sumo_halt', 'Squat sumo haltère', 'fess', ['quad', 'adduc'], 10, 15, 2, 'halteres'],
-    ['fente_laterale', 'Fente latérale haltère', 'fess', ['quad', 'adduc'], 8, 12, 2, 'halteres'],
+    ['hip_thrust_halt', 'Hip thrust haltère', 'fess', ['isch'], 10, 15, 2, 'halteres'], ['abduction_poulie', 'Abduction poulie debout', 'abduc', [], 12, 20, 1.25, 'poulie'],
+    ['pull_through', 'Pull-through poulie', 'fess', ['isch'], 10, 15, 2.5, 'poulie'], ['sumo_halt', 'Squat sumo haltère', ['fess', 'quad'], ['adduc'], 10, 15, 2, 'halteres'],
+    ['fente_laterale', 'Fente latérale haltère', ['fess', 'quad'], ['adduc'], 8, 12, 2, 'halteres'],
     ['mollets_smith', 'Mollets debout Smith', 'mol', [], 10, 15, 5, 'machine'], ['mollets_donkey', 'Mollets donkey', 'mol', [], 10, 20, 5, 'machine'],
     ['mollets_pdc_marche', 'Mollets sur marche (poids du corps)', 'mol', [], 15, 25, 2.5, 'corps'],
     ['pallof', 'Pallof press', 'abd', [], 10, 15, 2.5, 'poulie'], ['crunch_incline', 'Crunch banc incliné', 'abd', [], 10, 20, 2.5, 'corps'],
     ['gainage_lateral', 'Gainage latéral', 'abd', [], 20, 45, 2.5, 'corps'], ['releve_jambes_sol', 'Relevé de jambes au sol', 'abd', [], 10, 20, 2.5, 'corps'],
     ['crunch_poulie_unil', 'Crunch poulie unilatéral', 'abd', [], 10, 15, 1.25, 'poulie'],
     // jambes
-    ['sq_goblet', 'Squat goblet', 'quad', ['fess'], 10, 15, 2, 'halteres'], ['sq_smith', 'Squat Smith', 'quad', ['fess'], 8, 12, 5, 'machine'],
-    ['sq_front', 'Squat avant', 'quad', ['fess'], 6, 10, 2.5, 'barre'], ['presse_unil', 'Presse à cuisses unilatérale', 'quad', ['fess'], 10, 15, 5, 'machine'],
-    ['step_up', 'Step-up haltères', 'quad', ['fess'], 8, 12, 2, 'halteres'],
-    ['sdt_tendues', 'Soulevé de terre jambes tendues', 'isch', ['fess', 'lomb'], 8, 12, 5, 'barre'], ['good_morning', 'Good morning', 'isch', ['lomb', 'fess'], 8, 12, 2.5, 'barre'],
-    ['rdl_halt', 'Soulevé roumain haltères', 'isch', ['fess'], 8, 12, 2, 'halteres'], ['leg_curl_debout', 'Leg curl unilatéral debout', 'isch', [], 10, 15, 2.5, 'machine'],
+    ['sq_goblet', 'Squat goblet', ['quad', 'fess'], ['adduc'], 10, 15, 2, 'halteres'], ['sq_smith', 'Squat Smith', ['quad', 'fess'], ['adduc'], 8, 12, 5, 'machine'],
+    ['sq_front', 'Squat avant', ['quad', 'fess'], ['adduc'], 6, 10, 2.5, 'barre'], ['presse_unil', 'Presse à cuisses unilatérale', 'quad', ['fess', 'adduc'], 10, 15, 5, 'machine'],
+    ['step_up', 'Step-up haltères', ['quad', 'fess'], ['adduc'], 8, 12, 2, 'halteres'],
+    ['sdt_tendues', 'Soulevé de terre jambes tendues', ['isch', 'fess'], ['lomb'], 8, 12, 5, 'barre'], ['good_morning', 'Good morning', ['isch', 'fess'], ['lomb'], 8, 12, 2.5, 'barre'],
+    ['rdl_halt', 'Soulevé roumain haltères', ['isch', 'fess'], ['lomb'], 8, 12, 2, 'halteres'], ['leg_curl_debout', 'Leg curl unilatéral debout', 'isch', [], 10, 15, 2.5, 'machine'],
     ['nordic', 'Nordic curl', 'isch', [], 4, 10, 2.5, 'corps'],
     ['hip_thrust', 'Hip thrust barre', 'fess', ['isch'], 8, 12, 5, 'barre'], ['hip_thrust_mach', 'Hip thrust machine', 'fess', ['isch'], 8, 12, 5, 'machine'],
-    ['kickback_poulie', 'Kickback fessier poulie', 'fess', [], 12, 20, 1.25, 'poulie'], ['abduction', 'Abduction machine (assis)', 'abduc', ['fess'], 12, 20, 2.5, 'machine'],
+    ['kickback_poulie', 'Kickback fessier poulie', 'fess', ['isch'], 12, 20, 1.25, 'poulie'], ['abduction', 'Abduction machine (assis)', 'abduc', [], 12, 20, 2.5, 'machine'],
     // adducteurs et abducteurs
     ['adduction', 'Adduction machine (assis)', 'adduc', [], 12, 20, 2.5, 'machine'], ['adduction_poulie', 'Adduction poulie basse', 'adduc', [], 12, 20, 1.25, 'poulie'],
     ['adduction_couche', 'Adduction allongé sur le côté', 'adduc', [], 12, 25, 1, 'corps'], ['copenhague', 'Planche de Copenhague', 'adduc', ['abd'], 6, 15, 2.5, 'corps'],
-    ['abduction_couche', 'Abduction allongé sur le côté', 'abduc', ['fess'], 12, 25, 1, 'corps'], ['clamshell', 'Clamshell (coquille)', 'abduc', ['fess'], 15, 30, 1, 'corps'],
-    ['marche_laterale', 'Marche latérale avec bande', 'abduc', ['fess'], 12, 25, 1, 'corps'], ['abduction_machine_buste', 'Abduction machine penché en avant', 'abduc', ['fess'], 10, 15, 2.5, 'machine'],
-    ['fente_arriere', 'Fente arrière haltères', 'fess', ['quad'], 8, 12, 2, 'halteres'],
+    ['abduction_couche', 'Abduction allongé sur le côté', 'abduc', [], 12, 25, 1, 'corps'], ['clamshell', 'Clamshell (coquille)', 'abduc', [], 15, 30, 1, 'corps'],
+    ['marche_laterale', 'Marche latérale avec bande', 'abduc', [], 12, 25, 1, 'corps'], ['abduction_machine_buste', 'Abduction machine penché en avant', 'abduc', [], 10, 15, 2.5, 'machine'],
+    ['fente_arriere', 'Fente arrière haltères', ['fess', 'quad'], ['adduc'], 8, 12, 2, 'halteres'],
     ['mollets_presse', 'Mollets à la presse', 'mol', [], 10, 20, 5, 'machine'], ['mollets_unil', 'Mollets unilatéral haltère', 'mol', [], 12, 20, 2, 'halteres'],
     // à la maison / sans matériel : de quoi travailler chaque muscle avec haltères, sac à dos, serviette, table ou chaise
-    ['pullover_lats', 'Pull-over haltère (dorsaux)', 'lats', ['pec', 'tri'], 10, 15, 2, 'halteres'], ['row_halt_coude', 'Rowing haltère coude collé', 'lats', ['bic', 'dosH'], 8, 12, 2, 'halteres'],
-    ['rowing_table_sup', 'Rowing inversé sous une table (prise supination)', 'lats', ['bic', 'dosH'], 6, 15, 2.5, 'corps'], ['row_sac', 'Rowing sac à dos chargé', 'lats', ['bic', 'dosH'], 10, 20, 2.5, 'corps'],
+    ['pullover_lats', 'Pull-over haltère (dorsaux)', 'lats', [], 10, 15, 2, 'halteres'], ['row_halt_coude', 'Rowing haltère coude collé', ['lats', 'dosH'], ['bic', 'dPost'], 8, 12, 2, 'halteres'],
+    ['rowing_table_sup', 'Rowing inversé sous une table (prise supination)', ['lats', 'dosH'], ['bic', 'dPost'], 6, 15, 2.5, 'corps'], ['row_sac', 'Rowing sac à dos chargé', ['lats', 'dosH'], ['bic', 'dPost'], 10, 20, 2.5, 'corps'],
     ['el_lat_sac', 'Élévations latérales lestées (sacs, bouteilles)', 'dLat', [], 12, 25, 1, 'corps'], ['oiseau_sol', 'Oiseau au sol (Y-T-W)', 'dPost', ['dosH'], 10, 20, 1, 'corps'],
     ['curl_serviette', 'Curl avec serviette (résistance isométrique)', 'bic', ['avb'], 10, 20, 1, 'corps'], ['curl_sac', 'Curl avec sac à dos chargé', 'bic', ['avb'], 10, 20, 2.5, 'corps'],
-    ['dips_chaise', 'Dips entre deux chaises', 'tri', ['pec', 'dAnt'], 8, 20, 2.5, 'corps'], ['ext_tri_sac', 'Extension triceps au-dessus de la tête avec sac', 'tri', [], 10, 20, 2.5, 'corps'],
-    ['poignets_sac', 'Curl de poignets avec sac à dos', 'avb', [], 12, 25, 2.5, 'corps'], ['shrug_sac', 'Haussements d’épaules avec sacs chargés', 'trap', [], 12, 25, 2.5, 'corps'],
-    ['leg_curl_glisse', 'Leg curl au sol avec serviette (glissé)', 'isch', ['fess'], 8, 15, 2.5, 'corps'], ['pont_unil_pdc', 'Pont fessier unilatéral', 'fess', ['isch'], 10, 20, 2.5, 'corps'],
-    ['mollets_unil_pdc', 'Mollets unilatéral sur marche', 'mol', [], 12, 25, 2.5, 'corps'], ['row_inv_pdc', 'Rowing inversé sous une table (prise large)', 'dosH', ['dPost', 'bic'], 6, 15, 2.5, 'corps'],
+    ['dips_chaise', 'Dips entre deux chaises', ['tri', 'pec'], ['dAnt'], 8, 20, 2.5, 'corps'], ['ext_tri_sac', 'Extension triceps au-dessus de la tête avec sac', 'tri', [], 10, 20, 2.5, 'corps'],
+    ['poignets_sac', 'Curl de poignets avec sac à dos', 'avb', [], 12, 25, 2.5, 'corps'], ['shrug_sac', 'Haussements d’épaules avec sacs chargés', 'trap', ['avb'], 12, 25, 2.5, 'corps'],
+    ['leg_curl_glisse', 'Leg curl au sol avec serviette (glissé)', 'isch', [], 8, 15, 2.5, 'corps'], ['pont_unil_pdc', 'Pont fessier unilatéral', 'fess', ['isch'], 10, 20, 2.5, 'corps'],
+    ['mollets_unil_pdc', 'Mollets unilatéral sur marche', 'mol', [], 12, 25, 2.5, 'corps'], ['row_inv_pdc', 'Rowing inversé sous une table (prise large)', ['dosH', 'lats'], ['bic', 'dPost'], 6, 15, 2.5, 'corps'],
     // abdos
     ['releve_jambes', 'Relevé de jambes suspendu', 'abd', [], 8, 15, 2.5, 'barrefixe'], ['crunch_sol', 'Crunch au sol', 'abd', [], 12, 25, 2.5, 'corps'],
     ['roue_abdo', 'Roue abdominale', 'abd', [], 6, 15, 2.5, 'corps'], ['woodchop', 'Bûcheron à la poulie', 'abd', [], 10, 15, 2.5, 'poulie'],
     ['crunch_machine', 'Crunch machine', 'abd', [], 10, 15, 2.5, 'machine'],
     // ajouts : un mouvement par exercice
-    ['tbar_row', 'Rowing T-bar', 'dosH', ['bic', 'dPost', 'lats'], 8, 12, 2.5, 'barre'],
+    ['tbar_row', 'Rowing T-bar', ['dosH', 'lats'], ['bic', 'dPost'], 8, 12, 2.5, 'barre'],
     ['dc_mach_assis', 'Développé couché machine', 'pec', ['dAnt', 'tri'], 8, 12, 2.5, 'machine'],
-    ['curl_pup_mach', 'Curl pupitre machine', 'bic', [], 10, 12, 2.5, 'machine'],
-    ['shrug_smith', 'Haussements d’épaules Smith', 'trap', [], 10, 15, 2.5, 'machine'],
+    ['curl_pup_mach', 'Curl pupitre machine', 'bic', ['avb'], 10, 12, 2.5, 'machine'],
+    ['shrug_smith', 'Haussements d’épaules Smith', 'trap', ['avb'], 10, 15, 2.5, 'machine'],
     ['presse_inc_poulie', 'Développé incliné à la poulie', 'pecH', ['dAnt', 'tri'], 10, 12, 2.5, 'poulie'],
     ['landmine_pecs', 'Landmine press deux mains', 'pecH', ['dAnt', 'tri'], 8, 12, 2.5, 'barre'],
     ['dc_smith', 'Développé couché Smith', 'pec', ['dAnt', 'tri'], 6, 10, 2.5, 'machine'],
-    ['dc_decl_barre', 'Développé décliné barre', 'pec', ['tri'], 6, 10, 2.5, 'barre'],
+    ['dc_decl_barre', 'Développé décliné barre', 'pec', ['dAnt', 'tri'], 6, 10, 2.5, 'barre'],
     ['el_lat_y', 'Élévations latérales poulie en Y', 'dLat', [], 12, 15, 1.25, 'poulie'],
-    ['tir_menton_poulie', 'Tirage menton poulie', 'dLat', ['trap'], 10, 15, 2.5, 'poulie'],
+    ['tir_menton_poulie', 'Tirage menton poulie', ['dLat', 'trap'], ['dAnt'], 10, 15, 2.5, 'poulie'],
     ['el_front_poulie', 'Élévations frontales poulie', 'dAnt', [], 12, 15, 2.5, 'poulie'],
     ['el_front_disque', 'Élévation frontale disque', 'dAnt', [], 10, 15, 2.5, 'barre'],
     ['tri_v', 'Extension triceps poulie barre en V', 'tri', [], 10, 15, 2.5, 'poulie'],
     ['tri_tate', 'Tate press haltères', 'tri', [], 10, 12, 1, 'halteres'],
     ['tri_katana', 'Extension triceps poulie croisée (katana)', 'tri', [], 12, 15, 1.25, 'poulie'],
-    ['tir_vert_supi', 'Tirage vertical prise supination', 'lats', ['bic'], 8, 12, 2.5, 'poulie'],
-    ['tir_vert_mach', 'Tirage vertical machine convergente', 'lats', ['bic'], 8, 12, 2.5, 'machine'],
+    ['tir_vert_supi', 'Tirage vertical prise supination', 'lats', ['bic', 'dosH'], 8, 12, 2.5, 'poulie'],
+    ['tir_vert_mach', 'Tirage vertical machine convergente', 'lats', ['bic', 'dosH'], 8, 12, 2.5, 'machine'],
     ['pullover_mach', 'Pull-over machine', 'lats', [], 10, 15, 2.5, 'machine'],
     ['tractions_larges', 'Tractions prise large', 'lats', ['bic', 'dosH'], 5, 10, 2.5, 'barrefixe'],
-    ['seal_row', 'Seal row (allongé sur banc)', 'dosH', ['bic', 'dPost'], 8, 12, 2.5, 'barre'],
-    ['kroc_row', 'Kroc row (haltère lourd)', 'dosH', ['lats', 'bic', 'avb'], 10, 20, 2, 'halteres'],
-    ['row_smith', 'Rowing Smith', 'dosH', ['bic', 'lats'], 8, 12, 2.5, 'machine'],
-    ['tbar_appui', 'Rowing T-bar appui poitrine', 'dosH', ['bic', 'dPost'], 8, 12, 2.5, 'machine'],
-    ['row_yates', 'Rowing Yates (prise supination)', 'dosH', ['lats', 'bic'], 8, 12, 2.5, 'barre'],
-    ['curl_drag', 'Drag curl barre', 'bic', [], 8, 12, 2.5, 'barre'],
+    ['seal_row', 'Seal row (allongé sur banc)', ['dosH', 'lats'], ['bic', 'dPost'], 8, 12, 2.5, 'barre'],
+    ['kroc_row', 'Kroc row (haltère lourd)', ['dosH', 'lats'], ['bic', 'dPost'], 10, 20, 2, 'halteres'],
+    ['row_smith', 'Rowing Smith', ['dosH', 'lats'], ['bic', 'dPost'], 8, 12, 2.5, 'machine'],
+    ['tbar_appui', 'Rowing T-bar appui poitrine', ['dosH', 'lats'], ['bic', 'dPost'], 8, 12, 2.5, 'machine'],
+    ['row_yates', 'Rowing Yates (prise supination)', ['dosH', 'lats'], ['bic', 'dPost'], 8, 12, 2.5, 'barre'],
+    ['curl_drag', 'Drag curl barre', 'bic', ['avb'], 8, 12, 2.5, 'barre'],
     ['curl_zottman', 'Curl Zottman', 'bic', ['avb'], 10, 12, 1, 'halteres'],
-    ['curl_mach', 'Curl biceps machine', 'bic', [], 10, 15, 2.5, 'machine'],
-    ['curl_corde', 'Curl marteau à la corde', 'bic', ['avb'], 10, 15, 2.5, 'poulie'],
-    ['rev_pec_uni', 'Reverse pec deck unilatéral', 'dPost', [], 12, 20, 2.5, 'machine'],
-    ['row_arriere_ep', 'Rowing arrière d’épaule poulie (coudes hauts)', 'dPost', ['dosH'], 12, 15, 2.5, 'poulie'],
-    ['belt_squat', 'Belt squat', 'quad', ['fess'], 8, 12, 5, 'machine'],
-    ['pendulum', 'Pendulum squat', 'quad', ['fess'], 8, 12, 5, 'machine'],
-    ['fentes_avant', 'Fentes avant haltères', 'quad', ['fess'], 8, 12, 2, 'halteres'],
-    ['box_squat', 'Box squat barre', 'quad', ['fess'], 5, 8, 5, 'barre'],
-    ['v_squat', 'V-squat machine', 'quad', ['fess'], 8, 12, 5, 'machine'],
-    ['sdt_sumo', 'Soulevé de terre sumo', 'isch', ['fess', 'quad', 'lomb'], 4, 8, 5, 'barre'],
-    ['rdl_smith', 'Soulevé de terre roumain Smith', 'isch', ['fess'], 8, 10, 5, 'machine'],
+    ['curl_mach', 'Curl biceps machine', 'bic', ['avb'], 10, 15, 2.5, 'machine'],
+    ['curl_corde', 'Curl marteau à la corde', ['bic', 'avb'], [], 10, 15, 2.5, 'poulie'],
+    ['rev_pec_uni', 'Reverse pec deck unilatéral', 'dPost', ['dosH'], 12, 20, 2.5, 'machine'],
+    ['row_arriere_ep', 'Rowing arrière d’épaule poulie (coudes hauts)', ['dPost', 'dosH'], ['trap'], 12, 15, 2.5, 'poulie'],
+    ['belt_squat', 'Belt squat', ['quad', 'fess'], ['adduc'], 8, 12, 5, 'machine'],
+    ['pendulum', 'Pendulum squat', 'quad', ['fess', 'adduc'], 8, 12, 5, 'machine'],
+    ['fentes_avant', 'Fentes avant haltères', ['quad', 'fess'], ['adduc'], 8, 12, 2, 'halteres'],
+    ['box_squat', 'Box squat barre', ['quad', 'fess'], ['adduc'], 5, 8, 5, 'barre'],
+    ['v_squat', 'V-squat machine', 'quad', ['fess', 'adduc'], 8, 12, 5, 'machine'],
+    ['sdt_sumo', 'Soulevé de terre sumo', ['isch', 'fess'], ['lomb', 'dosH', 'trap', 'avb'], 4, 8, 5, 'barre'],
+    ['rdl_smith', 'Soulevé de terre roumain Smith', ['isch', 'fess'], ['lomb'], 8, 10, 5, 'machine'],
     ['leg_curl_ballon', 'Leg curl sur swiss ball', 'isch', [], 10, 15, 1, 'corps'],
     ['glute_bridge', 'Pont fessier barre (glute bridge)', 'fess', ['isch'], 8, 12, 5, 'barre'],
-    ['kickback_mach', 'Kickback fessier machine', 'fess', [], 10, 15, 2.5, 'machine'],
-    ['frog_pump', 'Frog pump', 'fess', [], 15, 25, 1, 'corps'],
+    ['kickback_mach', 'Kickback fessier machine', 'fess', ['isch'], 10, 15, 2.5, 'machine'],
+    ['frog_pump', 'Frog pump', 'fess', ['isch'], 15, 25, 1, 'corps'],
     ['mollets_hack', 'Mollets au hack squat', 'mol', [], 10, 15, 5, 'machine'],
     ['tibial', 'Relevé tibial', 'mol', [], 15, 20, 1, 'corps'],
     ['dragon_flag', 'Dragon flag', 'abd', [], 5, 10, 1, 'corps'],
@@ -1576,7 +1579,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     ['russian_twist', 'Russian twist lesté', 'abd', [], 12, 20, 2, 'halteres'],
     ['mountain', 'Mountain climbers', 'abd', [], 20, 40, 1, 'corps'],
     ['shrug_trapbar', 'Haussements d’épaules trap bar', 'trap', ['avb'], 10, 15, 5, 'barre'],
-    ['rack_pull', 'Rack pull', 'lomb', ['dosH', 'trap', 'fess'], 4, 8, 5, 'barre'],
+    ['rack_pull', 'Rack pull', ['lomb', 'dosH'], ['fess', 'trap', 'avb'], 4, 8, 5, 'barre'],
     ['curl_inv_poulie', 'Curl inversé poulie', 'avb', ['bic'], 12, 15, 2.5, 'poulie'],
     ['adduc_ballon', 'Adduction ballon serré', 'adduc', [], 10, 20, 1, 'corps'],
   ];
@@ -1608,17 +1611,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     let plan = [];
     (o.plan || []).filter(x => ex[x.e]).forEach(x => {
       const nx = { e: x.e, n: x.n }, e0 = ex[x.e];
-      if (evite.indexOf(e0.m) >= 0) { notes.push(e0.n + ' retiré : zone sensible.'); return; }
+      if (A.touche(e0, evite)) { notes.push(e0.n + ' retiré : zone sensible.'); return; }
       if (ok(x.e)) { plan.push(nx); return; }
-      const alt = Object.keys(ex).find(id => ex[id].m === e0.m && ok(id) && evite.indexOf(ex[id].m) < 0 && !used().includes(id) && !(o.plan || []).some(p => p.e === id));
+      const alt = Object.keys(ex).find(id => ex[id].m === e0.m && ok(id) && !A.touche(ex[id], evite) && !used().includes(id) && !(o.plan || []).some(p => p.e === id));
       if (alt) { plan.push({ e: alt, n: x.n }); notes.push(e0.n + ' remplacé par ' + ex[alt].n + ' (matériel).'); } else notes.push(e0.n + ' retiré : pas de matériel adapté.');
     });
     const muscles = ['pec', 'lats', 'dosH', 'quad', 'isch', 'dAnt', 'bic', 'tri', 'abd', 'fess'];
-    const ajouter = (mus, n) => { const id = Object.keys(ex).find(i => mus.indexOf(ex[i].m) >= 0 && ok(i) && evite.indexOf(ex[i].m) < 0 && !used().includes(i)); if (id) { plan.push({ e: id, n }); return id; } return null; };
-    if (focusMus.length) { const manque = focusMus.filter(m => !plan.some(p => ex[p.e].m === m)); if (manque.length) { const id = ajouter(manque, 3); if (id) notes.push(ex[id].n + ' ajouté pour ta priorité du jour.'); } }
+    const ajouter = (mus, n) => { const id = Object.keys(ex).find(i => mus.indexOf(ex[i].m) >= 0 && ok(i) && !A.touche(ex[i], evite) && !used().includes(i)); if (id) { plan.push({ e: id, n }); return id; } return null; };
+    if (focusMus.length) { const manque = focusMus.filter(m => !plan.some(p => A.aLe(ex[p.e], m))); if (manque.length) { const id = ajouter(manque, 3); if (id) notes.push(ex[id].n + ' ajouté pour ta priorité du jour.'); } }
     for (let i = 0; plan.length < 4 && i < muscles.length; i++) ajouter([muscles[i]], 3);
     if (o.forme != null && o.forme <= 4) { plan.forEach(x => { x.n = Math.max(2, x.n - 1); }); notes.push('Forme basse : une série en moins par exercice. Garde les charges, arrête-toi à 2 répétitions de la limite.'); }
-    const foc = x => focusMus.indexOf(ex[x.e].m) >= 0, cible = clamp(Math.round(o.minutes || 60), 20, 150);
+    const foc = x => A.touche(ex[x.e], focusMus), cible = clamp(Math.round(o.minutes || 60), 20, 150);
     const avant = dureeSeance(plan, ex);
     for (let g = 0; g < 100 && dureeSeance(plan, ex) > cible; g++) {
       const c = plan.map((x, i) => [x, i]).filter(p => !foc(p[0]) && p[0].n > 2).sort((a, b) => b[0].n - a[0].n || b[1] - a[1])[0];
@@ -1638,7 +1641,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     try {
       const ex = A.allExos(o.cfg); if (!r || !Array.isArray(r.exercices)) return null;
       const evite = zonesSensibles(o.douleurs), seen = {};
-      const plan = r.exercices.map(x => ({ e: String(x && x.id), n: Math.round(Number(x && x.series)) })).filter(x => ex[x.e] && eqOk(o.equip, ex[x.e]) && evite.indexOf(ex[x.e].m) < 0 && x.n >= 1 && x.n <= 8 && !seen[x.e] && (seen[x.e] = 1));
+      const plan = r.exercices.map(x => ({ e: String(x && x.id), n: Math.round(Number(x && x.series)) })).filter(x => ex[x.e] && eqOk(o.equip, ex[x.e]) && !A.touche(ex[x.e], evite) && x.n >= 1 && x.n <= 8 && !seen[x.e] && (seen[x.e] = 1));
       if (plan.length < 3 || plan.length > 12) return null;
       const duree = dureeSeance(plan, ex); if (duree > (o.minutes || 60) * 1.2 + 3) return null;
       const notes = (Array.isArray(r.conseils) ? r.conseils : []).map(s => String(s).trim().slice(0, 180)).filter(Boolean).slice(0, 5);
@@ -3121,8 +3124,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
   const ovOf = x => { const o = {}; if (!x) return o; OV.forEach(k => { if (x[k] != null && isFinite(x[k])) o[k] = +x[k]; }); return o; };
   const rirDefaut = e => (e && e.lo <= 8 ? 2 : 1);
   /* Temps de repos par défaut entre deux séries (secondes) : plus long sur les mouvements lourds, plus court en isolation. */
+  const ISOLATION = /curl|écarté|pec deck|oiseau|reverse pec|élévation|haussement|extension|kickback|abduction|adduction|pull-over|bras tendus|poignet|mollet|crunch/i;
   const restDefaut = e => {
-    const lo = e && e.lo != null ? e.lo : 10, poly = !!(e && e.s && e.s.length > 0);
+    const lo = e && e.lo != null ? e.lo : 10, poly = !!(e && ((e.s || []).length > 0 || (e.ms || []).length > 1) && !ISOLATION.test(e.n || ''));
     if (!poly) return lo <= 6 ? 120 : lo <= 12 ? 75 : 60;           // isolation
     return lo <= 6 ? 180 : lo <= 8 ? 150 : lo <= 12 ? 120 : 90;     // mouvement polyarticulaire
   };
@@ -3166,7 +3170,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
   function volumeSemaine(cfg) {
     const exos = A.allExos(cfg), items = progItems(cfg), occ = {}, G = A.groupes(cfg), vol = {}, ind = {};
     Object.keys(cfg.planning || {}).forEach(d => { const t = cfg.planning[d]; if (t && items[t]) occ[t] = (occ[t] || 0) + 1; });
-    Object.keys(occ).forEach(t => items[t].forEach(x => { const e = exos[x.e]; if (!e) return; const n = occ[t] * A.nbSeries(x.n, x); vol[e.m] = (vol[e.m] || 0) + n; (e.s || []).forEach(m => { ind[m] = (ind[m] || 0) + n * 0.5; }); }));
+    Object.keys(occ).forEach(t => items[t].forEach(x => { const e = exos[x.e]; if (!e) return; const n = occ[t] * A.nbSeries(x.n, x); A.prim(e).forEach(m => { vol[m] = (vol[m] || 0) + n; }); (e.s || []).forEach(m => { ind[m] = (ind[m] || 0) + n * 0.5; }); }));
     const cible = {}; Object.keys(G).forEach(k => { G[k].m.forEach(m => { cible[m] = { min: G[k].min / G[k].m.length, max: G[k].max / G[k].m.length, foc: G[k].n }; }); });
     const ent = cfg.entretien || [];
     return ORDRE_MUSCLES.filter(m => vol[m] || cible[m] || ent.indexOf(m) >= 0).map(m => {
@@ -5647,7 +5651,7 @@ function WeekStrip({ date, setDate }) {
 function ExoEditSheet({ e0, x, onPatch, onSwap, onRemove, onClose }) {
   const p = Apex.paramsDe(e0, x), ms = Apex.MUSCLES;
   return html`<${Sheet} title=${e0.n} onClose=${onClose}>
-    <div className="mfig-lg"><${MuscleFig} m=${e0.m} s=${e0.s} h=${230} both /><span><i style=${{ background: 'var(--acc-hi)' }}></i>${ms[e0.m] || ''}${(e0.s || []).length ? html` · <i style=${{ background: 'color-mix(in oklab, var(--acc-hi) 42%, #52625e)' }}></i>aide : ${e0.s.map(m => ms[m]).join(', ')}` : ''}${e0.uni ? ' · un côté à la fois' : ''}</span></div>
+    <div className="mfig-lg"><${MuscleFig} m=${Apex.prim(e0)} s=${e0.s} h=${230} both /><span><i style=${{ background: 'var(--acc-hi)' }}></i>${Apex.nomMuscles(e0)}${(e0.s || []).length ? html` · <i style=${{ background: 'color-mix(in oklab, var(--acc-hi) 42%, #52625e)' }}></i>aide : ${e0.s.map(m => ms[m]).join(', ')}` : ''}${e0.uni ? ' · un côté à la fois' : ''}</span></div>
     <div className="stp-g">
       <${Stepper} label="Séries" value=${p.n} min=${1} max=${10} onChange=${v => onPatch({ n: v })} />
       <${Stepper} label="Rép. min" value=${p.lo} min=${1} max=${40} onChange=${v => onPatch({ lo: v, hi: Math.max(p.hi, v) })} />
@@ -5666,14 +5670,14 @@ function ExoEditSheet({ e0, x, onPatch, onSwap, onRemove, onClose }) {
 
 function ExoSheet({ exos, title, muscle, onPick, onClose }) {
   const [q, setQ] = useState(''); const [uni, setUni] = useState(false); const [mu, setMu] = useState(muscle || ''); const [cu, setCu] = useState({ n: '', m: muscle || 'pecH', lo: 8, hi: 12, inc: 2.5, uni: false });
-  const list = Object.keys(exos).map(k => exos[k]).filter(e => (!mu || e.m === mu) && (!q || norm(e.n + ' ' + (Apex.MUSCLES[e.m] || '')).indexOf(norm(q)) >= 0) && (!uni || e.uni)).sort((a, b) => (a.m === muscle ? 0 : 1) - (b.m === muscle ? 0 : 1) || a.m.localeCompare(b.m));
+  const list = Object.keys(exos).map(k => exos[k]).filter(e => (!mu || Apex.aLe(e, mu)) && (!q || norm(e.n + ' ' + Apex.nomMuscles(e)).indexOf(norm(q)) >= 0) && (!uni || e.uni)).sort((a, b) => (a.m === muscle ? 0 : 1) - (b.m === muscle ? 0 : 1) || a.m.localeCompare(b.m));
   const create = () => { const n = cu.n.trim(); if (!n) return; const id = 'c_' + Apex.uid(), all = Object.assign({}, Store.cfg().exos || {}); const lo = Math.max(1, Math.round(cu.lo || 8)), hi = Math.max(lo, Math.round(cu.hi || 12)); all[id] = { id, n: n.slice(0, 60), m: cu.m, s: [], lo, hi, inc: cu.inc > 0 ? cu.inc : 2.5 }; if (cu.uni) all[id].uni = 1; Store.patch('cfg', null, { exos: all }); onPick(id); onClose(); };
   return html`<${Sheet} title=${title} onClose=${onClose}>
     <div className="chips mu-chips" role="group" aria-label="Filtrer par muscle"><button type="button" className="chip" aria-pressed=${!mu} onClick=${() => setMu('')}>Tous</button>${Object.keys(Apex.MUSCLES).map(k => html`<button key=${k} type="button" className="chip" aria-pressed=${mu === k} onClick=${() => setMu(mu === k ? '' : k)}>${Apex.MUSCLES[k]}</button>`)}</div>
     <input id="ex-q" className="inp" type="search" placeholder="Chercher un exercice ou un muscle" value=${q} onChange=${e => setQ(e.target.value)} aria-label="Chercher un exercice" />
     <label className="chk-l" htmlFor="ex-uni"><input id="ex-uni" type="checkbox" checked=${uni} onChange=${e => setUni(e.target.checked)} /><span>Unilatéral <small>(un côté à la fois)</small></span></label>
     <div className="lst">${list.map(e => html`<button key=${e.id} type="button" className="lst-fig" onClick=${() => { onPick(e.id); onClose(); }}>
-      <span className="mfig-box"><${MuscleFig} m=${e.m} s=${e.s} h=${40} /></span><div><b>${e.n}${e.uni && html`<span className="badge uni">1 côté</span>`}</b><span>${Apex.MUSCLES[e.m] || e.m} · ${e.lo}–${e.hi} rép.</span></div><em></em></button>`)}</div>
+      <span className="mfig-box"><${MuscleFig} m=${Apex.prim(e)} s=${e.s} h=${40} /></span><div><b>${e.n}${e.uni && html`<span className="badge uni">1 côté</span>`}</b><span>${Apex.nomMuscles(e)} · ${e.lo}–${e.hi} rép.</span></div><em></em></button>`)}</div>
     ${!list.length && html`<p className="mut" style=${{ fontSize: 12 }}>Aucun exercice ne correspond.</p>`}
     <h3>Exercice perso</h3>
     <div className="form">
@@ -5736,7 +5740,7 @@ function EtirementsRepos({ date }) {
     const d = Apex.addDays(date, -i), se = S.seances[d], jd = S.journal[d] || {}, t = Apex.seanceDuJour(cfg, jd, d), vol = {};
     const list = se ? (se.exos || []).map(x => ({ e: x.e, n: (x.sets || []).length || 1 })) : t ? (Apex.progOf(cfg)[t] || []).map(x => ({ e: x[0], n: x[1] })) : [];
     if (list.length) src.push((se && se.type) || t);
-    list.forEach(x => { const e = exos[x.e]; if (e) vol[e.m] = (vol[e.m] || 0) + x.n; });
+    list.forEach(x => { const e = exos[x.e]; if (e) Apex.prim(e).forEach(m => { vol[m] = (vol[m] || 0) + x.n; }); });
     ks = ks.concat(Object.keys(vol).filter(k => ETIR[k] && ks.indexOf(k) < 0).sort((a, b) => vol[b] - vol[a]).slice(0, nb));
   });
   const cible = ks.length > 0;
@@ -5757,7 +5761,7 @@ function MusclesSeance({ date }) {
   const list = se ? (se.exos || []).map(x => ({ e: x.e, n: (x.sets || []).length }))
     : Array.isArray(j.plan) ? j.plan.map(x => ({ e: x.e, n: x.n })) : (Apex.progOf(cfg)[type] || []).map(x => ({ e: x[0], n: x[1] }));
   const dir = {}, ind = {};
-  list.forEach(x => { const e = exos[x.e]; if (!e) return; dir[e.m] = (dir[e.m] || 0) + x.n; (e.s || []).forEach(k => { ind[k] = (ind[k] || 0) + x.n * 0.5; }); });
+  list.forEach(x => { const e = exos[x.e]; if (!e) return; Apex.prim(e).forEach(m => { dir[m] = (dir[m] || 0) + x.n; }); (e.s || []).forEach(k => { ind[k] = (ind[k] || 0) + x.n * 0.5; }); });
   const prim = Object.keys(dir).sort((a, b) => dir[b] - dir[a]), sec = Object.keys(ind).filter(k => !dir[k]).sort((a, b) => ind[b] - ind[a]), top = Math.max.apply(null, prim.map(k => dir[k]).concat(1));
   if (!prim.length) return html`<${Card} title="Muscles de la séance" sub=${se ? se.type : type}><div className="empty"><span>Aucun exercice dans cette séance.</span></div><//>`;
   return html`<${Card} title="Muscles de la séance" sub=${(se ? se.type : type || 'Séance libre') + ' · ' + prim.length + ' muscle' + (prim.length > 1 ? 's' : '')}>
@@ -5942,14 +5946,14 @@ function useWkExo({ ex, i, exos, seances, date, onSets, onPatch, onEdit, onOk, o
   const terminer = () => { setOuvert(false); onOk(true); if (onSuite) onSuite(i); }; // seul l’utilisateur clôt l’exercice
   const prevDe = k => last && last.sets[sets.slice(0, k).filter(x => !x.w).length];
   const headFini = html`<div className="wo-xh" data-sort-zone="1">
-      <span className="mfig-box" onClick=${() => setOuvert(true)}><${MuscleFig} m=${e.m} s=${e.s} h=${40} /></span>
+      <span className="mfig-box" onClick=${() => setOuvert(true)}><${MuscleFig} m=${Apex.prim(e)} s=${e.s} h=${40} /></span>
       <button type="button" className="wo-xt" onClick=${() => setOuvert(true)} aria-label=${'Rouvrir ' + e.n}><b>${e.n}</b><span>${faites.length} série${faites.length > 1 ? 's' : ''}${faites.length ? ' · ' + setsTxt(faites) : ''}${record ? ' · record' : ''}</span></button>
       ${toutCoche ? html`<span className="wo-ok on" role="img" aria-label=${'Toutes les séries validées : ' + e.n}><${Icon} n="check" s=${20} w=${2.8} /></span>` : html`<span className="wo-ok" role="img" aria-label=${nCoche + ' séries validées sur ' + normales.length}><span className="wo-okn"><b>${nCoche}</b><small>/${normales.length}</small></span></span>`}
       <button type="button" className="ib wo-tog" aria-label=${'Rouvrir ' + e.n} aria-expanded="false" onClick=${() => setOuvert(true)}><${Icon} n="chevR" s=${20} /></button>
     </div>`;
   const head = html`<div className="wo-xh" data-sort-zone="1">
-      <span className="mfig-box" onClick=${onEdit}><${MuscleFig} m=${e.m} s=${e.s} h=${46} /></span>
-      <button type="button" className="wo-xt" onClick=${onEdit} aria-label=${'Modifier ' + e.n}><b>${e.n}</b><span>${tag ? html`<i className="badge ss">${tag}</i> ` : ''}<i className="badge">${Apex.MUSCLES[e.m] || ''}</i>${e.uni ? html` <i className="badge uni">1 côté</i>` : ''}${record ? html` <i className="badge rec">Record</i>` : ''}${+ex.tech & 4 ? html` <i className="badge">Tempo 3-1-1</i>` : ''}</span></button>
+      <span className="mfig-box" onClick=${onEdit}><${MuscleFig} m=${Apex.prim(e)} s=${e.s} h=${46} /></span>
+      <button type="button" className="wo-xt" onClick=${onEdit} aria-label=${'Modifier ' + e.n}><b>${e.n}</b><span>${tag ? html`<i className="badge ss">${tag}</i> ` : ''}<i className="badge">${Apex.nomMuscles(e)}</i>${e.uni ? html` <i className="badge uni">1 côté</i>` : ''}${record ? html` <i className="badge rec">Record</i>` : ''}${+ex.tech & 4 ? html` <i className="badge">Tempo 3-1-1</i>` : ''}</span></button>
       ${toutCoche ? html`<button type="button" className="wo-ok on" aria-label=${'Terminer l’exercice : ' + e.n} onClick=${terminer}><${Icon} n="check" s=${20} w=${2.8} /></button>`
         : html`<span className="wo-ok" role="img" aria-label=${nCoche + ' séries validées sur ' + normales.length}><span className="wo-okn"><b>${nCoche}</b><small>/${normales.length}</small></span></span>`}
       ${html`<button type="button" className="ib" aria-label=${'Options : ' + e.n} onClick=${onEdit}><${Icon} n="more" s=${22} /></button>`}
@@ -6141,7 +6145,7 @@ function ExoParams({ type, i, onClose }) {
   const [swap, setSwap] = useState(false), tech = +(it.tech || 0);
   const TECH = [[0, 'Normal'], [1, 'Top set + back-off'], [2, 'Dégressive'], [3, 'Top set + dégressive']];
   return html`<${Sheet} title=${e.n} onClose=${onClose}>
-    <div className="mfig-lg"><${MuscleFig} m=${e.m} s=${e.s} h=${230} both /><span><i style=${{ background: 'var(--acc-hi)' }}></i>${Apex.MUSCLES[e.m] || ''}${(e.s || []).length ? html` · <i style=${{ background: 'color-mix(in oklab, var(--acc-hi) 42%, #52625e)' }}></i>aide : ${e.s.map(m => Apex.MUSCLES[m]).join(', ')}` : ''}${e.uni ? ' · un côté à la fois' : ''}</span></div>
+    <div className="mfig-lg"><${MuscleFig} m=${Apex.prim(e)} s=${e.s} h=${230} both /><span><i style=${{ background: 'var(--acc-hi)' }}></i>${Apex.nomMuscles(e)}${(e.s || []).length ? html` · <i style=${{ background: 'color-mix(in oklab, var(--acc-hi) 42%, #52625e)' }}></i>aide : ${e.s.map(m => Apex.MUSCLES[m]).join(', ')}` : ''}${e.uni ? ' · un côté à la fois' : ''}</span></div>
     <p className="sec" style=${{ fontSize: 13 }}>Réglages pour la séance « ${type} ».${p.perso ? '' : ' Valeurs par défaut de l’exercice.'}</p>
     <div className="stp-g">
       <${Stepper} label="Séries" value=${p.n} min=${1} max=${10} onChange=${v => put({ n: v })} />
@@ -6172,7 +6176,7 @@ function AddToSession({ exoId, onClose }) {
   const [t, setT] = useState(types[0]); const [n, setN] = useState(3); const [lo, setLo] = useState(e.lo); const [hi, setHi] = useState(e.hi); const [rir, setRir] = useState(Apex.rirDefaut(e)); const [rest, setRest] = useState(Apex.restDefaut(e));
   const dejaLa = (items[t] || []).some(x => x.e === exoId);
   return html`<${Sheet} title=${'Ajouter · ' + e.n} onClose=${onClose}>
-    <div className="mfig-lg"><${MuscleFig} m=${e.m} s=${e.s} h=${210} both /><span>${Apex.MUSCLES[e.m]}${(e.s || []).length ? ' · aide aussi : ' + e.s.map(m => Apex.MUSCLES[m]).join(', ') : ''}${e.uni ? ' · un côté à la fois' : ''}</span></div>
+    <div className="mfig-lg"><${MuscleFig} m=${Apex.prim(e)} s=${e.s} h=${210} both /><span>${Apex.nomMuscles(e)}${(e.s || []).length ? ' · aide aussi : ' + e.s.map(m => Apex.MUSCLES[m]).join(', ') : ''}${e.uni ? ' · un côté à la fois' : ''}</span></div>
     <div className="stack"><span className="fld-l">Dans quelle séance ?</span><div className="chips">${types.map(x => html`<button key=${x} type="button" className="chip" aria-pressed=${t === x} onClick=${() => setT(x)}>${x}</button>`)}</div></div>
     <div className="stp-g">
       <${Stepper} label="Séries" value=${n} min=${1} max=${10} onChange=${setN} />
@@ -6220,7 +6224,7 @@ function StartRoutine({ type, n }) {
 }
 function SeanceProg({ type, items, exos, cfg, open, onToggle, onParams, onAdd }) {
   const list = items[type] || [], sets = list.reduce((s, x) => s + Apex.nbSeries(x.n, x), 0), dur = Apex.dureeSeance(list, exos);
-  const ms = {}; list.forEach(x => { const e = exos[x.e]; if (e) ms[e.m] = (ms[e.m] || 0) + x.n; });
+  const ms = {}; list.forEach(x => { const e = exos[x.e]; if (e) Apex.prim(e).forEach(m => { ms[m] = (ms[m] || 0) + x.n; }); });
   const top = Object.keys(ms).sort((a, b) => ms[b] - ms[a]).slice(0, 3).map(m => Apex.MUSCLES[m]);
   const upd = fn => saveProg(fn(items), Apex.types(cfg));
   const nbJours = Object.keys(cfg.planning || {}).filter(d => cfg.planning[d] === type).length;
@@ -6232,8 +6236,8 @@ function SeanceProg({ type, items, exos, cfg, open, onToggle, onParams, onAdd })
     ${open && html`<div className="sp-b">
       ${nbJours === 0 && html`<p className="mut" style=${{ fontSize: 12 }}>Pas placée dans la semaine : elle n’est pas comptée dans le volume.</p>`}
       <${StartRoutine} type=${type} n=${list.length} />
-      <${SortList} className="pr-list" onMove=${(a, b) => upd(it => Apex.deplacerExo(it, type, a, b))}>${list.map((x, i) => { const e = exos[x.e] || { n: x.e, m: '', lo: 8, hi: 12 }, p = Apex.paramsDe(e, x), foc = Apex.focusLabel(cfg, e.m), g = Apex.groupesSS(list).find(q => q.indexOf(i) >= 0), ss = g.length > 1 ? (g[0] === i ? 'ss-a' : 'ss-b') : ''; return html`<div key=${x.e + '-' + i} className=${cx('pr', ss)} data-sort="1">
-        <span className="mfig-box"><${MuscleFig} m=${e.m} s=${e.s} h=${64} /></span>
+      <${SortList} className="pr-list" onMove=${(a, b) => upd(it => Apex.deplacerExo(it, type, a, b))}>${list.map((x, i) => { const e = exos[x.e] || { n: x.e, m: '', lo: 8, hi: 12 }, p = Apex.paramsDe(e, x), foc = Apex.prim(e).map(m => Apex.focusLabel(cfg, m)).find(Boolean) || '', g = Apex.groupesSS(list).find(q => q.indexOf(i) >= 0), ss = g.length > 1 ? (g[0] === i ? 'ss-a' : 'ss-b') : ''; return html`<div key=${x.e + '-' + i} className=${cx('pr', ss)} data-sort="1">
+        <span className="mfig-box"><${MuscleFig} m=${Apex.prim(e)} s=${e.s} h=${64} /></span>
         <button type="button" className="pr-n" onClick=${() => onParams(i)} aria-label=${'Régler ' + e.n}>
           <b className="pr-nom">${e.n}</b>
           <span className="pr-tags">${ss && html`<span className="badge">Superset ${ss === 'ss-a' ? 'A' : 'B'}</span>`}${foc && html`<span className="badge">${foc}</span>`}${e.uni && html`<span className="badge uni">1 côté</span>`}</span>
@@ -6922,7 +6926,7 @@ function AdaptSheet({ date, plan, type, onApply, onClose }) {
     if (!sample) { setRes(Object.assign({ src: 'app' }, app)); setBusy(false); return; }
     try {
       const fs = Apex.focusSemaine(S.seances, S.journal, cfg, date), fa = Apex.fatigue(S.journal, S.seances, cfg, date), q = cfg.q || {};
-      const cat = Object.keys(exos).filter(id => Apex.eqOk(eq, exos[id])).map(id => id + '=' + exos[id].n + ' (' + (Apex.MUSCLES[exos[id].m] || exos[id].m) + ')').join('; ');
+      const cat = Object.keys(exos).filter(id => Apex.eqOk(eq, exos[id])).map(id => id + '=' + exos[id].n + ' (' + Apex.nomMuscles(exos[id]) + ')').join('; ');
       const prompt = ['Tu es préparateur physique. Conçois la séance de musculation d’aujourd’hui pour cette personne.',
         'Profil : ' + Apex.iaProfil(cfg).sexe + ', ' + cfg.profil.age + ' ans, niveau ' + (q.niveau || 'intermédiaire') + ', objectif ' + Apex.iaProfil(cfg).objTxt + '.',
         'Séance prévue (' + type + ') : ' + plan.map(x => (exos[x.e] ? exos[x.e].n : x.e) + ' ' + x.n + '×').join(', ') + '.',
@@ -6953,7 +6957,7 @@ function AdaptSheet({ date, plan, type, onApply, onClose }) {
       ${!sample && html`<p className="mut" style=${{ fontSize: 12 }}>Sans IA connectée, l’adaptation suit les règles de l’app (temps, matériel, priorité). Connecte une IA dans Paramètres pour des conseils personnalisés.</p>`}
     <//>` : html`<${React.Fragment}>
       <div className="row sb"><${Pill} st=${res.src === 'ia' ? 'good' : ''}>${res.src === 'ia' ? 'Optimisée par l’IA' : 'Adaptée par l’app'}<//><span className="mut">≈ ${res.duree} min · ${res.plan.reduce((s, x) => s + x.n, 0)} séries</span></div>
-      <div className="rows">${res.plan.map(x => html`<div key=${x.e} className="mini"><span>${exos[x.e] ? exos[x.e].n : x.e}</span><span className="mut">${exos[x.e] ? Apex.MUSCLES[exos[x.e].m] : ''}</span><b>${x.n}<small>séries</small></b></div>`)}</div>
+      <div className="rows">${res.plan.map(x => html`<div key=${x.e} className="mini"><span>${exos[x.e] ? exos[x.e].n : x.e}</span><span className="mut">${exos[x.e] ? Apex.nomMuscles(exos[x.e]) : ''}</span><b>${x.n}<small>séries</small></b></div>`)}</div>
       ${res.warn && html`<div className="note"><${Icon} n="alert" /><div><span>${res.warn}</span></div></div>`}
       ${res.notes.length > 0 && html`<div className="note acc"><${Icon} n="sparkles" /><div>${res.notes.map((n, i) => html`<span key=${i}>${n}</span>`)}</div></div>`}
       <div className="row"><button type="button" className="btn pri grow" onClick=${() => { onApply({ plan: res.plan, src: res.src, notes: res.notes, duree: res.duree }); onClose(); }}><${Icon} n="check" s=${18} />Appliquer</button>
@@ -6984,7 +6988,7 @@ function DayPlan({ date }) {
       <div className="row sb"><b>${nb.src === 'ia' ? 'Adaptée par l’IA' : 'Séance adaptée'}</b><${Confirm} label="Revenir au programme" sure="Revenir ?" cls="ghost sm" onYes=${() => Store.patch('journal', date, { date, plan: null, planNote: null })} /></div>
       ${(nb.notes || []).map((n, i) => html`<span key=${i}>${n}</span>`)}</div></div>`}
     ${plan.length ? html`<ol className="sj">${plan.map((x, i) => { const e0 = exos[x.e] || { n: x.e, m: '', lo: 8, hi: 12, inc: 2.5 }, e = Object.assign({}, e0, { rir: Apex.rirDefaut(e0) }, Apex.ovOf(x));
-      return html`<li key=${x.e + '-' + i}><span className="mfig-box"><${MuscleFig} m=${e.m} s=${e.s} h=${44} /></span><div><b>${e.n}</b><span>${x.n} × ${e.lo}–${e.hi} · RIR ${e.rir} · repos ${Apex.restTxt(Apex.restDe(e0, x))}</span></div></li>`; })}</ol>`
+      return html`<li key=${x.e + '-' + i}><span className="mfig-box"><${MuscleFig} m=${Apex.prim(e)} s=${e.s} h=${44} /></span><div><b>${e.n}</b><span>${x.n} × ${e.lo}–${e.hi} · RIR ${e.rir} · repos ${Apex.restTxt(Apex.restDe(e0, x))}</span></div></li>`; })}</ol>`
       : html`<div className="empty"><span>${libre ? html`<b>Séance libre.</b> Démarre et ajoute tes exercices au fur et à mesure.` : html`<b>Séance vide.</b> Ajoute des exercices dans l’onglet Programme.`}</span></div>`}
     <button type="button" className="btn pri wide" disabled=${!plan.length && !libre} onClick=${start}><${Icon} n="play" s=${18} />Démarrer la séance</button>
     <div className="row">
@@ -7037,7 +7041,7 @@ function WeekSheet({ onClose }) {
         return html`<div key=${t} className="wk-d"><h3>${t}<small>${L.length} exercice${L.length > 1 ? 's' : ''} · ${L.reduce((s, x) => s + x.n, 0)} séries</small></h3>
           <${SortList} onMove=${(a, b) => setL(l => moveIn(l, a, b))}>${L.map((x, i) => { const e = exs[x.e], p = e ? Apex.paramsDe(e, x) : null; return html`<div key=${x.e + '-' + i} className="wk-x" data-sort="1">
             <${Mover} i=${i} n=${L.length} label=${e ? e.n : x.e} onMove=${(a, b) => setL(l => moveIn(l, a, b))} />
-            <span className="mfig-box"><${MuscleFig} m=${e ? e.m : ''} s=${e ? e.s : []} h=${40} /></span>
+            <span className="mfig-box"><${MuscleFig} m=${e ? Apex.prim(e) : ''} s=${e ? e.s : []} h=${40} /></span>
             <div className="wk-xn"><b>${e ? e.n : x.e}</b><span>${p ? p.n + ' × ' + p.lo + '–' + p.hi + ' · RIR ' + p.rir + ' · ⏱ ' + Apex.restTxt(p.rest) : x.n + ' séries'}</span></div>
             <div className="wk-xc">
               <button type="button" className="ib sm" aria-label=${'Moins de séries : ' + (e ? e.n : x.e)} onClick=${() => setL(l => l.map((y, k) => (k === i ? Object.assign({}, y, { n: Math.max(1, y.n - 1) }) : y)))}><${Icon} n="minus" s=${15} /></button>
@@ -7697,7 +7701,7 @@ function ExoAdmin({ onClose }) {
     tp.forEach(t => { o[t] = (pr[t] || []).filter(x => x[0] !== e.id).map(x => Object.assign({ e: x[0], n: x[1] }, Apex.ovOf(x[2]))); });
     Store.patch('cfg', null, { exos: all, programme: o, seanceTypes: tp }); setSel(''); toast('Exercice supprimé');
   };
-  const list = Object.keys(exos).map(k => exos[k]).filter(x => !q || norm(x.n + ' ' + (Apex.MUSCLES[x.m] || '')).indexOf(norm(q)) >= 0).sort((a, b) => a.n.localeCompare(b.n, 'fr'));
+  const list = Object.keys(exos).map(k => exos[k]).filter(x => !q || norm(x.n + ' ' + Apex.nomMuscles(x)).indexOf(norm(q)) >= 0).sort((a, b) => a.n.localeCompare(b.n, 'fr'));
   return html`<${Sheet} title=${e ? e.n : 'Mes exercices'} onClose=${onClose}>
     ${e ? html`<div className="stack">
       <${Txt} id="xe-n" label="Nom" value=${e.n} max=${60} onCommit=${v => put({ n: v })} />
@@ -7712,7 +7716,7 @@ function ExoAdmin({ onClose }) {
     </div>` : html`<${React.Fragment}>
       <input id="xa-q" className="inp" type="search" placeholder="Chercher un exercice ou un muscle" value=${q} onChange=${ev => setQ(ev.target.value)} aria-label="Chercher un exercice ou un muscle" />
       <button type="button" className="btn" onClick=${() => setMk(true)}><${Icon} n="plus" s=${18} />Nouvel exercice</button>
-      <div className="lst">${list.map(x => html`<button key=${x.id} type="button" onClick=${() => setSel(x.id)}><div><b>${x.n}</b><span>${Apex.MUSCLES[x.m] || x.m} · ${x.lo}–${x.hi} rép. · +${fq(x.inc)} kg${String(x.id).indexOf('c_') === 0 ? ' · perso' : ''}</span></div><em></em></button>`)}</div>
+      <div className="lst">${list.map(x => html`<button key=${x.id} type="button" onClick=${() => setSel(x.id)}><div><b>${x.n}</b><span>${Apex.nomMuscles(x)} · ${x.lo}–${x.hi} rép. · +${fq(x.inc)} kg${String(x.id).indexOf('c_') === 0 ? ' · perso' : ''}</span></div><em></em></button>`)}</div>
     <//>`}
     ${mk && html`<${ExoSheet} exos=${exos} title="Nouvel exercice" onClose=${() => setMk(false)} onPick=${id => setSel(id)} />`}
   <//>`;
@@ -7740,8 +7744,8 @@ function SeancesEditor() {
         <div className="meal-t"><b>${t}</b><span>${list.length} exercice${list.length > 1 ? 's' : ''} · ${list.reduce((s, x) => s + x[1], 0)} séries</span></div><${Icon} n=${on ? 'up' : 'down'} s=${18} /></button>
       ${on && html`<div className="its">
         <div style=${{ padding: '10px 14px' }}><${Txt} id=${'tn-' + t} label="Nom de la séance" value=${t} max=${24} onCommit=${v => rename(t, v)} /></div>
-        <${SortList} className="sort-contents" onMove=${(a, b) => upd(t, arr => moveIn(arr, a, b))}>${list.map((x, i) => { const e = exos[x[0]]; return html`<div key=${x[0] + '-' + i} className="it sortable" data-sort="1"><${Mover} i=${i} n=${list.length} label=${e ? e.n : x[0]} onMove=${(a, b) => upd(t, arr => moveIn(arr, a, b))} />${e && html`<span className="mfig-box"><${MuscleFig} m=${e.m} s=${e.s} h=${42} /></span>`}
-          <div className="it-n"><b>${e ? e.n : x[0]}</b><span>${e ? (Apex.MUSCLES[e.m] || e.m) + ' · ' + e.lo + '–' + e.hi + ' rép.' : 'exercice supprimé'}</span></div>
+        <${SortList} className="sort-contents" onMove=${(a, b) => upd(t, arr => moveIn(arr, a, b))}>${list.map((x, i) => { const e = exos[x[0]]; return html`<div key=${x[0] + '-' + i} className="it sortable" data-sort="1"><${Mover} i=${i} n=${list.length} label=${e ? e.n : x[0]} onMove=${(a, b) => upd(t, arr => moveIn(arr, a, b))} />${e && html`<span className="mfig-box"><${MuscleFig} m=${Apex.prim(e)} s=${e.s} h=${42} /></span>`}
+          <div className="it-n"><b>${e ? e.n : x[0]}</b><span>${e ? Apex.nomMuscles(e) + ' · ' + e.lo + '–' + e.hi + ' rép.' : 'exercice supprimé'}</span></div>
           <div className="row" style=${{ gap: 0, flexWrap: 'nowrap' }}>
             <button type="button" className="ib sm" aria-label=${'Moins de séries : ' + (e ? e.n : x[0])} onClick=${() => upd(t, a => a.map((y, k) => (k === i ? Object.assign({}, y, { n: Math.max(1, y.n - 1) }) : y)))}><${Icon} n="minus" s=${16} /></button>
             <b className="num" style=${{ minWidth: 22, textAlign: 'center', fontSize: 17 }}>${x[1]}</b>
