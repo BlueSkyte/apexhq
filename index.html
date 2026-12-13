@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-nkBo2o2KjqOhHcPKmXB6GhvV/EjI5NZKAKKcmr0SqXY=' 'sha256-21c9w9tYd+HzBMnVeu8jBQTBkHz1iw+uQg8ppYH5cVY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://api.anthropic.com https://world.openfoodfacts.org https://search.openfoodfacts.org https://fonts.googleapis.com https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-7eqkRjovcHR/tGX9c+2MchZr4VaDGxAZumweSW/fDIU=' 'sha256-21c9w9tYd+HzBMnVeu8jBQTBkHz1iw+uQg8ppYH5cVY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://api.anthropic.com https://world.openfoodfacts.org https://search.openfoodfacts.org https://fonts.googleapis.com https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Macrolya</title>
@@ -706,19 +706,14 @@ body.dragging-sort { -webkit-user-select: none; user-select: none; cursor: grabb
 .chips { flex-wrap: wrap; } .chips .chip { max-width: 100%; white-space: normal; text-align: left; }
 /* bonhomme : muscles de l'exercice */
 .mfig { flex: none; display: block; }
-/* bonhomme : corps gris clair, plus le rouge est foncé plus le muscle travaille */
-.mfig .mf-sil { fill: #f4f6f7; stroke: #0b0d0f; stroke-width: 3px; vector-effect: non-scaling-stroke; }
-.mfig:not(.both) .mf-sil { stroke-width: 2px; }
-.mfig .mf-b, .mfig .mf-o { fill: #a3adb3; }
-.mfig .mf-b, .mfig .mf-o, .mfig .mf-l1, .mfig .mf-l2, .mfig .mf-l3, .mfig .mf-l4 { stroke: #f4f6f7; stroke-width: .8px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.mfig:not(.both) path { stroke-width: .5px; }
-.mfig .mf-l4 { fill: #8b0a12; } .mfig .mf-l3 { fill: #cc2a2f; } .mfig .mf-l2 { fill: #ee6f68; } .mfig .mf-l1 { fill: #f7ada5; }
+.mfig .mf-sil { fill: #5d6e6a; stroke: #5d6e6a; stroke-width: 1; stroke-linejoin: round; }
+.mfig .mf-b, .mfig .mf-o, .mfig .mf-s, .mfig .mf-p { stroke: #5d6e6a; stroke-width: .8px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.mfig:not(.both) .mf-b, .mfig:not(.both) .mf-o, .mfig:not(.both) .mf-s, .mfig:not(.both) .mf-p { stroke-width: .5px; }
+.mfig .mf-b, .mfig .mf-o { fill: #0a0b0d; }
+.mfig .mf-s { fill: color-mix(in oklab, var(--acc-hi) 42%, #52625e); }
+.mfig .mf-p { fill: var(--acc-hi); }
 .avis-don { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, #3b0764, #a21caf); }
 .avis-don i { font-style: normal; font-size: 30px; } .avis-don span { display: grid; } .avis-don small { color: #f5d0fe; font-size: 12px; }
-.mf-leg { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; justify-self: stretch; }
-.mf-leg li { display: grid; grid-template-columns: 12px 74px minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 12.5px; color: #2b3237; }
-.mf-leg i { width: 12px; height: 12px; border-radius: 4px; margin: 0; align-self: center; } .mfig-lg .mf-leg span { color: #2b3237 !important; text-align: left; font-size: 12.5px !important; }
-.mf-c4 { background: #8b0a12; } .mf-c3 { background: #cc2a2f; } .mf-c2 { background: #ee6f68; } .mf-c1 { background: #f7ada5; }
 .mfig .mf-j { stroke: none; pointer-events: none; }
 .mfig-lg .mfig { max-width: 100%; height: auto; }
 .mfig-box { display: grid; place-items: center; padding: 6px 4px; border-radius: 12px; background: #e9ecef; border: 1px solid rgba(255, 255, 255, .12); }
@@ -870,6 +865,9 @@ button.dp-n { text-align: left; background: none; border: 0; padding: 0; color: 
 .sj .mfig-box { padding: 3px 6px; border-radius: 10px; background: #e9ecef; }
 .wo-ok { gap: 0; font-family: var(--f-num); line-height: 1; } .wo-ok b { font-size: 16px; font-weight: 600; color: var(--ink-2); } .wo-ok small { font-size: 11px; color: var(--ink-3); }
 .mfig { shape-rendering: geometricPrecision; }
+.mfig .mf-sil { fill: #56645f; stroke: #56645f; }
+.mfig .mf-b, .mfig .mf-o { fill: #070809; }
+.mfig .mf-b, .mfig .mf-o, .mfig .mf-s, .mfig .mf-p { stroke: #56645f; stroke-linejoin: round; }
 .wo-ok:not(.on) { display: flex; align-items: baseline; justify-content: center; padding-top: 2px; }
 
 /* mensurations : bonhomme (face + dos synchronisés), saisie gauche / droite */
@@ -1575,7 +1573,7 @@ body[data-theme="noel"] main { margin-top: 18px; } /* place pour la guirlande */
 </style>
 </head><body>
 <div id="app" class="app"><p style="padding:48px 16px;color:#85847e;font-family:system-ui,sans-serif">Chargement de Macrolya…</p></div>
-<script>window.APEX_STANDALONE = true; window.APEX_VERSION = '20261213204547'; window.APEX_URL = "https://blueskyte.github.io/apexhq/"; window.APEX_RELAY = "https://script.google.com/macros/s/AKfycbxO8jSVN56K2yio_DV3wzEUJuUFTh3Xd0xmj77j6CejCK5R26ftBlWnprUg3Xsv_PF-/exec";  window.APEX_FB = {"apiKey":"AIzaSyAAM7fLuA42_fmWuwLzI_O6c6oFC8wME-M","projectId":"macrovamacrova"}; window.APEX_QR = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 31 31\" shape-rendering=\"crispEdges\"><path fill=\"#ffffff\" d=\"M0 0h31v31H0z\"/><path stroke=\"#000000\" d=\"M1 1.5h7m1 0h2m1 0h2m2 0h2m2 0h2m1 0h7M1 2.5h1m5 0h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h2m1 0h1m1 0h1m5 0h1M1 3.5h1m1 0h3m1 0h1m2 0h2m1 0h4m2 0h2m2 0h1m1 0h3m1 0h1M1 4.5h1m1 0h3m1 0h1m1 0h1m1 0h3m4 0h1m1 0h1m2 0h1m1 0h3m1 0h1M1 5.5h1m1 0h3m1 0h1m3 0h1m1 0h2m3 0h1m1 0h1m2 0h1m1 0h3m1 0h1M1 6.5h1m5 0h1m2 0h3m2 0h1m2 0h1m1 0h1m2 0h1m5 0h1M1 7.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 8.5h1m2 0h7M1 9.5h1m1 0h2m1 0h3m1 0h2m1 0h6m1 0h2m1 0h1m2 0h1m1 0h2M3 10.5h2m1 0h1m1 0h2m8 0h4m1 0h3m3 0h1M2 11.5h2m1 0h1m1 0h4m1 0h1m2 0h1m1 0h1m1 0h1m7 0h2M1 12.5h1m1 0h2m3 0h1m1 0h6m1 0h1m2 0h1m1 0h1m1 0h1m4 0h1M2 13.5h3m2 0h1m2 0h2m4 0h3m1 0h1m5 0h2M1 14.5h1m2 0h1m1 0h1m2 0h3m1 0h2m1 0h2m2 0h1m2 0h1m3 0h3M2 15.5h3m2 0h1m2 0h3m2 0h1m1 0h1m2 0h2m2 0h1m2 0h3M1 16.5h1m1 0h3m2 0h3m3 0h1m1 0h1m3 0h2m1 0h3m2 0h1M1 17.5h1m4 0h4m1 0h2m3 0h1m2 0h1m1 0h2m2 0h2m1 0h1M6 18.5h1m2 0h1m2 0h3m1 0h1m1 0h1m2 0h2m1 0h1m1 0h3M1 19.5h1m2 0h4m2 0h1m1 0h2m2 0h1m1 0h1m3 0h2m1 0h1m1 0h1M3 20.5h2m3 0h1m2 0h1m1 0h1m4 0h3m1 0h1m2 0h1m1 0h1M2 21.5h3m1 0h2m1 0h2m1 0h3m1 0h1m1 0h1m2 0h7M9 22.5h2m3 0h2m1 0h3m1 0h1m3 0h5M1 23.5h7m1 0h1m2 0h3m2 0h1m1 0h3m1 0h1m1 0h2m1 0h1M1 24.5h1m5 0h1m1 0h1m9 0h3m3 0h2m1 0h1M1 25.5h1m1 0h3m1 0h1m2 0h4m1 0h2m1 0h1m2 0h5m1 0h2M1 26.5h1m1 0h3m1 0h1m1 0h1m5 0h4m1 0h3m1 0h3m2 0h1M1 27.5h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m2 0h1m4 0h1m1 0h1m2 0h1m1 0h1M1 28.5h1m5 0h1m2 0h1m1 0h1m1 0h1m1 0h1m4 0h1m4 0h1m1 0h1M1 29.5h7m1 0h1m2 0h1m1 0h1m2 0h1m1 0h3m2 0h1m3 0h1\"/></svg>";
+<script>window.APEX_STANDALONE = true; window.APEX_VERSION = '20261213204711'; window.APEX_URL = "https://blueskyte.github.io/apexhq/"; window.APEX_RELAY = "https://script.google.com/macros/s/AKfycbxO8jSVN56K2yio_DV3wzEUJuUFTh3Xd0xmj77j6CejCK5R26ftBlWnprUg3Xsv_PF-/exec";  window.APEX_FB = {"apiKey":"AIzaSyAAM7fLuA42_fmWuwLzI_O6c6oFC8wME-M","projectId":"macrovamacrova"}; window.APEX_QR = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 31 31\" shape-rendering=\"crispEdges\"><path fill=\"#ffffff\" d=\"M0 0h31v31H0z\"/><path stroke=\"#000000\" d=\"M1 1.5h7m1 0h2m1 0h2m2 0h2m2 0h2m1 0h7M1 2.5h1m5 0h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h2m1 0h1m1 0h1m5 0h1M1 3.5h1m1 0h3m1 0h1m2 0h2m1 0h4m2 0h2m2 0h1m1 0h3m1 0h1M1 4.5h1m1 0h3m1 0h1m1 0h1m1 0h3m4 0h1m1 0h1m2 0h1m1 0h3m1 0h1M1 5.5h1m1 0h3m1 0h1m3 0h1m1 0h2m3 0h1m1 0h1m2 0h1m1 0h3m1 0h1M1 6.5h1m5 0h1m2 0h3m2 0h1m2 0h1m1 0h1m2 0h1m5 0h1M1 7.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 8.5h1m2 0h7M1 9.5h1m1 0h2m1 0h3m1 0h2m1 0h6m1 0h2m1 0h1m2 0h1m1 0h2M3 10.5h2m1 0h1m1 0h2m8 0h4m1 0h3m3 0h1M2 11.5h2m1 0h1m1 0h4m1 0h1m2 0h1m1 0h1m1 0h1m7 0h2M1 12.5h1m1 0h2m3 0h1m1 0h6m1 0h1m2 0h1m1 0h1m1 0h1m4 0h1M2 13.5h3m2 0h1m2 0h2m4 0h3m1 0h1m5 0h2M1 14.5h1m2 0h1m1 0h1m2 0h3m1 0h2m1 0h2m2 0h1m2 0h1m3 0h3M2 15.5h3m2 0h1m2 0h3m2 0h1m1 0h1m2 0h2m2 0h1m2 0h3M1 16.5h1m1 0h3m2 0h3m3 0h1m1 0h1m3 0h2m1 0h3m2 0h1M1 17.5h1m4 0h4m1 0h2m3 0h1m2 0h1m1 0h2m2 0h2m1 0h1M6 18.5h1m2 0h1m2 0h3m1 0h1m1 0h1m2 0h2m1 0h1m1 0h3M1 19.5h1m2 0h4m2 0h1m1 0h2m2 0h1m1 0h1m3 0h2m1 0h1m1 0h1M3 20.5h2m3 0h1m2 0h1m1 0h1m4 0h3m1 0h1m2 0h1m1 0h1M2 21.5h3m1 0h2m1 0h2m1 0h3m1 0h1m1 0h1m2 0h7M9 22.5h2m3 0h2m1 0h3m1 0h1m3 0h5M1 23.5h7m1 0h1m2 0h3m2 0h1m1 0h3m1 0h1m1 0h2m1 0h1M1 24.5h1m5 0h1m1 0h1m9 0h3m3 0h2m1 0h1M1 25.5h1m1 0h3m1 0h1m2 0h4m1 0h2m1 0h1m2 0h5m1 0h2M1 26.5h1m1 0h3m1 0h1m1 0h1m5 0h4m1 0h3m1 0h3m2 0h1M1 27.5h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m2 0h1m4 0h1m1 0h1m2 0h1m1 0h1M1 28.5h1m5 0h1m2 0h1m1 0h1m1 0h1m1 0h1m4 0h1m4 0h1m1 0h1M1 29.5h7m1 0h1m2 0h1m1 0h1m2 0h1m1 0h3m2 0h1m3 0h1\"/></svg>";
 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__bip = e; window.dispatchEvent(new Event('apex-bip')); });
 window.addEventListener('appinstalled', function () { window.__bip = null; });</script>
 <script src="vendor/react.min.js"></script><script src="vendor/react-dom.min.js"></script><script src="vendor/htm.js"></script>
