@@ -3132,6 +3132,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
   /* Charges suggérées : back-off = top − bo %, chaque dégressive = série précédente − dp %. */
   const chargeBo = (top, ex) => top * (1 - (+(ex && ex.bo) || 15) / 100), chargeDrop = (prec, ex) => prec * (1 - (+(ex && ex.dp) || 25) / 100);
   const groupesSS = list => { const g = []; for (let i = 0; i < (list || []).length; i++) { if (+list[i].ss && i + 1 < list.length) g.push([i, ++i]); else g.push([i]); } return g; };
+  /* Séries d'une séance à sa création : calage et deload retirent les dégressives, le deload coupe les séries en deux (arrondi au-dessus). */
+  const seanceExos = (cfg, items, date) => { const ph = A.phaseDe(cfg, date).entr; return (items || []).map(x => { const tech = ph === 'normal' ? +x.tech || 0 : (+x.tech || 0) & ~2, n = ph === 'deload' ? Math.ceil(x.n / 2) : x.n; return Object.assign({ e: x.e, sets: setsDe(n, tech, x.nd) }, ovOf(x), x.tech != null ? { tech } : null); }); };
   const majExo = (items, type, i, patch) => { const o = Object.assign({}, items); o[type] = (items[type] || []).map((x, k) => (k === i ? Object.assign({}, x, patch) : x)); return o; };
   const retirerExo = (items, type, i) => { const o = Object.assign({}, items); o[type] = (items[type] || []).filter((_, k) => k !== i); return o; };
   /* Déplace l'exercice i à la position k (les autres glissent d'un cran) : un cran en haut ou en bas, ou glisser-déposer. */
@@ -3215,7 +3217,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     return lignes.join('\n');
   }
 
-  Object.assign(A, { restDefaut, restDe, restTxt, ovOf, rirDefaut, paramsDe, progItems, majExo, groupesSS, setsDe, chargeBo, chargeDrop, retirerExo, deplacerExo, ajouterExo, bibliotheque, volumeSemaine, resumeProgramme, promptProgramme, limiterExos, trouverExo });
+  Object.assign(A, { restDefaut, restDe, restTxt, ovOf, rirDefaut, paramsDe, progItems, majExo, groupesSS, seanceExos, setsDe, chargeBo, chargeDrop, retirerExo, deplacerExo, ajouterExo, bibliotheque, volumeSemaine, resumeProgramme, promptProgramme, limiterExos, trouverExo });
 })();
 
 /* ---- 19-recettes.js ---- */
@@ -4607,7 +4609,8 @@ function Dashboard({ date, go, setDate }) {
     <div className="grid">
       <div className="c12"><${WeekStrip} date=${date} setDate=${setDate} /></div>
       <${Hero} date=${date} go=${go} />
-      <${CoachHebdo} date=${date} />
+      <${PhaseBandeau} date=${date} cls="c12" />
+    <${CoachHebdo} date=${date} />
       <${BilanSemaine} date=${date} />
       <${CheckIn} date=${date} go=${go} />
       <div className="c7 stack" style=${{ alignContent: 'start', gap: 14 }}>
@@ -5675,7 +5678,7 @@ function SeanceCard({ date }) {
   const j = S.journal[date] || {}, statut = Apex.statutDuJour(cfg, j, date), type = Apex.seanceDuJour(cfg, j, date), se = S.seances[date];
   const [sheet, setSheet] = useState(null);
   const putExos = ex => Store.patch('seances', date, { date, exos: ex });
-  const start = () => { Store.patch('seances', date, { date, type: type || Apex.types(cfg)[0], debut: new Date().toISOString(), exos: (prog[type] || []).map(x => Object.assign({ e: x[0], sets: Apex.setsDe(x[1], (x[2] || {}).tech, (x[2] || {}).nd) }, Apex.ovOf(x[2]))) }); toast('Séance ' + type + ' ouverte'); };
+  const start = () => { Store.patch('seances', date, { date, type: type || Apex.types(cfg)[0], debut: new Date().toISOString(), exos: Apex.seanceExos(cfg, Apex.progItems(cfg)[type || Apex.types(cfg)[0]], date) }); toast('Séance ' + type + ' ouverte'); };
   if (!se && statut === 'repos') return html`<${Card} cls="c7" title="Repos" sub=${dMid(date)}>
     <div className="empty"><span><b>Pas de séance prévue.</b> Objectif du jour : ${f0(cfg.cibles.pasMin)}–${f0(cfg.cibles.pasMax)} pas, ${f0(cfg.cibles.repos.kcal)} kcal, sommeil ≥ ${cfg.cibles.sommeil} h.</span>
       <button type="button" className="btn" onClick=${() => Store.patch('journal', date, { date, statut: 'salle', seance: Apex.prochaineSeance(S.seances, cfg, date) })}><${Icon} n="dumbbell" s=${18} />Passer en jour de salle</button></div>
@@ -5853,6 +5856,15 @@ function Elapsed({ debut, fin }) { useTick(1000); const a = debut ? new Date(deb
 const wkSeriesDe = se => { let total = 0, faites = 0; ((se && se.exos) || []).forEach(x => (x.sets || []).forEach(s => { if (s.w) return; total++; if (Apex.setCoche(s)) faites++; })); return { total, faites }; };
 const wkPrec = s => (s && s.r > 0 ? (s.kg > 0 ? fq(s.kg) + ' × ' + s.r : s.r + ' rép') : '–');
 
+/* Rappel de la phase en cours (calage, deload, maintenance). */
+function PhaseBandeau({ date, cls }) {
+  const ph = Apex.phaseDe(useStore().cfg(), date), t = [];
+  if (ph.entr === 'calage') t.push('Semaine de calage : 1 rep en réserve de plus, pas de dégressive.');
+  if (ph.entr === 'deload') t.push('Semaine de deload : moitié moins de séries, mêmes charges, pas de dégressive.');
+  if (ph.nutri === 'maintenance') t.push('Maintenance' + (ph.kcal ? ' : ' + f0(ph.kcal) + ' kcal par jour' : '') + ', revue des calories en pause.');
+  return t.length ? html`<div className=${cx('note acc', cls)}><${Icon} n="info" /><div><span>${t.join(' ')}</span></div></div>` : null;
+}
+
 /* Une ligne du tableau de séries. */
 function WkSet({ s, label, prev, phKg, phR, rpePh, onField, onCheck, onWarm, onFillPrev, nom }) {
   const coche = Apex.setCoche(s);
@@ -5868,8 +5880,11 @@ function WkSet({ s, label, prev, phKg, phR, rpePh, onField, onCheck, onWarm, onF
 
 /* Un exercice de la séance. */
 function useWkExo({ ex, i, exos, seances, date, onSets, onPatch, onEdit, onOk, onSuite, tag }) {
-  const e0 = exos[ex.e] || { n: ex.e, m: '', s: [], lo: 8, hi: 12, inc: 2.5 }, e = Object.assign({}, e0, { rir: Apex.rirDefaut(e0) }, Apex.ovOf(ex));
-  const h = Apex.histoExo(seances, ex.e).filter(x => x.date < date), last = h.length ? h[h.length - 1] : null, obj = Apex.objectif(e, last), ph = String(obj.reps).split('·');
+  const e0 = exos[ex.e] || { n: ex.e, m: '', s: [], lo: 8, hi: 12, inc: 2.5 }, e = Object.assign({}, e0, { rir: Apex.rirDefaut(e0) }, Apex.ovOf(ex)), phase = Apex.phaseDe(Store.cfg(), date).entr;
+  if (phase === 'calage') e.rir += 1;
+  const h = Apex.histoExo(seances, ex.e).filter(x => x.date < date), last = h.length ? h[h.length - 1] : null;
+  /* en deload on garde les charges : pas de montée */
+  const obj = phase === 'deload' && last ? { kg: last.top, reps: e.lo + '–' + e.hi, txt: kgTxt(last.top) + ' kg (mêmes charges)' } : Apex.objectif(e, last), ph = String(obj.reps).split('·');
   const rest = Apex.restDe(e0, ex), sets = ex.sets || [], normales = sets.filter(s => !s.w), faites = sets.filter(Apex.setFait);
   const [ouvert, setOuvert] = useState(() => !ex.ok), [note, setNote] = useState(!!ex.note);
   const best = h.reduce((b, x) => Math.max(b, x.e1), 0), cur = sets.reduce((b, s) => Math.max(b, Apex.e1rm(s)), 0), record = cur > best + 0.05 && best > 0;
@@ -5929,7 +5944,7 @@ function useWkExo({ ex, i, exos, seances, date, onSets, onPatch, onEdit, onOk, o
       <button type="button" className="btn sm" onClick=${() => onSets(sets.concat({}))}><${Icon} n="plus" s=${16} />Série</button>
       <button type="button" className="btn sm ghost" disabled=${sets.length <= 1} onClick=${() => onSets(sets.slice(0, -1))}><${Icon} n="minus" s=${16} />Série</button>
       <button type="button" className="btn sm ghost" aria-pressed=${topOn} onClick=${basculeTop}><${Icon} n="bolt" s=${16} />Top set</button>
-      <button type="button" className="btn sm ghost" onClick=${() => onSets(sets.concat({ t: 'd' }))}><${Icon} n="down" s=${16} />Dégressive</button>
+      <button type="button" className="btn sm ghost" disabled=${phase !== 'normal'} onClick=${() => onSets(sets.concat({ t: 'd' }))}><${Icon} n="down" s=${16} />Dégressive</button>
       <button type="button" className="btn sm ghost" aria-pressed=${note} onClick=${() => setNote(!note)}><${Icon} n="note" s=${16} />Note</button>
       ${toutCoche && html`<button type="button" className="btn sm pri" onClick=${terminer}><${Icon} n="check" s=${16} />Exercice terminé</button>`}
     </div>`;
@@ -6026,6 +6041,7 @@ function Workout({ date }) {
       <div className="wo-st"><span><b>${sr.faites}</b> / ${sr.total} séries</span><span><b>${f0(r.tonnage)}</b> kg</span><span><b>${nOk}</b> / ${list.length} exos</span></div>
       <div className="wo-pb" aria-hidden="true"><i style=${{ width: pc + '%' }}></i></div>
     </div>
+    <${PhaseBandeau} date=${date} />
     ${se.note && fini && html`<div className="note"><${Icon} n="info" /><div><span>${se.note}</span></div></div>`}
     <${SortList} className="wo-list" onMove=${(a, b) => { const g = Apex.groupesSS(list); putExos([].concat(...moveIn(g, a, b)).map(n => list[n])); }}>${Apex.groupesSS(list).map((g, gi) => {
       const props = i => ({ ex: list[i], i: gi, exos, seances: S.seances, date, onSets: sets => put(i, { sets }), onPatch: f => put(i, f), onEdit: () => setSheet({ t: 'edit', i }), onOk: v => put(i, { ok: v ? true : null }), onSuite: suite });
@@ -6048,7 +6064,7 @@ function Workout({ date }) {
 function demarrerSeance(type, date) {
   const cfg = Store.cfg(), liste = Apex.progItems(cfg)[type] || [];
   Store.patch('journal', date, { date, statut: 'salle', seance: type, plan: null, planNote: null });
-  Store.patch('seances', date, { date, type, debut: new Date().toISOString(), exos: liste.map(x => Object.assign({ e: x.e, sets: Apex.setsDe(x.n, x.tech, x.nd) }, Apex.ovOf(x))) });
+  Store.patch('seances', date, { date, type, debut: new Date().toISOString(), exos: Apex.seanceExos(cfg, liste, date) });
   toast('Séance ' + type + ' ouverte');
   try { window.dispatchEvent(new CustomEvent('train:view', { detail: 'seance' })); } catch (e) { /* sans effet */ }
 }
@@ -6191,7 +6207,7 @@ function SeanceProg({ type, items, exos, cfg, open, onToggle, onParams, onAdd })
         <button type="button" className="pr-n" onClick=${() => onParams(i)} aria-label=${'Régler ' + e.n}>
           <b className="pr-nom">${e.n}</b>
           <span className="pr-tags">${ss && html`<span className="badge">Superset ${ss === 'ss-a' ? 'A' : 'B'}</span>`}${foc && html`<span className="badge">${foc}</span>`}${e.uni && html`<span className="badge uni">1 côté</span>`}</span>
-          <span className="pr-met"><b>${p.n} × ${p.lo}–${p.hi}</b><i>RIR ${p.rir}</i><i>⏱ ${Apex.restTxt(p.rest)}</i></span></button>
+          <span className="pr-met"><b>${p.n} × ${p.lo}–${p.hi}</b><i>RIR ${p.rir + (Apex.phaseDe(cfg, Apex.today()).entr === 'calage' ? 1 : 0)}</i><i>⏱ ${Apex.restTxt(p.rest)}</i></span></button>
         <${Mover} i=${i} n=${list.length} label=${e.n} onMove=${(a, b) => upd(it => Apex.deplacerExo(it, type, a, b))} /></div>`; })}<//>
       ${!list.length && html`<div className="empty" style=${{ padding: '8px 0' }}><span>Aucun exercice. Ajoute-en depuis la bibliothèque ci-dessous ou avec le bouton.</span></div>`}
       <div className="row sb"><button type="button" className="btn sm" onClick=${onAdd}><${Icon} n="plus" s=${16} />Exercice</button><span className="mut" style=${{ fontSize: 12 }}>Touche un exercice pour régler séries, répétitions et RIR.</span></div>
@@ -6925,7 +6941,7 @@ function DayPlan({ date }) {
   const [adapt, setAdapt] = useState(false);
   const setType = t => Store.patch('journal', date, { date, statut: 'salle', seance: t, plan: null, planNote: null });
   const start = () => {
-    const f = { date, type: libre ? 'Séance libre' : type, debut: new Date().toISOString(), exos: plan.map(x => Object.assign({ e: x.e, sets: Apex.setsDe(x.n, x.tech, x.nd) }, Apex.ovOf(x))) };
+    const f = { date, type: libre ? 'Séance libre' : type, debut: new Date().toISOString(), exos: Apex.seanceExos(cfg, plan, date) };
     if (nb && nb.notes && nb.notes.length) f.note = nb.notes.join(' ');
     Store.patch('seances', date, f); toast('Séance ' + (libre ? 'libre' : type) + ' ouverte');
   };
@@ -8622,6 +8638,23 @@ function ProfilBody({ cfg, journal, setP, cib, onRedo }) {
   </div>`;
 }
 
+function PhasesEditor() {
+  const st = useStore(), S = st.get(), cfg = st.cfg(), l = cfg.phases || [], auj = Apex.today();
+  const put = a => Store.patch('cfg', null, { phases: a });
+  /* sans kcal saisies, la maintenance vise la dépense estimée au moment du réglage */
+  const maj = (i, p) => put(l.map((x, n) => { if (n !== i) return x; const o = Object.assign({}, x, p); if (o.au < o.du) o.au = o.du; if (o.nutri === 'maintenance' && !o.tdee) { const td = Apex.tdee(S.journal, cfg, auj, 0, S.seances), m = Apex.mm7(S.journal, auj); o.tdee = Math.round(td ? td.tdee : Apex.ancreDepense(cfg, m ? m.v : cfg.profil.poidsDepart, S.journal, auj, S.seances).dej); } return o; }));
+  const sel = (i, k, v, opts, lab) => html`<label className="fld"><span className="fld-l">${lab}</span><select className="inp" value=${v} onChange=${e => maj(i, { [k]: e.target.value })}>${opts.map(o => html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`)}</select></label>`;
+  return html`<div className="stack">
+    <p className="mut">Des périodes datées qui règlent seules la séance et les calories.</p>
+    ${l.map((p, i) => html`<div key=${i} className="stack card-ph"><div className="form">
+      ${['du', 'au'].map(k => html`<label key=${k} className="fld"><span className="fld-l">${k === 'du' ? 'Du' : 'Au'}</span><input className="inp" type="date" value=${p[k] || ''} onChange=${e => e.target.value && maj(i, { [k]: e.target.value })} /></label>`)}
+      ${sel(i, 'entr', p.entr || 'normal', [['normal', 'Normal'], ['calage', 'Calage'], ['deload', 'Deload']], 'Entraînement')}
+      ${sel(i, 'nutri', p.nutri || 'deficit', [['deficit', 'Mes cibles'], ['maintenance', 'Maintenance']], 'Nutrition')}
+      ${p.nutri === 'maintenance' && html`<${Num} id=${'ph-k' + i} label="kcal" value=${p.kcal || null} placeholder=${String(p.tdee || '')} onChange=${v => maj(i, { kcal: v || null })} dec=${0} min=${1200} max=${6000} />`}
+    </div><button type="button" className="btn sm ghost" onClick=${() => put(l.filter((_, n) => n !== i))}><${Icon} n="trash" s=${16} />Supprimer la phase</button></div>`)}
+    <button type="button" className="btn pri" onClick=${() => put(l.concat({ du: auj, au: Apex.addDays(auj, 6), entr: 'calage', nutri: 'deficit' }))}><${Icon} n="plus" s=${18} />Ajouter une phase</button>
+  </div>`;
+}
 function SettingsSheet({ onClose, sec0 }) {
   const st = useStore(), cfg = st.cfg(), sy = st.sync(), foods = Apex.allFoods(cfg);
   const [sec, setSec] = useState(sec0 || null); const [imp, setImp] = useState(''); const [msg, setMsg] = useState(''); const [dump, setDump] = useState('');
@@ -8645,7 +8678,7 @@ function SettingsSheet({ onClose, sec0 }) {
   const cu = STANDALONE && Cloud.on() ? Cloud.user() : null, se = STANDALONE ? Sante.etat() : null;
   const GR = [
     ['Mon compte', [].concat(STANDALONE && Cloud.on() ? [['compte', 'Compte', 'user', cu ? cu.email : 'Sauvegarde et synchro entre téléphones']] : [], [['profil', 'Profil et objectifs', 'target', 'Taille, poids, cibles, planning']])],
-    ['Entraînement', [['seances', 'Séances', 'dumbbell', 'Types de séances et exercices'], ['focus', 'Points faibles', 'trend', 'Muscles à prioriser']]],
+    ['Entraînement', [['seances', 'Séances', 'dumbbell', 'Types de séances et exercices'], ['focus', 'Points faibles', 'trend', 'Muscles à prioriser'], ['phases', 'Phases', 'clock', 'Calage, deload, maintenance']]],
     ['Nutrition', [['repas', 'Repas et aliments', 'utensils', 'Compléments, aliments perso, étiquettes']]],
     ['Connexions', [].concat(STANDALONE ? [['sante', 'Santé et montres', 'heart', se && se.on ? 'Connecté' : 'Apple Santé, Health Connect']] : [], [['claude', 'Intelligence artificielle', 'sparkles', st.caps().sample ? 'Activée' : 'Coach, menus et séances par l’IA']])],
     ['Application', [['apparence', 'Apparence', 'sparkles', 'Thème de couleur'], ['science', 'La science derrière Macrolya', 'check', 'Méthode, études et sources'], ['pro', 'Macrolya Pro', 'sparkles', PRO.actif ? (estPro() ? 'Actif' : 'Outils avancés') : 'Quota IA, code cadeau'], ['rappels', 'Rappels', 'clock', 'Pesée, repas, bilan du soir'], ['partage', 'Partager l’app', 'send', 'Lien, QR code, installation'], ['data', 'Données', 'download', 'Export CSV, bilan PDF, sauvegarde']]],
@@ -8659,6 +8692,7 @@ function SettingsSheet({ onClose, sec0 }) {
     ${sec === 'sante' && html`<${SanteBody} />`}
     ${sec === 'seances' && html`<${SeancesEditor} />`}
     ${sec === 'focus' && html`<${FocusEditor} />`}
+      ${sec === 'phases' && html`<${PhasesEditor} />`}
     ${sec === 'repas' && html`<${React.Fragment}>
     <${SuppEditor} />
     <${FoodsEditor} />
