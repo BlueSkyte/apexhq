@@ -759,9 +759,11 @@ const Apex = (() => {
     });
     return { vol, ind, jours };
   }
+  /* Séries prévues d'un exercice, dégressives comprises (1 dégressive = 1 série). */
+  const nbSeries = (n, o) => (+n || 0) + (o && +o.tech & 2 ? +o.nd || 1 : 0);
   function volumePlanType(type, cfg) {
     const exos = allExos(cfg), vol = {}, ind = {};
-    (progOf(cfg)[type] || []).forEach(x => { const e = exos[x[0]]; if (!e) return; vol[e.m] = (vol[e.m] || 0) + x[1]; (e.s || []).forEach(m => { ind[m] = (ind[m] || 0) + x[1] * 0.5; }); });
+    (progOf(cfg)[type] || []).forEach(x => { const e = exos[x[0]]; if (!e) return; const n = nbSeries(x[1], x[2]); vol[e.m] = (vol[e.m] || 0) + n; (e.s || []).forEach(m => { ind[m] = (ind[m] || 0) + n * 0.5; }); });
     return { vol, ind };
   }
   /* Volume hebdo des points faibles : fait, projeté (séances planifiées restantes), fréquence. */
@@ -883,7 +885,7 @@ const Apex = (() => {
     FOODS, CATS, allFoods, foodOf, grams, mac, totMeal, totJour, Z, add,
     MODELES, pas, arrondi, ajuster, planDuJour, swapOptions, boucler, lissage,
     serie, mm7, serieMM7, pente, tendance, verdictRythme, eta, tdee, ajustementHebdo, revueCalories, phaseDe, sectionsBilan, historiqueSemaines, AVENT, AVENT_MIN, aventRecompenses, aventJour, aventDefi, appliquerAjustement, adherence, navy, lecture,
-    MUSCLES, EXOS, PROG, GROUPES, allExos, progOf, setFait, setCoche, setDur, e1rm, volumeEntre, volumePlanType, focusSemaine,
+    MUSCLES, EXOS, PROG, GROUPES, allExos, progOf, setFait, setCoche, setDur, e1rm, volumeEntre, volumePlanType, nbSeries, focusSemaine,
     histoExo, objectif, tendanceExo, liftCle, alertesFocus, fatigue, prochaineSeance, cardioKcal, resumeSeance,
   };
 })();
@@ -1574,7 +1576,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
 
   /* ---------- durée estimée : 6 min d'échauffement + 2,2 min par série (3 pour les gros mouvements) ---------- */
   const LOURDS = ['dc_halt', 'di_barre', 'dm_barre', 'souleve', 'sq_front', 'sq_smith', 'hip_thrust', 'sdt_tendues', 'dc_serre', 'sq_goblet', 'squat', 'dc', 'rdl', 'presse', 'row_barre', 'dm_halt', 'tractions', 'hack', 'di_halt', 'di_smith', 'tir_neutre', 'fentes', 'squat_pdc', 'pompes'];
-  const dureeSeance = (plan, exos) => Math.round(6 + (plan || []).reduce((s, x) => s + x.n * (LOURDS.indexOf(x.e) >= 0 ? 3 : 2.2), 0));
+  const dureeSeance = (plan, exos) => Math.round(6 + (plan || []).reduce((s, x) => s + A.nbSeries(x.n, x) * (LOURDS.indexOf(x.e) >= 0 ? 3 : 2.2), 0));
 
   /* ---------- zones sensibles ---------- */
   const norm = s => String(s || '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -3143,7 +3145,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
   function volumeSemaine(cfg) {
     const exos = A.allExos(cfg), items = progItems(cfg), occ = {}, G = A.groupes(cfg), vol = {}, ind = {};
     Object.keys(cfg.planning || {}).forEach(d => { const t = cfg.planning[d]; if (t && items[t]) occ[t] = (occ[t] || 0) + 1; });
-    Object.keys(occ).forEach(t => items[t].forEach(x => { const e = exos[x.e]; if (!e) return; vol[e.m] = (vol[e.m] || 0) + occ[t] * x.n; (e.s || []).forEach(m => { ind[m] = (ind[m] || 0) + occ[t] * x.n * 0.5; }); }));
+    Object.keys(occ).forEach(t => items[t].forEach(x => { const e = exos[x.e]; if (!e) return; const n = occ[t] * A.nbSeries(x.n, x); vol[e.m] = (vol[e.m] || 0) + n; (e.s || []).forEach(m => { ind[m] = (ind[m] || 0) + n * 0.5; }); }));
     const cible = {}; Object.keys(G).forEach(k => { G[k].m.forEach(m => { cible[m] = { min: G[k].min / G[k].m.length, max: G[k].max / G[k].m.length, foc: G[k].n }; }); });
     return ORDRE_MUSCLES.filter(m => vol[m] || cible[m]).map(m => {
       const c = cible[m] || A.cibleVolume(m, { focus: false, niveau: (cfg.q || {}).niveau, objectif: (cfg.q || {}).objectif }), sets = vol[m] || 0;
@@ -3154,7 +3156,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     const exos = A.allExos(cfg), items = progItems(cfg), occ = {}; let seances = 0;
     Object.keys(cfg.planning || {}).forEach(d => { const t = cfg.planning[d]; if (t && items[t]) { occ[t] = (occ[t] || 0) + 1; seances++; } });
     const sets = Object.keys(occ).reduce((s, t) => s + occ[t] * items[t].reduce((a, x) => a + x.n, 0), 0);
-    const mins = Object.keys(occ).map(t => A.dureeSeance(items[t].map(x => ({ e: x.e, n: x.n })), exos));
+    const mins = Object.keys(occ).map(t => A.dureeSeance(items[t], exos));
     return { seances, sets, minutes: mins.length ? Math.round(mins.reduce((a, b) => a + b, 0) / mins.length) : 0 };
   };
 
@@ -6144,7 +6146,7 @@ function StartRoutine({ type, n }) {
   return html`<button type="button" className="btn pri wide" disabled=${!n} onClick=${() => demarrerSeance(type, today)}><${Icon} n="play" s=${18} />Démarrer « ${type} » aujourd’hui</button>`;
 }
 function SeanceProg({ type, items, exos, cfg, open, onToggle, onParams, onAdd }) {
-  const list = items[type] || [], sets = list.reduce((s, x) => s + x.n, 0), dur = Apex.dureeSeance(list.map(x => ({ e: x.e, n: x.n })), exos);
+  const list = items[type] || [], sets = list.reduce((s, x) => s + Apex.nbSeries(x.n, x), 0), dur = Apex.dureeSeance(list, exos);
   const ms = {}; list.forEach(x => { const e = exos[x.e]; if (e) ms[e.m] = (ms[e.m] || 0) + x.n; });
   const top = Object.keys(ms).sort((a, b) => ms[b] - ms[a]).slice(0, 3).map(m => Apex.MUSCLES[m]);
   const upd = fn => saveProg(fn(items), Apex.types(cfg));
