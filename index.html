@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-vox47t4NLtDku+9LGPuXqK3DUviyOna02wFOmksTR1A=' 'sha256-21c9w9tYd+HzBMnVeu8jBQTBkHz1iw+uQg8ppYH5cVY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://api.anthropic.com https://world.openfoodfacts.org https://search.openfoodfacts.org https://fonts.googleapis.com https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-zZBv1JVsv/rtGhlJ++cHvuKT5T2SWZQ1yRYHp44j0xo=' 'sha256-21c9w9tYd+HzBMnVeu8jBQTBkHz1iw+uQg8ppYH5cVY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://api.anthropic.com https://world.openfoodfacts.org https://search.openfoodfacts.org https://fonts.googleapis.com https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Macrolya</title>
@@ -596,9 +596,11 @@ main > div { animation: rise .32s cubic-bezier(.2, .8, .2, 1); }
 .vol-h b small { font-family: var(--f-ui); font-size: 11px; font-weight: 400; color: var(--ink-3); }
 .vol .vb-t i { background: var(--vc); }
 .plan-w { display: grid; gap: 6px; }
-.plan-d { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 10px; padding: 6px 8px 6px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--glass); }
-.plan-d span { font-family: var(--f-num); font-size: 17px; font-weight: 600; color: var(--ink-3); letter-spacing: .03em; }
-.plan-d.on { border-color: color-mix(in oklab, var(--acc-hi) 40%, var(--line)); } .plan-d.on span { color: var(--acc-hi); }
+.plan-d { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--glass); }
+.plan-d > span { font-family: var(--f-num); font-size: 17px; font-weight: 600; color: var(--ink-3); letter-spacing: .03em; }
+.plan-d.on { border-color: color-mix(in oklab, var(--acc-hi) 40%, var(--line)); } .plan-d.on > span { color: var(--acc-hi); }
+.plan-sp { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 6px; } .plan-sp .chip { font-size: 12px; } .plan-sp .chip b { margin-left: 4px; opacity: .6; }
+.chip.mien { border-color: var(--acc-hi); }
 .plan-d select { min-height: 38px; }
 .lib { display: grid; gap: 8px; }
 .lib-g { border-radius: 16px; border: 1px solid var(--line); background: var(--glass); overflow: hidden; }
@@ -704,12 +706,18 @@ body.dragging-sort { -webkit-user-select: none; user-select: none; cursor: grabb
 .chips { flex-wrap: wrap; } .chips .chip { max-width: 100%; white-space: normal; text-align: left; }
 /* bonhomme : muscles de l'exercice */
 .mfig { flex: none; display: block; }
-.mfig .mf-sil { fill: #5d6e6a; stroke: #5d6e6a; stroke-width: 1; stroke-linejoin: round; }
-.mfig .mf-b, .mfig .mf-o, .mfig .mf-s, .mfig .mf-p { stroke: #5d6e6a; stroke-width: .8px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.mfig:not(.both) .mf-b, .mfig:not(.both) .mf-o, .mfig:not(.both) .mf-s, .mfig:not(.both) .mf-p { stroke-width: .5px; }
-.mfig .mf-b, .mfig .mf-o { fill: #0a0b0d; }
-.mfig .mf-s { fill: color-mix(in oklab, var(--acc-hi) 42%, #52625e); }
-.mfig .mf-p { fill: var(--acc-hi); }
+/* bonhomme : corps gris clair, plus le rouge est foncé plus le muscle travaille */
+.mfig .mf-sil { fill: #f4f6f7; stroke: #f4f6f7; }
+.mfig .mf-b, .mfig .mf-o { fill: #a3adb3; }
+.mfig .mf-b, .mfig .mf-o, .mfig .mf-l1, .mfig .mf-l2, .mfig .mf-l3, .mfig .mf-l4 { stroke: #f4f6f7; stroke-width: .8px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.mfig:not(.both) path { stroke-width: .5px; }
+.mfig .mf-l4 { fill: #8b0a12; } .mfig .mf-l3 { fill: #cc2a2f; } .mfig .mf-l2 { fill: #ee6f68; } .mfig .mf-l1 { fill: #f7ada5; }
+.avis-don { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, #3b0764, #a21caf); }
+.avis-don i { font-style: normal; font-size: 30px; } .avis-don span { display: grid; } .avis-don small { color: #f5d0fe; font-size: 12px; }
+.mf-leg { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; justify-self: stretch; }
+.mf-leg li { display: grid; grid-template-columns: 12px 74px minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 12.5px; color: #2b3237; }
+.mf-leg i { width: 12px; height: 12px; border-radius: 4px; margin: 0; align-self: center; } .mfig-lg .mf-leg span { color: #2b3237 !important; text-align: left; font-size: 12.5px !important; }
+.mf-c4 { background: #8b0a12; } .mf-c3 { background: #cc2a2f; } .mf-c2 { background: #ee6f68; } .mf-c1 { background: #f7ada5; }
 .mfig .mf-j { stroke: none; pointer-events: none; }
 .mfig-lg .mfig { max-width: 100%; height: auto; }
 .mfig-box { display: grid; place-items: center; padding: 6px 4px; border-radius: 12px; background: #e9ecef; border: 1px solid rgba(255, 255, 255, .12); }
@@ -800,7 +808,7 @@ button.dp-n { text-align: left; background: none; border: 0; padding: 0; color: 
 .spt { border-radius: 16px; background: rgba(255, 255, 255, .035); padding: 0 12px; }
 .spt summary { display: flex; gap: 12px; align-items: center; padding: 10px 0; cursor: pointer; list-style: none; }
 .spt summary > i { font-style: normal; font-size: 22px; }
-.spt summary span { display: grid; } .spt summary small, .plan-d small { font-size: 11px; color: var(--ink-3); }
+.spt summary span { display: grid; } .spt summary small { font-size: 11px; color: var(--ink-3); }
 .spt[open] { padding-bottom: 12px; }
 .wo-ss-t { color: var(--acc-hi); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
 .wo-ss .wo-s { grid-template-columns: 34px minmax(46px, 1.1fr) minmax(0, 1fr) minmax(0, .85fr) minmax(0, .7fr) 40px; }
@@ -861,9 +869,6 @@ button.dp-n { text-align: left; background: none; border: 0; padding: 0; color: 
 .sj .mfig-box { padding: 3px 6px; border-radius: 10px; background: #e9ecef; }
 .wo-ok { gap: 0; font-family: var(--f-num); line-height: 1; } .wo-ok b { font-size: 16px; font-weight: 600; color: var(--ink-2); } .wo-ok small { font-size: 11px; color: var(--ink-3); }
 .mfig { shape-rendering: geometricPrecision; }
-.mfig .mf-sil { fill: #56645f; stroke: #56645f; }
-.mfig .mf-b, .mfig .mf-o { fill: #070809; }
-.mfig .mf-b, .mfig .mf-o, .mfig .mf-s, .mfig .mf-p { stroke: #56645f; stroke-linejoin: round; }
 .wo-ok:not(.on) { display: flex; align-items: baseline; justify-content: center; padding-top: 2px; }
 
 /* mensurations : bonhomme (face + dos synchronisés), saisie gauche / droite */
@@ -1490,6 +1495,20 @@ body[data-theme="rose"] { --acc: #e11d74; --acc-hi: #f9a8d4; --acc-ink: #1a0310;
 .avent-r h4{margin:8px 0 6px;font-size:16px}.avent-r ul{list-style:disc;margin:8px 0;padding-left:18px}
 .avent-m{display:flex;flex-wrap:wrap;gap:6px}.avent-m span{padding:3px 10px;border-radius:99px;background:rgba(255,209,102,.18);border:1px solid rgba(255,209,102,.45);font-size:12px}
 @media (prefers-reduced-motion:reduce){.avent-don i,.avent-don em{animation:none}.avent-don em{display:none}}
+.avent-g{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.avent-g .avent-c{aspect-ratio:auto;height:84px;border-radius:18px;align-content:center;gap:1px}
+.avent-c.fin{grid-column:span 3}
+.avent-g .avent-c b{position:absolute;top:5px;left:9px;font-size:13px;z-index:1}.avent-c span{font-size:30px}.avent-c small{position:relative;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.avent-c:not(.ouv):not(:disabled)::after{content:"🎀";position:absolute;top:-2px;right:4px;font-size:20px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.avent-c.ouv,.avent-c.ouv:nth-child(even){box-shadow:inset 0 0 0 2px #ffd166,inset 0 10px 22px rgba(255,255,255,.22),0 6px 16px -8px rgba(0,0,0,.8)}
+.avent-c.ouv::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.35) 50%,transparent 62%);transform:translateX(-120%);animation:avent-reflet 4.5s ease-in-out infinite}
+@keyframes avent-reflet{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.avent-c.ouv.k-r{background:linear-gradient(150deg,#ffb347,#c2410c)}.avent-c.ouv.k-d{background:linear-gradient(150deg,#34d399,#047857)}.avent-c.ouv.k-q{background:linear-gradient(150deg,#a78bfa,#5b21b6)}
+.avent-c.ouv.k-a{background:linear-gradient(150deg,#38bdf8,#1e40af)}.avent-c.ouv.k-t{background:linear-gradient(150deg,#f472b6,#9d174d)}.avent-c.ouv.k-f{background:linear-gradient(150deg,#ffe39a,#b7791f)}
+.avent-rec li.ok{background:linear-gradient(160deg,rgba(255,209,102,.34),rgba(255,120,80,.14));box-shadow:0 0 22px rgba(255,209,102,.35)}
+.avent-rec li i{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:rgba(0,0,0,.28)}
+.avent-rec li.ok i{background:radial-gradient(circle at 30% 25%,#fff3c4,#e8930c);box-shadow:0 0 0 3px rgba(255,209,102,.4)}
+@media (prefers-reduced-motion:reduce){.avent-c.ouv::before{animation:none}}
 .avent-q{display:flex;flex-wrap:wrap;gap:8px}.avent-q .btn:disabled{opacity:.75}.avent-q .btn.ok{opacity:1;border-color:#22c55e}.avent-q .btn.ko{opacity:1;border-color:#ef4444}
 
 .cadeau{width:34px;height:34px;flex:none;display:grid;place-items:center;padding:0;border-radius:99px;border:1px solid rgba(201,164,92,.6);background:rgba(165,29,45,.35);font-size:17px;line-height:1;cursor:pointer}
@@ -1514,6 +1533,9 @@ body[data-theme="noel"]::after { content: ""; position: fixed; inset: 0; z-index
 
 /* Récompenses de l'Avent et thème Aurore polaire */
 body[data-theme="aurore"] { --acc: #34c8aa; --acc-hi: #7ef0d6; --acc-ink: #02130f; --acc-glow: rgba(124, 92, 255, .32); background: radial-gradient(90% 45% at 15% -5%, rgba(52, 200, 170, .28), transparent 65%), radial-gradient(90% 50% at 90% 0%, rgba(124, 92, 255, .32), transparent 65%), var(--bg); }
+body[data-theme="sucre"] { --acc: #e11d48; --acc-hi: #fda4af; --acc-ink: #23040b; --acc-glow: rgba(251, 113, 133, .28); background: repeating-linear-gradient(135deg, rgba(244, 63, 94, .09) 0 22px, transparent 22px 44px), #120a0d; }
+body[data-theme="royal"] { --acc: #c99b2e; --acc-hi: #ffd166; --acc-ink: #1a1202; --acc-glow: rgba(72, 98, 220, .34); background: radial-gradient(120% 60% at 50% -10%, rgba(52, 72, 190, .55), transparent 70%), #080a18; }
+body[data-theme="galaxie"] { --acc: #a21caf; --acc-hi: #f0abfc; --acc-ink: #1b0220; --acc-glow: rgba(232, 121, 249, .28); background: radial-gradient(80% 45% at 15% 0%, rgba(124, 58, 237, .42), transparent 65%), radial-gradient(70% 40% at 90% 20%, rgba(219, 39, 119, .3), transparent 65%), radial-gradient(1px 1px at 20% 30%, #fff 50%, transparent 51%) 0 0 / 130px 150px, radial-gradient(1px 1px at 70% 80%, #cbd5ff 50%, transparent 51%) 0 0 / 190px 210px, #0a0614; }
 body[data-theme="noel"] main { margin-top: 18px; } /* place pour la guirlande */
 
 /* Écran de l'Avent : nuit étoilée, cases façon paquets cadeaux */
@@ -1552,7 +1574,7 @@ body[data-theme="noel"] main { margin-top: 18px; } /* place pour la guirlande */
 </style>
 </head><body>
 <div id="app" class="app"><p style="padding:48px 16px;color:#85847e;font-family:system-ui,sans-serif">Chargement de Macrolya…</p></div>
-<script>window.APEX_STANDALONE = true; window.APEX_VERSION = '20261213202630'; window.APEX_URL = "https://blueskyte.github.io/apexhq/"; window.APEX_RELAY = "https://script.google.com/macros/s/AKfycbxO8jSVN56K2yio_DV3wzEUJuUFTh3Xd0xmj77j6CejCK5R26ftBlWnprUg3Xsv_PF-/exec";  window.APEX_FB = {"apiKey":"AIzaSyAAM7fLuA42_fmWuwLzI_O6c6oFC8wME-M","projectId":"macrovamacrova"}; window.APEX_QR = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 31 31\" shape-rendering=\"crispEdges\"><path fill=\"#ffffff\" d=\"M0 0h31v31H0z\"/><path stroke=\"#000000\" d=\"M1 1.5h7m1 0h2m1 0h2m2 0h2m2 0h2m1 0h7M1 2.5h1m5 0h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h2m1 0h1m1 0h1m5 0h1M1 3.5h1m1 0h3m1 0h1m2 0h2m1 0h4m2 0h2m2 0h1m1 0h3m1 0h1M1 4.5h1m1 0h3m1 0h1m1 0h1m1 0h3m4 0h1m1 0h1m2 0h1m1 0h3m1 0h1M1 5.5h1m1 0h3m1 0h1m3 0h1m1 0h2m3 0h1m1 0h1m2 0h1m1 0h3m1 0h1M1 6.5h1m5 0h1m2 0h3m2 0h1m2 0h1m1 0h1m2 0h1m5 0h1M1 7.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 8.5h1m2 0h7M1 9.5h1m1 0h2m1 0h3m1 0h2m1 0h6m1 0h2m1 0h1m2 0h1m1 0h2M3 10.5h2m1 0h1m1 0h2m8 0h4m1 0h3m3 0h1M2 11.5h2m1 0h1m1 0h4m1 0h1m2 0h1m1 0h1m1 0h1m7 0h2M1 12.5h1m1 0h2m3 0h1m1 0h6m1 0h1m2 0h1m1 0h1m1 0h1m4 0h1M2 13.5h3m2 0h1m2 0h2m4 0h3m1 0h1m5 0h2M1 14.5h1m2 0h1m1 0h1m2 0h3m1 0h2m1 0h2m2 0h1m2 0h1m3 0h3M2 15.5h3m2 0h1m2 0h3m2 0h1m1 0h1m2 0h2m2 0h1m2 0h3M1 16.5h1m1 0h3m2 0h3m3 0h1m1 0h1m3 0h2m1 0h3m2 0h1M1 17.5h1m4 0h4m1 0h2m3 0h1m2 0h1m1 0h2m2 0h2m1 0h1M6 18.5h1m2 0h1m2 0h3m1 0h1m1 0h1m2 0h2m1 0h1m1 0h3M1 19.5h1m2 0h4m2 0h1m1 0h2m2 0h1m1 0h1m3 0h2m1 0h1m1 0h1M3 20.5h2m3 0h1m2 0h1m1 0h1m4 0h3m1 0h1m2 0h1m1 0h1M2 21.5h3m1 0h2m1 0h2m1 0h3m1 0h1m1 0h1m2 0h7M9 22.5h2m3 0h2m1 0h3m1 0h1m3 0h5M1 23.5h7m1 0h1m2 0h3m2 0h1m1 0h3m1 0h1m1 0h2m1 0h1M1 24.5h1m5 0h1m1 0h1m9 0h3m3 0h2m1 0h1M1 25.5h1m1 0h3m1 0h1m2 0h4m1 0h2m1 0h1m2 0h5m1 0h2M1 26.5h1m1 0h3m1 0h1m1 0h1m5 0h4m1 0h3m1 0h3m2 0h1M1 27.5h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m2 0h1m4 0h1m1 0h1m2 0h1m1 0h1M1 28.5h1m5 0h1m2 0h1m1 0h1m1 0h1m1 0h1m4 0h1m4 0h1m1 0h1M1 29.5h7m1 0h1m2 0h1m1 0h1m2 0h1m1 0h3m2 0h1m3 0h1\"/></svg>";
+<script>window.APEX_STANDALONE = true; window.APEX_VERSION = '20261213203346'; window.APEX_URL = "https://blueskyte.github.io/apexhq/"; window.APEX_RELAY = "https://script.google.com/macros/s/AKfycbxO8jSVN56K2yio_DV3wzEUJuUFTh3Xd0xmj77j6CejCK5R26ftBlWnprUg3Xsv_PF-/exec";  window.APEX_FB = {"apiKey":"AIzaSyAAM7fLuA42_fmWuwLzI_O6c6oFC8wME-M","projectId":"macrovamacrova"}; window.APEX_QR = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 31 31\" shape-rendering=\"crispEdges\"><path fill=\"#ffffff\" d=\"M0 0h31v31H0z\"/><path stroke=\"#000000\" d=\"M1 1.5h7m1 0h2m1 0h2m2 0h2m2 0h2m1 0h7M1 2.5h1m5 0h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h2m1 0h1m1 0h1m5 0h1M1 3.5h1m1 0h3m1 0h1m2 0h2m1 0h4m2 0h2m2 0h1m1 0h3m1 0h1M1 4.5h1m1 0h3m1 0h1m1 0h1m1 0h3m4 0h1m1 0h1m2 0h1m1 0h3m1 0h1M1 5.5h1m1 0h3m1 0h1m3 0h1m1 0h2m3 0h1m1 0h1m2 0h1m1 0h3m1 0h1M1 6.5h1m5 0h1m2 0h3m2 0h1m2 0h1m1 0h1m2 0h1m5 0h1M1 7.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 8.5h1m2 0h7M1 9.5h1m1 0h2m1 0h3m1 0h2m1 0h6m1 0h2m1 0h1m2 0h1m1 0h2M3 10.5h2m1 0h1m1 0h2m8 0h4m1 0h3m3 0h1M2 11.5h2m1 0h1m1 0h4m1 0h1m2 0h1m1 0h1m1 0h1m7 0h2M1 12.5h1m1 0h2m3 0h1m1 0h6m1 0h1m2 0h1m1 0h1m1 0h1m4 0h1M2 13.5h3m2 0h1m2 0h2m4 0h3m1 0h1m5 0h2M1 14.5h1m2 0h1m1 0h1m2 0h3m1 0h2m1 0h2m2 0h1m2 0h1m3 0h3M2 15.5h3m2 0h1m2 0h3m2 0h1m1 0h1m2 0h2m2 0h1m2 0h3M1 16.5h1m1 0h3m2 0h3m3 0h1m1 0h1m3 0h2m1 0h3m2 0h1M1 17.5h1m4 0h4m1 0h2m3 0h1m2 0h1m1 0h2m2 0h2m1 0h1M6 18.5h1m2 0h1m2 0h3m1 0h1m1 0h1m2 0h2m1 0h1m1 0h3M1 19.5h1m2 0h4m2 0h1m1 0h2m2 0h1m1 0h1m3 0h2m1 0h1m1 0h1M3 20.5h2m3 0h1m2 0h1m1 0h1m4 0h3m1 0h1m2 0h1m1 0h1M2 21.5h3m1 0h2m1 0h2m1 0h3m1 0h1m1 0h1m2 0h7M9 22.5h2m3 0h2m1 0h3m1 0h1m3 0h5M1 23.5h7m1 0h1m2 0h3m2 0h1m1 0h3m1 0h1m1 0h2m1 0h1M1 24.5h1m5 0h1m1 0h1m9 0h3m3 0h2m1 0h1M1 25.5h1m1 0h3m1 0h1m2 0h4m1 0h2m1 0h1m2 0h5m1 0h2M1 26.5h1m1 0h3m1 0h1m1 0h1m5 0h4m1 0h3m1 0h3m2 0h1M1 27.5h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m2 0h1m4 0h1m1 0h1m2 0h1m1 0h1M1 28.5h1m5 0h1m2 0h1m1 0h1m1 0h1m1 0h1m4 0h1m4 0h1m1 0h1M1 29.5h7m1 0h1m2 0h1m1 0h1m2 0h1m1 0h3m2 0h1m3 0h1\"/></svg>";
 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__bip = e; window.dispatchEvent(new Event('apex-bip')); });
 window.addEventListener('appinstalled', function () { window.__bip = null; });</script>
 <script src="vendor/react.min.js"></script><script src="vendor/react-dom.min.js"></script><script src="vendor/htm.js"></script>

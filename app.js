@@ -565,6 +565,9 @@ const Apex = (() => {
       { id: 'renne', type: 'badge', ico: '🦌', nom: 'Badge Renne', regle: 'ouvre 4 cases', n: o.length, but: 4 },
       { id: 'aurore', type: 'theme', ico: '🌌', nom: 'Thème Aurore polaire', regle: 'réussis 3 défis', n: f.length, but: 3 },
       { id: 'neige', type: 'badge', ico: '⛄', nom: 'Badge Bonhomme de neige', regle: '3 quiz justes', n: justes, but: 3 },
+      { id: 'sucre', type: 'theme', ico: '🍭', nom: 'Thème Sucre d’orge', regle: 'ouvre 7 cases', n: o.length, but: 7 },
+      { id: 'royal', type: 'theme', ico: '👑', nom: 'Thème Nuit royale', regle: 'ouvre 14 cases', n: o.length, but: 14 },
+      { id: 'sapin', type: 'badge', ico: '🌟', nom: 'Badge Étoile de Noël', regle: 'ouvre la case du 24', n: o.indexOf(AVENT.length) >= 0 ? 1 : 0, but: 1 },
     ].map(x => Object.assign(x, { n: Math.min(x.n, x.but), fait: x.n >= x.but }));
   }
   /* Nombre de cases ouvrables à cette date (0 hors décembre). En 2026, la case 1 est le 7 décembre (jour du lancement), la 18 (dernière) le 24. */
@@ -724,6 +727,21 @@ const Apex = (() => {
   const prim = e => (e && e.ms) || [].concat((e && e.m) || []);
   const aLe = (e, m) => prim(e).indexOf(m) >= 0, touche = (e, liste) => prim(e).some(m => liste.indexOf(m) >= 0);
   const nomMuscles = e => prim(e).map(m => MUSCLES[m] || m).join(' + ');
+  /* Intensité de couleur sur le bonhomme : 4 = muscle qui travaille le plus … 1 = un peu. Affichage seulement, le volume ne change pas.
+     Selon le mouvement (principaux;aides) : [muscles un peu sollicités, non comptés dans le volume]. */
+  const TEINTES = {
+    'quad+fess;adduc': { isch: 2, adduc: 1 }, 'fess+isch;lomb,dosH,trap,avb': { lomb: 2, dosH: 1, trap: 1, avb: 1, quad: 1 }, 'isch+fess;lomb': { lomb: 2, adduc: 1 },
+    'quad;fess,adduc': { fess: 2, adduc: 1 }, 'lats;bic,dosH': { dPost: 1, avb: 1 }, 'dosH+lats;bic,dPost': { trap: 1, avb: 1 },
+    'pec;dAnt,tri': { pecH: 1 }, 'pecH;dAnt,tri': { pec: 1 }, 'dAnt;tri,dLat': { pecH: 1, trap: 1 }, 'dLat;': { dAnt: 1, trap: 1 }, 'isch;': { mol: 1 },
+  };
+  function teintes(prim, sec) {
+    const n = {}, liste = prim.length > 2;   // une liste de muscles (séance, étirements) n'est pas un exercice
+    const plus = liste ? {} : TEINTES[prim.join('+') + ';' + (sec || []).join(',')] || {};
+    prim.forEach((m, i) => { n[m] = liste || !i ? 4 : 3; });
+    (sec || []).forEach(m => { if (!n[m]) n[m] = 2; });
+    Object.keys(plus).forEach(m => { if (!prim.includes(m)) n[m] = plus[m]; });
+    return n;
+  }
   const allExos = cfg => {
     const c = (cfg && cfg.exos) || {}, o = Object.assign({}, EXOS);
     Object.keys(c).forEach(k => { const e = c[k]; if (!e) { o[k] = e; return; } const ms = migrList([].concat(e.m)); o[k] = Object.assign({}, e, { m: ms[0], ms, s: migrList(e.s).filter(q => ms.indexOf(q) < 0) }); });
@@ -902,7 +920,7 @@ const Apex = (() => {
     FOODS, CATS, allFoods, foodOf, grams, mac, totMeal, totJour, Z, add,
     MODELES, pas, arrondi, ajuster, planDuJour, swapOptions, boucler, lissage,
     serie, mm7, serieMM7, pente, tendance, verdictRythme, eta, tdee, ajustementHebdo, revueCalories, phaseDe, sectionsBilan, historiqueSemaines, AVENT, AVENT_MIN, aventRecompenses, aventJour, aventDefi, appliquerAjustement, adherence, navy, lecture,
-    MUSCLES, prim, aLe, touche, nomMuscles, EXOS, PROG, GROUPES, allExos, progOf, setFait, setCoche, setDur, e1rm, volumeEntre, volumePlanType, nbSeries, focusSemaine,
+    MUSCLES, teintes, prim, aLe, touche, nomMuscles, EXOS, PROG, GROUPES, allExos, progOf, setFait, setCoche, setDur, e1rm, volumeEntre, volumePlanType, nbSeries, focusSemaine,
     histoExo, objectif, tendanceExo, liftCle, alertesFocus, fatigue, prochaineSeance, cardioKcal, resumeSeance,
   };
 })();
@@ -4596,6 +4614,8 @@ function AventRecette({ r }) {
     <p>${r[2]}</p>
     <button type="button" className="btn sm" onClick=${copier}>Copier la recette</button></article>`;
 }
+const aventType = x => ['t', 'f', 'r', 'd', 'q'].find(k => x[k]) || 'a';
+const AVENT_COURT = { t: 'Thème', f: 'Cadeau', r: 'Recette', d: 'Défi', q: 'Quiz', a: 'Astuce' };
 /* L'emballage d'une case ouverte : [icône, nom du cadeau]. */
 const aventCadeau = c => (c.t ? ['🎨', 'Un thème de Noël'] : c.f ? ['🎁', 'Le grand cadeau'] : c.r ? ['🍽️', 'Une recette'] : c.d ? ['🎯', 'Un défi'] : c.q ? ['❓', 'Un quiz'] : ['💡', 'Une astuce']);
 function Avent({ onClose }) {
@@ -4620,7 +4640,7 @@ function Avent({ onClose }) {
       ${!a.o.includes(max) ? html`<button type="button" className="avent-cta" onClick=${() => ouvrir(max)}>✨ Ouvrir la case du ${max + decal}</button>` : null}
     </div>
     <div className="avent-g">${Apex.AVENT.map((x, i) => { const d = i + 1, ouv = a.o.includes(d);
-      return html`<button key=${d} type="button" className=${cx('avent-c', ouv && 'ouv', d === max && !ouv && 'auj', sel === d && 'sel')} disabled=${d > max} aria-expanded=${sel === d} aria-label=${'Case du ' + (d + decal) + (d > max ? ', pas encore disponible' : ouv ? ', déjà ouverte' : ', à ouvrir')} onClick=${() => ouvrir(d)}><b>${d + decal}</b><span aria-hidden="true">${ouv ? (x.r ? '🍽️' : x.d ? (a.f.includes(d) ? '✅' : '🎯') : x.q ? '❓' : x.f ? '🎁' : x.t ? '🎨' : '💡') : d > max ? '🔒' : '🎁'}</span></button>`; })}</div>
+      return html`<button key=${d} type="button" className=${cx('avent-c', ouv && 'ouv k-' + aventType(x), x.f && 'fin', d === max && !ouv && 'auj', sel === d && 'sel')} disabled=${d > max} aria-expanded=${sel === d} aria-label=${'Case du ' + (d + decal) + (d > max ? ', pas encore disponible' : ouv ? ', déjà ouverte' : ', à ouvrir')} onClick=${() => ouvrir(d)}><b>${d + decal}</b><span aria-hidden="true">${ouv ? (x.d && a.f.includes(d) ? '✅' : aventCadeau(x)[0]) : d > max ? '🔒' : '🎁'}</span><small aria-hidden="true">${ouv ? AVENT_COURT[aventType(x)] : x.f ? 'Grand cadeau' : ''}</small></button>`; })}</div>
     ${c ? html`<div key=${sel} className="avent-o" aria-live="polite" ref=${el => el && !el.dataset.vu && (el.dataset.vu = 1, el.scrollIntoView({ block: 'nearest', behavior: MOINS_ANIM() ? 'auto' : 'smooth' }))}>
       <header className="avent-don"><i aria-hidden="true">${aventCadeau(c)[0]}</i><span><small>Case du ${sel + decal}</small><b>${aventCadeau(c)[1]}</b></span>${['✨', '❄️', '⭐', '✨', '❄️', '⭐'].map((e, i) => html`<em key=${i} aria-hidden="true" style=${{ left: 8 + i * 16 + '%', animationDelay: i * 0.12 + 's' }}>${e}</em>`)}</header>
       ${c.t ? html`<p><b>🎨 Thème de Noël débloqué !</b> Couleurs de fête et neige dans toute l’app.</p><button type="button" className="btn pri wide" onClick=${() => { const on = cfg.theme === c.t; Store.patch('cfg', null, { theme: on ? '' : c.t }); toast(on ? 'Thème retiré' : 'Thème de Noël appliqué 🎄'); }}>${cfg.theme === c.t ? 'Revenir au thème orange' : 'Appliquer le thème'}</button><p className="mut">Tu le retrouves dans Paramètres › Apparence.</p>` : null}
@@ -5668,7 +5688,7 @@ function WeekStrip({ date, setDate }) {
 function ExoEditSheet({ e0, x, onPatch, onSwap, onRemove, onClose }) {
   const p = Apex.paramsDe(e0, x), ms = Apex.MUSCLES;
   return html`<${Sheet} title=${e0.n} onClose=${onClose}>
-    <div className="mfig-lg"><${MuscleFig} m=${Apex.prim(e0)} s=${e0.s} h=${230} both /><span><i style=${{ background: 'var(--acc-hi)' }}></i>${Apex.nomMuscles(e0)}${(e0.s || []).length ? html` · <i style=${{ background: 'color-mix(in oklab, var(--acc-hi) 42%, #52625e)' }}></i>aide : ${e0.s.map(m => ms[m]).join(', ')}` : ''}${e0.uni ? ' · un côté à la fois' : ''}</span></div>
+    <div className="mfig-lg"><${MuscleFig} m=${Apex.prim(e0)} s=${e0.s} h=${230} both /><${MuscleLegende} m=${Apex.prim(e0)} s=${e0.s} />${e0.uni ? html`<span>Un côté à la fois</span>` : null}</div>
     <div className="stp-g">
       <${Stepper} label="Séries" value=${p.n} min=${1} max=${10} onChange=${v => onPatch({ n: v })} />
       <${Stepper} label="Rép. min" value=${p.lo} min=${1} max=${40} onChange=${v => onPatch({ lo: v, hi: Math.max(p.hi, v) })} />
@@ -5792,7 +5812,7 @@ function EtirementsRepos({ date }) {
   if (ks.indexOf('lomb') < 0 && ks.length < 7) ks.push('lomb');
   const fait = !!j.etirements, min = Math.round(ks.length * 1.4);
   return html`<${Card} title="Étirements conseillés" sub=${'Jour de repos · ≈ ' + min + ' min'} right=${fait && html`<${Pill} st="good">Fait<//>`}>
-    <div className="mfig-lg"><${MuscleFig} m=${ks} s=${[]} h=${240} both /><span><i style=${{ background: 'var(--acc-hi)' }}></i>${cible ? 'Ciblés après ' + src.join(' et ') : 'Routine corps entier'}</span></div>
+    <div className="mfig-lg"><${MuscleFig} m=${ks} h=${240} both /><span><i style=${{ background: '#8b0a12' }}></i>${cible ? 'Ciblés après ' + src.join(' et ') : 'Routine corps entier'}</span></div>
     <p className="sec" style=${{ fontSize: 13 }}>Étirements doux pour récupérer : tiens chaque position sans à-coups, respire lentement, ne force jamais jusqu’à la douleur.</p>
     <ol className="etir">${ks.map((k, i) => { const x = ETIR[k]; return html`<li key=${k}><span className="mfig-box"><${MuscleFig} m=${k} h=${44} /></span><div><b>${x[0]}</b><small>${Apex.MUSCLES[k] || k} · ${x[1]}</small><span>${x[2]}</span></div></li>`; })}</ol>
     <button type="button" className=${cx('btn wide', !fait && 'pri')} onClick=${() => { Store.patch('journal', date, { date, etirements: fait ? null : true }); if (!fait) toast('Étirements faits, bonne récup'); }}><${Icon} n="check" s=${18} />${fait ? 'Étirements faits · annuler' : 'J’ai fait mes étirements'}</button>
@@ -5809,7 +5829,7 @@ function MusclesSeance({ date }) {
   const prim = Object.keys(dir).sort((a, b) => dir[b] - dir[a]), sec = Object.keys(ind).filter(k => !dir[k]).sort((a, b) => ind[b] - ind[a]), top = Math.max.apply(null, prim.map(k => dir[k]).concat(1));
   if (!prim.length) return html`<${Card} title="Muscles de la séance" sub=${se ? se.type : type}><div className="empty"><span>Aucun exercice dans cette séance.</span></div><//>`;
   return html`<${Card} title="Muscles de la séance" sub=${(se ? se.type : type || 'Séance libre') + ' · ' + prim.length + ' muscle' + (prim.length > 1 ? 's' : '')}>
-    <div className="mfig-lg"><${MuscleFig} m=${prim} s=${sec} h=${280} both /><span><i style=${{ background: 'var(--acc-hi)' }}></i>Travaillés${sec.length ? html` · <i style=${{ background: 'color-mix(in oklab, var(--acc-hi) 42%, #52625e)' }}></i>Sollicités en aide` : ''}</span></div>
+    <div className="mfig-lg"><${MuscleFig} m=${prim} s=${sec} h=${280} both /><span><i style=${{ background: '#8b0a12' }}></i>Travaillés${sec.length ? html` · <i style=${{ background: '#ee6f68' }}></i>Sollicités en aide` : ''}</span></div>
     <div className="msc">${prim.map(k => html`<div key=${k} className="msc-r" role="group" aria-label=${(Apex.MUSCLES[k] || k) + ' : ' + dir[k] + ' série' + (dir[k] > 1 ? 's' : '')}>
       <span className="mfig-box"><${MuscleFig} m=${k} h=${50} /></span>
       <div className="msc-n"><b>${Apex.MUSCLES[k] || k}</b><div className="msc-d" aria-hidden="true">${Array.from({ length: Math.min(dir[k], 12) }, (_, n) => html`<i key=${n}></i>`)}</div></div>
@@ -6189,7 +6209,7 @@ function ExoParams({ type, i, onClose }) {
   const [swap, setSwap] = useState(false), tech = +(it.tech || 0);
   const TECH = [[0, 'Normal'], [1, 'Top set + back-off'], [2, 'Dégressive'], [3, 'Top set + dégressive']];
   return html`<${Sheet} title=${e.n} onClose=${onClose}>
-    <div className="mfig-lg"><${MuscleFig} m=${Apex.prim(e)} s=${e.s} h=${230} both /><span><i style=${{ background: 'var(--acc-hi)' }}></i>${Apex.nomMuscles(e)}${(e.s || []).length ? html` · <i style=${{ background: 'color-mix(in oklab, var(--acc-hi) 42%, #52625e)' }}></i>aide : ${e.s.map(m => Apex.MUSCLES[m]).join(', ')}` : ''}${e.uni ? ' · un côté à la fois' : ''}</span></div>
+    <div className="mfig-lg"><${MuscleFig} m=${Apex.prim(e)} s=${e.s} h=${230} both /><${MuscleLegende} m=${Apex.prim(e)} s=${e.s} />${e.uni ? html`<span>Un côté à la fois</span>` : null}</div>
     <p className="sec" style=${{ fontSize: 13 }}>Réglages pour la séance « ${type} ».${p.perso ? '' : ' Valeurs par défaut de l’exercice.'}</p>
     <div className="stp-g">
       <${Stepper} label="Séries" value=${p.n} min=${1} max=${10} onChange=${v => put({ n: v })} />
@@ -6220,7 +6240,7 @@ function AddToSession({ exoId, onClose }) {
   const [t, setT] = useState(types[0]); const [n, setN] = useState(3); const [lo, setLo] = useState(e.lo); const [hi, setHi] = useState(e.hi); const [rir, setRir] = useState(Apex.rirDefaut(e)); const [rest, setRest] = useState(Apex.restDefaut(e));
   const dejaLa = (items[t] || []).some(x => x.e === exoId);
   return html`<${Sheet} title=${'Ajouter · ' + e.n} onClose=${onClose}>
-    <div className="mfig-lg"><${MuscleFig} m=${Apex.prim(e)} s=${e.s} h=${210} both /><span>${Apex.nomMuscles(e)}${(e.s || []).length ? ' · aide aussi : ' + e.s.map(m => Apex.MUSCLES[m]).join(', ') : ''}${e.uni ? ' · un côté à la fois' : ''}</span></div>
+    <div className="mfig-lg"><${MuscleFig} m=${Apex.prim(e)} s=${e.s} h=${210} both /><${MuscleLegende} m=${Apex.prim(e)} s=${e.s} />${e.uni ? html`<span>Un côté à la fois</span>` : null}</div>
     <div className="stack"><span className="fld-l">Dans quelle séance ?</span><div className="chips">${types.map(x => html`<button key=${x} type="button" className="chip" aria-pressed=${t === x} onClick=${() => setT(x)}>${x}</button>`)}</div></div>
     <div className="stp-g">
       <${Stepper} label="Séries" value=${n} min=${1} max=${10} onChange=${setN} />
@@ -6250,13 +6270,36 @@ function ProgVolume({ cfg }) {
   <//>`;
 }
 
+/* Sports et cardio : une activité (celles du questionnaire comprises) porte ses jours ; la durée et l'intensité valent pour tous ses jours. */
+const sportDef = id => Apex.SPORTS.find(x => x[0] === id) || [id, id, '➕'];
+function sportsGarder(sports) {
+  const S = Store.get(), cfg = Store.cfg(), pesee = Object.keys(S.journal || {}).sort().reverse().map(d => +((S.journal[d] || {}).poids) || 0).find(Boolean);
+  const kg = pesee || (cfg.profil && cfg.profil.poidsDepart) || 75;
+  Store.patch('cfg', null, { sports, sportsInclus: cfg.sportsInclus == null ? Math.round(Apex.sportsKcal(cfg.sports, kg)) : cfg.sportsInclus });
+}
+const sportNeuf = (id, jour) => ({ id, n: sportDef(id)[1], jours: [jour], duree: Apex.CARDIO.indexOf(id) >= 0 ? 30 : 60, int: 'moyenne', h: null });
+/* Puces de choix : les activités déjà connues d'abord, puis le cardio, puis les autres sports. */
+function SportChoix({ cfg, pris, onPick }) {
+  const miens = (cfg.sports || []).map(s => s.id), groupe = (titre, ids, fort) => { const l = ids.filter(id => pris.indexOf(id) < 0); return l.length ? html`<span className="fld-l">${titre}</span><div className="chips">${l.map(id => html`<button key=${id} type="button" className=${cx('chip', fort && 'mien')} onClick=${() => onPick(id)}>${sportDef(id)[2]} ${((cfg.sports || []).find(s => s.id === id) || {}).n || sportDef(id)[1]}</button>`)}</div>` : null; };
+  return html`<div className="stack">${groupe('Tes activités', miens, true)}${groupe('Cardio', Apex.CARDIO.filter(id => miens.indexOf(id) < 0))}${groupe('Sports', Apex.SPORTS.map(d => d[0]).filter(id => miens.indexOf(id) < 0 && Apex.CARDIO.indexOf(id) < 0))}</div>`;
+}
+
 function PlanningCard({ cfg }) {
+  const [jour, setJour] = useState(null); const sports = cfg.sports || [];
+  const duJour = d => sports.filter(s => s.jours.indexOf(d) >= 0);
+  const poser = id => { const d = jour[0]; sportsGarder(sports.some(s => s.id === id) ? sports.map(s => (s.id === id ? Object.assign({}, s, { jours: s.jours.concat([d]) }) : s)) : sports.concat([sportNeuf(id, d)])); setJour(null); };
+  const oter = (id, d) => sportsGarder(sports.map(s => (s.id === id ? Object.assign({}, s, { jours: s.jours.filter(x => x !== d) }) : s)));
+
   const types = Apex.types(cfg), pl = cfg.planning || {};
   const set = (d, t) => Store.patch('cfg', null, { planning: Object.assign({}, pl, { [d]: t }) });
-  return html`<${Card} cls="c5" title="Ma semaine" sub="Quelle séance chaque jour. Ça règle aussi les calories jour de salle / repos.">
-    <div className="plan-w">${JOURS_C.map(d => html`<label key=${d[0]} className=${cx('plan-d', pl[d[0]] && 'on')} htmlFor=${'pl-' + d[0]}><span>${d[1]}</span>
+  return html`<${Card} cls="c5" title="Ma semaine" sub="Ta séance de muscu et ton sport ou cardio, jour par jour.">
+    <div className="plan-w">${JOURS_C.map(d => html`<div key=${d[0]} className=${cx('plan-d', (pl[d[0]] || duJour(d[0]).length) && 'on')}><span>${d[1]}</span>
       <select id=${'pl-' + d[0]} className="inp" value=${types.indexOf(pl[d[0]]) >= 0 ? pl[d[0]] : ''} onChange=${e => set(d[0], e.target.value)} aria-label=${'Séance du ' + d[1]}>
-        <option value="">Repos</option>${types.map(t => html`<option key=${t} value=${t}>${t}</option>`)}</select>${(cfg.sports || []).filter(s => s.jours.indexOf(d[0]) >= 0).map(s => html`<small key=${s.id} title=${s.n}>${(Apex.SPORTS.find(x => x[0] === s.id) || [])[2]} ${s.n}</small>`)}</label>`)}</div>
+        <option value="">Pas de muscu</option>${types.map(t => html`<option key=${t} value=${t}>${t}</option>`)}</select>
+      <button type="button" className="ib" aria-label=${'Ajouter un sport ou du cardio le ' + d[1]} onClick=${() => setJour(d)}><${Icon} n="plus" s=${18} /></button>
+      ${duJour(d[0]).length ? html`<div className="plan-sp">${duJour(d[0]).map(s => html`<button key=${s.id} type="button" className="chip" aria-label=${'Retirer ' + s.n + ' du ' + d[1]} onClick=${() => oter(s.id, d[0])}>${sportDef(s.id)[2]} ${s.n} · ${s.duree} min <b aria-hidden="true">×</b></button>`)}</div>` : null}
+    </div>`)}</div>
+    ${jour ? html`<${Sheet} title=${'Sport ou cardio · ' + jour[1]} onClose=${() => setJour(null)}><${SportChoix} cfg=${cfg} pris=${duJour(jour[0]).map(s => s.id)} onPick=${poser} /><//>` : null}
   <//>`;
 }
 
@@ -6301,7 +6344,7 @@ function Bibliotheque({ cfg, onAdd }) {
     <label className="chk-l" htmlFor="lib-uni"><input id="lib-uni" type="checkbox" checked=${uni} onChange=${e => setUni(e.target.checked)} /><span>Unilatéral <small>(un côté à la fois)</small></span></label>
     <div className="lib">${lib.map(g => { const l = flt(g); if ((q || uni) && !l.length) return null; const on = (q || uni) ? true : open === g.m; return html`<section key=${g.m} className=${cx('lib-g', on && 'open')}>
       <button type="button" className="lib-h" aria-expanded=${on} onClick=${() => setOpen(open === g.m ? '' : g.m)}><b>${g.nom}</b>${g.focus && html`<em>point faible</em>`}<span>${g.exos.length} exercice${g.exos.length > 1 ? 's' : ''}</span><${Icon} n=${on ? 'up' : 'down'} s=${16} /></button>
-      ${on && html`<div className="lib-b">${l.map(x => html`<div key=${x.id} className="lib-r"><span className="mfig-box"><${MuscleFig} m=${g.m} s=${x.indirect} h=${40} /></span><div><b>${x.n}${x.uni && html`<span className="badge uni">1 côté</span>`}</b><span>${x.lo}–${x.hi} rép.${x.indirect.length ? ' · aide ' + x.indirect.map(m => Apex.MUSCLES[m]).join(', ').toLowerCase() : ''}${x.perso ? ' · perso' : ''}</span>
+      ${on && html`<div className="lib-b">${l.map(x => html`<div key=${x.id} className="lib-r"><span className="mfig-box"><${MuscleFig} m=${Apex.prim(Apex.allExos(cfg)[x.id])} s=${Apex.allExos(cfg)[x.id].s} h=${40} /></span><div><b>${x.n}${x.uni && html`<span className="badge uni">1 côté</span>`}</b><span>${x.lo}–${x.hi} rép.${x.indirect.length ? ' · aide ' + x.indirect.map(m => Apex.MUSCLES[m]).join(', ').toLowerCase() : ''}${x.perso ? ' · perso' : ''}</span>
         ${x.types.length > 0 && html`<span className="lib-t">${x.types.map(t => html`<i key=${t} className="pill-m">${t}</i>`)}</span>`}</div>
         <button type="button" className="btn sm" onClick=${() => onAdd(x.id)} aria-label=${'Ajouter ' + x.n}><${Icon} n="plus" s=${16} />Ajouter</button></div>`)}</div>`}
     </section>`; })}</div>
@@ -6314,16 +6357,14 @@ function SportsCard({ cfg }) {
   const sports = cfg.sports || [], pesees = Object.keys(S.journal || {}).sort().reverse().map(d => +((S.journal[d] || {}).poids) || 0).find(Boolean);
   const kg = pesees || (cfg.profil && cfg.profil.poidsDepart) || 75, inclus = cfg.sportsInclus == null ? Math.round(Apex.sportsKcal(sports, kg)) : cfg.sportsInclus;
   const ecart = Apex.sportsEcart(cfg, kg), sign = (ecart > 0 ? '+' : '−') + Math.abs(ecart);
-  const garder = next => Store.patch('cfg', null, { sports: next, sportsInclus: inclus });
+  const garder = sportsGarder;
   const maj = (id, p) => garder(sports.map(s => (s.id === id ? Object.assign({}, s, p) : s)));
-  const defDe = id => Apex.SPORTS.find(x => x[0] === id) || [id, id, '➕'];
-  const ajouter = id => { const libre = [6, 3, 0, 1, 2, 4, 5].find(d => !(cfg.planning || {})[d]); garder(sports.concat([{ id, n: defDe(id)[1], jours: [libre == null ? 6 : libre], duree: Apex.CARDIO.indexOf(id) >= 0 ? 30 : 60, int: 'moyenne', h: null }])); setAjout(false); };
-  const dispo = l => l.filter(d => !sports.some(s => s.id === d[0]));
-  const puces = (titre, l) => (l.length ? html`<span className="fld-l">${titre}</span><div className="chips">${l.map(d => html`<button key=${d[0]} type="button" className="chip" onClick=${() => ajouter(d[0])}>${d[2]} ${d[1]}</button>`)}</div>` : null);
+  const defDe = sportDef;
+  const ajouter = id => { const libre = [6, 3, 0, 1, 2, 4, 5].find(d => !(cfg.planning || {})[d]); garder(sports.some(s => s.id === id) ? sports.map(s => (s.id === id ? Object.assign({}, s, { jours: [libre == null ? 6 : libre] }) : s)) : sports.concat([sportNeuf(id, libre == null ? 6 : libre)])); setAjout(false); };
   return html`<${Card} cls="c5" title="Sports et cardio" sub="En plus de la muscu : ces jours comptent comme des jours d’entraînement.">
     <div className="stack">
       ${sports.map(s => html`<details key=${s.id} className="spt">
-        <summary><i aria-hidden="true">${defDe(s.id)[2]}</i><span><b>${s.n || defDe(s.id)[1]}</b><small>${JOURS_C.filter(j => s.jours.indexOf(j[0]) >= 0).map(j => j[1]).join(', ')} · ${s.duree} min · ${s.int}</small></span></summary>
+        <summary><i aria-hidden="true">${defDe(s.id)[2]}</i><span><b>${s.n || defDe(s.id)[1]}</b><small>${JOURS_C.filter(j => s.jours.indexOf(j[0]) >= 0).map(j => j[1]).join(', ') || 'aucun jour'} · ${s.duree} min · ${s.int}</small></span></summary>
         <div className="stack">
           ${s.id === 'autre' ? html`<label className="fld" htmlFor="spt-n"><span className="fld-l">Nom</span><input id="spt-n" className="inp" type="text" maxLength="30" value=${s.n || ''} onChange=${e => maj(s.id, { n: e.target.value })} /></label>` : null}
           <div className="sp-days" role="group" aria-label=${'Jours de ' + s.n}>${JOURS_C.map(j => html`<button key=${j[0]} type="button" className="sp" aria-pressed=${s.jours.indexOf(j[0]) >= 0} aria-label=${j[1]} onClick=${() => { const next = s.jours.indexOf(j[0]) >= 0 ? s.jours.filter(d => d !== j[0]) : s.jours.concat([j[0]]); if (next.length) maj(s.id, { jours: next }); }}>${j[1].slice(0, 1)}</button>`)}</div>
@@ -6333,7 +6374,7 @@ function SportsCard({ cfg }) {
         </div></details>`)}
       ${Math.abs(ecart) >= 30 && cfg.cibles ? html`<div className="note acc"><${Icon} n="target" /><div><span><b>${sign} kcal/j</b> de dépense avec ces changements.</span>
         <div className="row"><button type="button" className="btn sm pri" onClick=${() => { Store.patch('cfg', null, { cibles: Apex.appliquerAjustement(cfg.cibles, ecart), sportsInclus: inclus + ecart }); toast('Calories ajustées : ' + sign + ' kcal par jour'); }}>Ajuster mes calories</button><button type="button" className="btn sm ghost" onClick=${() => Store.patch('cfg', null, { sportsInclus: inclus + ecart })}>Ignorer</button></div></div></div>` : null}
-      ${ajout ? html`<${React.Fragment}>${puces('Cardio', dispo(Apex.CARDIO.map(defDe)))}${puces('Sports', dispo(Apex.SPORTS.filter(d => Apex.CARDIO.indexOf(d[0]) < 0)))}<//>` : null}
+      ${ajout ? html`<${SportChoix} cfg=${cfg} pris=${sports.filter(s => s.jours.length).map(s => s.id)} onPick=${ajouter} />` : null}
       <button type="button" className="btn wide" aria-expanded=${ajout} onClick=${() => setAjout(!ajout)}><${Icon} n=${ajout ? 'x' : 'plus'} s=${18} />${ajout ? 'Fermer' : 'Ajouter un sport ou du cardio'}</button>
     </div>
   <//>`;
@@ -6503,9 +6544,9 @@ const FIG_H = 400;
 const FIG_VUES = {"face":{"w":208,"base":"M99 5L110 5L120 11.5L121 15L121 23L125 28L123 36L120 38L120 43L117 54L117.5 62L132.5 70L149 74.5L157 84.5L158 87L157 103L165 116L165 130L164 132L170 139.5L174 151L176.5 165L187.5 185L198 189.5L205 196.5L203 200L197 197.5L196.5 197.5L196 198L204 212.5L204 215L197.5 214.5L198 217L198 218L197 218L186 218L185 216.5L183 218L179.5 218L175 203L176 193.5L152.5 162L145 143L144 125L140.5 118.5L139 133L135 140L136 168L139 174L140 232L131 263L132 266L132 293L130 297L130 305L133 320L133 326L121 367L121 373L119 377L127 390.5L127 395L125 397L113 400L107.5 400L105 393L105 377L110 365L110 341L106 331L105 318L110 301L106 293L105 257L109 239L109 233L108 226L105 218.5L100 226L100 243L104 262L102 267L103 292L99.5 299.5L99 304L103 318L103 324L102 332L98 342L99 367L103 377L103 394L101 400L95 400L83.5 397L81 393L81.5 390.5L90 377.5L87 373L88 370L75 325L79 300L76 292L77 262L68 231L69 178L72 168L74 140.5L70 136L68 127L68 118.5L64 129L63 144L57 160L54 166L33.5 192.5L33 204L30 217L28 218L11 218L10 215.5L4.5 215L12 198.5L5 200L3.5 197L9.5 190.5L22 184L33 163L33 156L35.5 148.5L40.5 136.5L44 132L43 129L43 116L51 103L51 86L52.5 83.5L59.5 74.5L76 70L91 62L91 52L89 47L88 37.5L85 35L84 27L87 23L88.5 12.5L91.5 9.5Z","k":{"b":["M99 7L110 7L119 12.5L120 24L123 28L122 35L118 38L118 47L108 55L100.5 55L91.5 47L90 37.5L86 32L90.5 12.5Z","M93 51.5L100 63L101 76L93 63Z","M117 50.5L116 63L107.5 76L109.5 61.5Z","M22 186.5L25.5 192L30 192.5L31 194L32 202L29 214L26.5 217L28 208L26 207L22 217L21 217L20.5 217L19.5 215.5L22 208L21 206L14 217L12.5 215.5L16 204.5L9 214L6 213L15 196.5L13.5 195.5L7 198L5 197L11.5 190.5Z","M187 186L197 190.5L203 197L201 198L195 195.5L193.5 196.5L202 213L199.5 214L192.5 204.5L192.5 208L196 215L194 217L187 206L186 208L189 216L186.5 217L183 207.5L182 207L181 207L182 216L180.5 217L177 206L177.5 193.5L183 192Z","M100 374.5L102 379L101 397L98.5 399L95 395.5L93 398L83.5 395L83.5 390.5L88.5 381.5L92.5 377.5Z","M109 375L119 379.5L126 391L124 396L115 398L113.5 395.5L112 398L108.5 398L107 377Z"],"trap":["M91 63.5L95 71L77.5 72L77 71L77.5 70.5Z","M118 63.5L132 72L113.5 72Z"],"dLat":["M61 76L67 76L68 78L59.5 84.5L53.5 96L52.5 87.5Z","M142 76L149 76.5L155 84.5L156 96L153.5 94L151 86.5L141.5 78Z"],"dAnt":["M74 76L77 79L71 92L61 98L57.5 98L61.5 86.5Z","M133 76L136 76.5L146 84.5L151 94.5L151 98L140.5 94L137.5 91L131.5 78Z"],"pecH":["M82 76L88 76L101 81.5L101 90L75 90Z","M120 76L127 76.5L133.5 90L108 90L108.5 80.5Z"],"pec":["M101 90L101 106L84 108L68.5 99L75 91L75 90Z","M133.5 90L134.5 92L140 97L139 100L125 108L117 108L107 105L108 90Z"],"@pecH+pec":["M82 76L88 76L101 81.5L101 106L84 108L68.5 99L75 91Z","M120 76L127 76.5L134.5 92L140 97L139 100L125 108L117 108L107 105L108.5 80.5Z"],"bic":["M61 101L68 103.5L67 115L60 130L52.5 135L50 124L55.5 104.5Z","M145 101L153 103.5L158 123L157 135L148.5 130L142.5 118L140.5 104.5Z","M51 108.5L48 123L49.5 137L45 130L45 116Z","M158 108.5L164 117L164 129L159 137L160 121Z","M61 132.5L60 140L50.5 146L50.5 143.5Z","M148 132.5L159 143.5L158 146L148.5 139Z"],"avb":["M46 134.5L47 150L26 184L23.5 185L34 165L35 154L39.5 141.5Z","M164 134.5L169 140.5L175.5 166L184 180.5L185 185L184 185L183.5 185L162.5 150L162 138Z","M61 143.5L53 165L33.5 189L31.5 181.5L48.5 151.5Z","M148 143L161 152.5L178 182.5L176 189L175 189L174.5 189L155.5 164Z"],"abd":["M72 105L76 109L71.5 110L70.5 108.5Z","M137 105.5L138 110L134.5 110L133.5 107.5Z","M79 109L84 113L78.5 112L77.5 110.5Z","M129 109L132 111L125.5 114L124.5 112.5Z","M71 111.5L76 119L69.5 117Z","M138 111.5L139 117L133.5 119L135.5 113.5Z","M76 112.5L83 116.5L82 122L76.5 117Z","M133 112.5L131 119L126.5 122L125.5 117.5Z","M101 112.5L101 120L87.5 126L86 123L87.5 117.5Z","M109 112.5L122 118.5L122 126L114 121.5L108.5 121Z","M73 120L81 124.5L81 131L72.5 122Z","M135 120L137 121L128.5 131L127.5 124.5Z","M71 122.5L81 136.5L80 143L71.5 135L69 125Z","M139 121.5L137 136L128.5 143L128.5 136.5Z","M100 125L101 135L87.5 138L87.5 130.5Z","M109 125L121 130.5L122 138L108.5 136Z","M98 141L101 142L101 154L87.5 151L87.5 142.5Z","M109 141L121 142.5L122 151L108.5 154L107 143Z","M76 143.5L83 149L84 169L87 175.5L85 178L73 168L74 148Z","M134 143.5L135 168L123 178L122 175L125 167L125 149Z","M89 156L100 158L101 192L94.5 188L92 183L88 157L88.5 156.5Z","M115 156L120 157L116 186L108.5 192L107 164L109.5 157.5Z","M83 183L99 198.5L93 209L82.5 187Z","M126 183L127 186L119.5 199.5L117 208L116 208L115.5 208L110.5 197.5Z"],"quad":["M78 198.5L93 233L90 270L88 276L76 226Z","M132 198.5L133 224L122 274L120 276L116 232Z","M96 238.5L102 260L97 279L91 275Z","M114 237.5L117 275L112 279L106.5 261.5L111 242Z","M79 276.5L84 293L78 290Z","M131 276.5L131 291L124.5 293Z","M85 281L92 281L94 283L92 295L90 298L84 286Z","M116 281L123 281L125 284L119 298L118 298L117.5 298L114 284Z","M101 283.5L101 293L93.5 308L92 300Z","M109 283.5L116 299L115 308L107 291Z"],"adduc":["M79 184.5L95 219.5L97 236L79.5 198L78 194Z","M131 183.5L131 194L111.5 237L113.5 220.5Z","M101 202L102 216L97.5 225L95 211Z","M108 201.5L114 212L112 225L107 217Z"],"abduc":["M72 174.5L75 177L73 226L83 269L83 275L70 233L70 191Z","M137 174.5L138 177L139 232L127 273L125.5 275L135 229L133 177Z"],"mol":["M82 297.5L89 315L90 349L97 374L89.5 370L76.5 325L79 305Z","M128 296.5L132 325L120 370L113 373L112 371L119 347L119 316Z","M98 306.5L101 315L101 330L97 340L96.5 365L93 341L94 321Z","M111 306.5L115 325L115 350L112 366L112 342L107 324L107 318Z"]}},"dos":{"w":209,"base":"M98 2L111 2.5L120 11.5L120 19L123 21.5L123 22L123 23L119 32L119 40L113.5 48L133.5 64L150 69.5L158 81.5L160 86L157 99L165 108L164 113L164.5 134L173 140.5L174 142.5L180 168L185.5 179L190.5 186L199 189.5L206 196.5L204 200L197.5 198.5L205 215L201.5 215.5L199 218L194 219L192 218L187 219L186 217.5L179.5 218L176 205L176 192.5L155.5 160L148 141L142.5 112.5L135 132L137 168L140 185L140 205L142 210L142 245L137 259L136 280L135 282L135 300L137 318L130 332L130 365L127 380L131 383.5L132 389L124 398L114.5 398L110 391L115 383L114 379L115 376L115 359L112 343L113 336L109 329L108.5 316.5L112 296L116 288.5L110 274L112 261L112 247L107 225L107 201L104 199L101.5 200.5L101 227L96 249L98 275L93 287L97 298L100 314L100 328L96 335L96 346L93 362L93 376L94 378L93 383L96 386.5L98 392L94 398L84 398L76 388L77.5 383.5L81 380L79 369L79 333L72 319L72 307L74 290L72 275L72 263L67 247L66 230L66 212L69 199L69 181L72 162L74 134L66 112.5L61 139L54 158L32.5 192.5L32 200L33 202L29 218L19 219L16.5 217.5L14 219L9.5 218L9 217L9 216.5L3 214L11 199L11 198.5L10 198L3.5 200L3.5 195.5L11.5 188.5L19 186L27 173L35.5 141.5L44 135L44 107L51 99L49 85L51.5 80.5L59.5 69.5L66 66L74 65L95 49L95 48L95 47.5L90.5 42L89 32L85 22L88 20L89.5 10.5Z","k":{"b":["M103 3L111 4.5L118 11.5L118 19L121 24L117.5 30.5L117 39L115 43L110.5 37L112 31.5L97 31L98 37L93.5 44L91 39L91 31L87 23L90 20L90.5 11.5L97.5 4.5Z","M21 186L24.5 192L29 192L31 194L31 204L28 216L25 216L27 210L26 207L22 217L18.5 217L22 208L20.5 206.5L16 216L12 217L11.5 217L11 216L16 205.5L12.5 207.5L9 214L5.5 213.5L14 195.5L7 198L4 197L11.5 190.5Z","M188 186.5L197 190.5L204 197L202 198L194.5 195.5L203 213.5L199.5 214L195 205.5L192.5 205.5L197 216L197 217L196 217L193.5 217L188 206L187 209L190 217L186.5 216L183 207.5L181 208L183 217L180.5 216L179 212L177 204L177.5 194.5L178.5 192.5L184 192Z","M79 385.5L85 390L91 390L93 387L96 390L94 393L85 395L78.5 389Z","M130 385.5L131 388L123 395L114.5 393L112.5 391L115 387L118.5 390L123 390Z"],"trap":["M101 33.5L103 35L103 44L101 49L100 67L78.5 64L99 47L101 40Z","M108 33.5L107.5 40L110.5 48L130 62.5L130 63L130 64L108.5 67L108 53L105 43L105 35Z","M73 66L80 66L99 73.5L100 105L86.5 93L79 73.5L66.5 68Z","M128 66L142 68L129.5 73.5L122 93L108.5 105L109.5 73.5Z"],"dPost":["M60 71L72 74L52.5 95L50 86Z","M145 71L150 72.5L158 85.5L156 95L137.5 75L139.5 72.5Z"],"dosH":["M72 78L76 78.5L82 96L63.5 94L64.5 86.5Z","M134 78L137 78.5L143 84.5L145 88L145 94L126.5 96L131.5 80.5Z","M64 96L84 100.5L100 115.5L100 127L73 127L63 100Z","M144 96L145 101L135.5 127L108 127L108.5 116.5L124.5 100.5Z"],"lats":["M100 127L102 173L83.5 156L73 127Z","M135.5 127L126 154L113 168L106.5 172L108 127Z"],"@dosH+lats":["M64 96L84 100.5L100 115.5L102 173L83.5 156L63 100Z","M144 96L145 101L126 154L113 168L106.5 172L108.5 116.5L124.5 100.5Z"],"tri":["M60 93.5L63 120L54.5 135L46.5 131L45 109Z","M149 93.5L163 109L162 130L155 134L152.5 133L145 120L147 96Z"],"avb":["M51 135.5L53.5 142L58 141.5L58 142L58 143L52 159L40.5 172L46 155L46 142Z","M158 135.5L162 142L162 156L169 173L156.5 159L150 143L150 142L150.5 141.5L155 142Z","M42 138.5L44 143.5L42 161L28 187L24 180L29 172L36.5 143.5Z","M167 138.5L172 142.5L179.5 172L185 180.5L180 187L166 160L165 141Z"],"lomb":["M76 142.5L80 152L81 159L74 161L74 144Z","M133 142L135 156L134 161L128 158L128 153Z"],"fess":["M88 172L92 172.5L94.5 178L101 182.5L102 197L82.5 207.5L75 215L70 205L71 189L78.5 176.5Z","M117 172L130 176.5L138 190.5L138 205L134 215L126 207.5L106.5 198L107.5 182.5L114 178Z"],"abduc":["M81 162L85 162.5L88 168L78.5 172.5L72.5 180L74.5 165.5Z","M125 162L134 165.5L136 173L136 180L130 172.5L120.5 168L121.5 164.5Z","M69 210.5L72 217L72 221L68.5 231Z","M140 210.5L141 213L139.5 231L136 217Z"],"adduc":["M99 202.5L100 225L95.5 243L93 233L93 213L94.5 205.5Z","M109 202L115 207L115 233L113 242L109 229Z"],"isch":["M90 208L90 237L95 252L96 263L96 276L92 285L82 263L80 239L84 212Z","M118 208L123 210.5L125 215L128 242L126 263L116.5 286L112 276L112 264L113 253L118 237Z","M80 216.5L76 247L80 260L74.5 278L73 260L68.5 245.5L73.5 221.5L75.5 218.5Z","M130 217L135 220.5L140 245.5L135 260L134 278L129 263L129 257L132 249L129 225Z"],"mol":["M80 273L82 275L82 318L84 326L84 329L81 332L73 318L75 291Z","M128 273L129 273L130 273.5L130 282L133 290L135 318L127.5 332L124 328L126 319L126 275Z","M86 278.5L95 296.5L98 312L98 329L94 334L86 325Z","M123 279.5L122 325L114 334L110 329L110 312L113.5 296.5Z","M85 331L94 338.5L95 342L92 359L90 388L88 386L87 360L81.5 335Z","M123 331L127 335L121 361L120 386L118.5 388L113.5 342.5L114.5 338.5Z","M81 348.5L86 369L85 388L83 387L80 366Z","M128 349.5L128 366L125 386L123 388L122 369L126 351Z"]}}};
 const FIG_FACE = FIG_VUES.face.k, FIG_DOS = FIG_VUES.dos.k;
 /* m = muscle principal ou liste de muscles principaux ; s = muscles qui aident */
-function FigBody({ vue, m, s, x }) {
-  const v = FIG_VUES[vue], prim = Array.isArray(m) ? m : [m], role = k => (prim.indexOf(k) >= 0 ? 'mf-p' : (s || []).indexOf(k) >= 0 ? 'mf-s' : 'mf-o');
-  const ordre = Object.keys(v.k).filter(k => k !== 'b' && k[0] !== '@').sort((a, b) => (role(a) === 'mf-p') - (role(b) === 'mf-p') || (role(a) === 'mf-s') - (role(b) === 'mf-s'));
+function FigBody({ vue, m, x }) {
+  const v = FIG_VUES[vue], niv = k => m[k] || 0, role = k => (niv(k) ? 'mf-l' + niv(k) : 'mf-o');
+  const ordre = Object.keys(v.k).filter(k => k !== 'b' && k[0] !== '@').sort((a, b) => niv(a) - niv(b));
   return html`<g transform=${'translate(' + x + ' 0)'}>
     <path className="mf-sil" d=${v.base} />
     ${(v.k.b || []).map((d, i) => html`<path key=${'b' + i} className="mf-b" d=${d} />`)}
@@ -6513,13 +6554,20 @@ function FigBody({ vue, m, s, x }) {
     ${Object.keys(v.k).filter(k => k[0] === '@').map(k => { const q = k.slice(1).split('+'), r = role(q[0]); return r === role(q[1]) ? v.k[k].map((d, i) => html`<path key=${k + i} className=${r + ' mf-j'} d=${d} />`) : null; })}
   </g>`;
 }
+/* Légende des grands bonhommes : une ligne par intensité, avec le nom de chaque muscle coloré. */
+const MF_NIV = { 4: 'Le plus', 3: 'Beaucoup', 2: 'Moyen', 1: 'Un peu' };
+function MuscleLegende({ m, s }) {
+  const n = Apex.teintes([].concat(m), s || []);
+  return html`<ul className="mf-leg">${[4, 3, 2, 1].map(k => { const l = Object.keys(n).filter(x => n[x] === k); return l.length ? html`<li key=${k}><i className=${'mf-c' + k}></i><b>${MF_NIV[k]}</b><span>${l.map(x => Apex.MUSCLES[x] || x).join(', ')}</span></li>` : null; })}</ul>`;
+}
 /* h = hauteur en pixels. both = face et dos côte à côte (grand format) ; sinon seule la vue qui montre le muscle. */
 function MuscleFig({ m, s, h = 52, both }) {
   const sec = s || [], prim = Array.isArray(m) ? m : [m], backOnly = prim.every(k => !FIG_FACE[k] && !!FIG_DOS[k]), showF = both || !backOnly, showD = both || backOnly;
+  const niv = s ? Apex.teintes(prim, s) : prim.reduce((o, k) => Object.assign(o, { [k]: 4 }), {});
   const vw = both ? FIG_VUES.face.w + FIG_VUES.dos.w + 12 : (showD && !showF ? FIG_VUES.dos.w : FIG_VUES.face.w), noms = k => Apex.MUSCLES[k] || k, label = prim.map(noms).join(', ') + (sec.length ? ' (aide : ' + sec.map(noms).join(', ') + ')' : '');
   return html`<svg className=${cx('mfig', both && 'both')} viewBox=${'0 0 ' + vw + ' ' + FIG_H} height=${h} width=${Math.round(h * vw / FIG_H)} role="img" aria-label=${'Muscles travaillés : ' + label}>
-    ${showF && html`<${FigBody} vue="face" m=${prim} s=${sec} x=${0} />`}
-    ${showD && html`<${FigBody} vue="dos" m=${prim} s=${sec} x=${both ? FIG_VUES.face.w + 12 : 0} />`}
+    ${showF && html`<${FigBody} vue="face" m=${niv} x=${0} />`}
+    ${showD && html`<${FigBody} vue="dos" m=${niv} x=${both ? FIG_VUES.face.w + 12 : 0} />`}
   </svg>`;
 }
 
@@ -8426,16 +8474,19 @@ function AvisDemande() {
   const plusTard = () => { noterAvis({ plus: Apex.addDays(Apex.today(), 7) }); setOpen(false); };
   const envoyer = () => {
     AI.relais('avis', { note, texte: txt.trim() }).catch(() => { /* avis perdu si hors ligne : sans gravité */ });
-    noterAvis({ fait: 1, note }); setFini(true);
+    noterAvis({ fait: 1, note }); Store.patch('cfg', null, { cadeauAvis: 1 }); setFini(true);
     if (note >= 4 && android) { try { window.open(PLAY_URL, '_blank'); } catch (e) { /* sans effet */ } }
   };
   return html`<${Sheet} title=${fini ? 'Merci 🙏' : 'Tu aimes Macrolya ?'} onClose=${fini ? () => setOpen(false) : plusTard}>
     ${fini ? html`<div className="stack">
+      <div className="avis-don"><i aria-hidden="true">🌌</i><span><b>Thème Galaxie débloqué !</b><small>À retrouver dans Paramètres › Apparence.</small></span></div>
+      <button type="button" className="btn wide" onClick=${() => { Store.patch('cfg', null, { theme: 'galaxie' }); toast('Thème Galaxie appliqué 🌌'); }}>Appliquer le thème</button>
       <p>${note >= 4 ? (android ? 'Merci ! Un avis sur Google Play aide énormément l’app à se faire connaître.' : 'Merci ! Ça fait vraiment plaisir.') : 'Merci, ta suggestion est bien arrivée : elle sera lue et prise en compte.'}</p>
       ${note >= 4 && android && html`<a className="btn pri wide" href=${PLAY_URL} target="_blank" rel="noopener">Noter sur Google Play</a>`}
       <button type="button" className="btn wide" onClick=${() => setOpen(false)}>Fermer</button></div>`
     : html`<div className="stack">
       <p className="mut">Tu utilises l’app depuis une semaine : ton avis compte.</p>
+      <div className="avis-don"><i aria-hidden="true">🎁</i><span><b>Thème Galaxie offert</b><small>pour ton avis, quelle que soit ta note.</small></span></div>
       <div className="avis-et" role="radiogroup" aria-label="Note de 1 à 5 étoiles">${[1, 2, 3, 4, 5].map(n => html`<button key=${n} type="button" role="radio" aria-checked=${note === n} aria-label=${n + ' étoile' + (n > 1 ? 's' : '')} className=${cx('avis-s', n <= note && 'on')} onClick=${() => setNote(n)}>★</button>`)}</div>
       ${note > 0 && html`<label className="fld" htmlFor="avis-t"><span className="fld-l">${note <= 3 ? 'Qu’est-ce qu’on pourrait améliorer ?' : 'Un truc à améliorer ? (facultatif)'}</span>
         <textarea id="avis-t" className="inp" rows="3" maxLength="1500" placeholder=${note <= 3 ? 'Ce qui t’a manqué, ce qui t’a gêné…' : 'Une idée, une fonction qui manque…'} value=${txt} onChange=${e => setTxt(e.target.value)}></textarea></label>`}
@@ -8664,10 +8715,11 @@ function Flamme({ n, pro }) {
 }
 /* Thèmes de couleur : la couleur d'accent de toute l'app. « Orange » garde le bleu des jours de repos ; les autres valent pour tous les jours. */
 const THEMES = [['', 'Orange', 'par défaut', '#d95926', '#ff8a57'], ['or', 'Or', 'doré chaud', '#c8902a', '#ffd27a'], ['violet', 'Violet néon', 'nuit', '#7c3aed', '#a78bfa'], ['bleu', 'Bleu glacier', 'froid, calme', '#0ea5e9', '#7dd3fc'], ['menthe', 'Vert menthe', 'frais', '#10b981', '#6ee7b7'], ['rose', 'Rose', 'doux', '#e11d74', '#f9a8d4']];
+const THEMES_CADEAUX = { aurore: ['aurore', 'Aurore polaire', 'cadeau de l’Avent', '#5b3fd6', '#4de0c0'], sucre: ['sucre', 'Sucre d’orge', 'cadeau de l’Avent', '#be123c', '#fecdd3'], royal: ['royal', 'Nuit royale', 'cadeau de l’Avent', '#1e2a78', '#ffd166'], galaxie: ['galaxie', 'Galaxie', 'merci pour ton avis', '#3b0764', '#e879f9'] };
 function ApparenceBody() {
   const cfg = useStore().cfg(), cur = cfg.theme || '';
   return html`<div className="stack"><p className="sec" style=${{ fontSize: 14 }}>Choisis la couleur de ton app : boutons, roue, halos et logo changent tout de suite.</p>
-    <div className="th-g" role="radiogroup" aria-label="Thème de couleur">${THEMES.concat(cfg.theme === 'noel' || (cfg.avent && cfg.avent.o.indexOf(1) >= 0) ? [['noel', 'Noël', 'cadeau de l’Avent', '#14503a', '#e5484d']] : [], cfg.theme === 'aurore' || Apex.aventRecompenses(cfg.avent)[1].fait ? [['aurore', 'Aurore polaire', 'cadeau de l’Avent', '#5b3fd6', '#4de0c0']] : []).map(t => html`<button key=${t[0] || 'orange'} type="button" role="radio" aria-checked=${cur === t[0]} className="th-t" onClick=${() => Store.patch('cfg', null, { theme: t[0] })}>
+    <div className="th-g" role="radiogroup" aria-label="Thème de couleur">${THEMES.concat(cfg.theme === 'noel' || (cfg.avent && cfg.avent.o.indexOf(1) >= 0) ? [['noel', 'Noël', 'cadeau de l’Avent', '#14503a', '#e5484d']] : [], Apex.aventRecompenses(cfg.avent).filter(x => x.type === 'theme' && (x.fait || cfg.theme === x.id)).map(x => THEMES_CADEAUX[x.id]), cfg.theme === 'galaxie' || cfg.cadeauAvis ? [THEMES_CADEAUX.galaxie] : []).map(t => html`<button key=${t[0] || 'orange'} type="button" role="radio" aria-checked=${cur === t[0]} className="th-t" onClick=${() => Store.patch('cfg', null, { theme: t[0] })}>
       <span className="th-s" style=${{ background: 'linear-gradient(135deg, ' + t[4] + ', ' + t[3] + ')' }} aria-hidden="true">${cur === t[0] && html`<${Icon} n="check" s=${18} w=${2.6} />`}</span><b>${t[1]}</b><small>${t[2]}</small></button>`)}</div>
     <p className="mut" style=${{ fontSize: 12 }}>Avec « Orange », les jours de repos restent en bleu pour les repérer d’un coup d’œil.</p></div>`;
 }
