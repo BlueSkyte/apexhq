@@ -1268,20 +1268,37 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     const ex = A.allExos(cfg), occ = {}; Object.keys(res.planning).forEach(d => { const t = res.planning[d]; if (t) occ[t] = (occ[t] || 0) + 1; });
     return Object.keys(res.programme).reduce((s, t) => s + (occ[t] || 0) * res.programme[t].filter(x => ex[x.e] && A.touche(ex[x.e], g.m)).reduce((a, x) => a + x.n, 0), 0);
   }
+  /* Exercices à éviter (texte libre cfg.eviter, séparé par des virgules) : ids dont le nom contient un des termes. */
+  const sansAccent = s => String(s).toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  function aEviter(cfg) {
+    const t = String((cfg && cfg.eviter) || '').split(/[,;\n]/).map(sansAccent).filter(x => x.length >= 3), out = {};
+    if (t.length) { const ex = A.allExos(cfg); Object.keys(ex).forEach(id => { const n = sansAccent(ex[id].n); if (t.some(x => n.indexOf(x) >= 0)) out[id] = 1; }); }
+    return out;
+  }
+  /* Techniques proposées par l'IA, bornées. */
+  function techIA(x) {
+    const o = {}, t = Math.round(Number(x.tech)), borne = (v, a, b) => clamp(Math.round(Number(v)), a, b);
+    if (t >= 1 && t <= 7) { o.tech = t; if (t & 1 && isFinite(Number(x.bo)) && x.bo != null) o.bo = borne(x.bo, 5, 25); if (t & 2 && isFinite(Number(x.nd)) && x.nd != null) o.nd = borne(x.nd, 1, 3); }
+    if (Number(x.ss) === 1) o.ss = 1;
+    return o;
+  }
+
   /* Valide la réponse de l'IA : renvoie un programme propre ou null. */
   function validerProgrammeIA(r, n, cfg, jours) {
     try {
-      const ex = A.allExos(cfg); if (!r || !Array.isArray(r.seances) || r.seances.length < 1 || r.seances.length > 7 || !r.planning) return null;
+      const ex = A.allExos(cfg), non = aEviter(cfg); if (!r || !Array.isArray(r.seances) || r.seances.length < 1 || r.seances.length > 7 || !r.planning) return null;
       const names = [], prog = {};
       for (const s of r.seances) {
         const nom = String(s.nom || '').trim().slice(0, 24); if (!nom || names.some(x => x.toLowerCase() === nom.toLowerCase()) || !Array.isArray(s.exercices)) return null;
-        const list = s.exercices.map(x => {
-          const o = { e: String(x.id), n: Math.min(MAX_SERIES, Math.round(Number(x.series))) };
+        const bruts = s.exercices.map(x => {
+          const o = Object.assign({ e: String(x.id), n: Math.min(MAX_SERIES, Math.round(Number(x.series))) }, techIA(x));
           const rp = Number(x.repos); if (x.repos != null && isFinite(rp) && rp >= 30 && rp <= 300) o.rest = Math.round(rp / 15) * 15;
           if (Array.isArray(x.reps) && x.reps.length === 2) { const lo = Math.round(Number(x.reps[0])), hi = Math.round(Number(x.reps[1])); if (lo >= 1 && hi >= lo && hi <= 30) { o.lo = lo; o.hi = hi; } }
           const rir = Number(x.rir); if (x.rir != null && isFinite(rir) && rir >= 0 && rir <= 4) o.rir = Math.round(rir);
           return o;
-        }).filter(x => ex[x.e] && x.n >= 1 && x.n <= 8);
+        }), garde = x => !!(ex[x.e] && !non[x.e] && x.n >= 1 && x.n <= 8);
+        bruts.forEach((x, i) => { if (x.ss && !(bruts[i + 1] && garde(bruts[i + 1]))) delete x.ss; });   // superset orphelin
+        const list = bruts.filter(garde);
         if (list.length < 3 || list.length > 12) return null; names.push(nom); prog[nom] = list;
       }
       const planning = { 0: '', 1: '', 2: '', 3: '', 4: '', 5: '', 6: '' }; let days = 0;
@@ -1344,7 +1361,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
   /* Complète un programme (celui de l'IA par exemple) pour que chaque point faible atteigne sa cible hebdomadaire :
      d'abord des séries en plus sur les exercices existants, sinon un exercice d'isolation dans la séance la plus fréquente. */
   function completerProgramme(res, groupes, cfg, equip) {
-    const ex = A.allExos(cfg), prog = {}, occ = {}, notes = [];
+    const ex = A.allExos(cfg), non = aEviter(cfg), prog = {}, occ = {}, notes = [];
     Object.keys(res.programme).forEach(t => { prog[t] = res.programme[t].map(x => Object.assign({}, x)); });
     Object.keys(res.planning).forEach(d => { const t = res.planning[d]; if (t && prog[t]) occ[t] = (occ[t] || 0) + 1; });
     const used = Object.keys(occ);
@@ -1353,9 +1370,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
       for (let guard = 0; guard < 30 && cnt() < g.min; guard++) {
         const cand = []; used.forEach(t => prog[t].forEach(x => { if (ex[x.e] && g.m.indexOf(ex[x.e].m) >= 0 && x.n < MAX_SERIES) cand.push([t, x]); }));
         if (cand.length) { cand.sort((a, b) => a[1].n - b[1].n || occ[b[0]] - occ[a[0]]); cand[0][1].n++; continue; }
-        const tg = used.slice().sort((a, b) => occ[b] - occ[a]).find(t => Object.keys(ex).some(id => A.touche(ex[id], g.m) && A.eqOk(equip || 'salle', ex[id]) && !prog[t].some(x => x.e === id)));
+        const tg = used.slice().sort((a, b) => occ[b] - occ[a]).find(t => Object.keys(ex).some(id => A.touche(ex[id], g.m) && A.eqOk(equip || 'salle', ex[id]) && !non[id] && !prog[t].some(x => x.e === id)));
         if (!tg) break;
-        const id = Object.keys(ex).filter(i => g.m.indexOf(ex[i].m) >= 0 && A.eqOk(equip || 'salle', ex[i]) && !prog[tg].some(x => x.e === i)).sort((a, b) => ex[b].lo - ex[a].lo)[0];
+        const id = Object.keys(ex).filter(i => g.m.indexOf(ex[i].m) >= 0 && A.eqOk(equip || 'salle', ex[i]) && !non[i] && !prog[tg].some(x => x.e === i)).sort((a, b) => ex[b].lo - ex[a].lo)[0];
         prog[tg].push({ e: id, n: 3 });
       }
       if (cnt() > avant) notes.push(g.n + ' : ' + avant + ' → ' + cnt() + ' séries par semaine (cible ' + g.min + ').');
@@ -1374,12 +1391,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
         const c = prog[t].filter(x => !isFoc(x) && x.n > 2).sort((a, b) => b.n - a.n)[0];
         if (c) { c.n--; continue; }
         const rm = prog[t].map((x, i) => [x, i]).filter(y => !isFoc(y[0])).pop();
-        if (rm && prog[t].length > 4) { prog[t].splice(rm[1], 1); continue; }
+        if (rm && prog[t].length > 4) { if (rm[1] > 0) delete prog[t][rm[1] - 1].ss; prog[t].splice(rm[1], 1); continue; }
         const f = prog[t].filter(x => x.n > 3).sort((a, b) => b.n - a.n)[0];
         if (f) { f.n--; continue; }
         const g = prog[t].filter(x => x.n > 2).sort((a, b) => b.n - a.n)[0]; // séance très courte : même les points faibles descendent à 2 séries…
         if (g) { g.n--; continue; }
-        if (prog[t].length > 3) { prog[t].pop(); continue; } // … puis on garde 3 exercices au minimum
+        if (prog[t].length > 3) { prog[t].pop(); delete prog[t][prog[t].length - 1].ss; continue; } // … puis on garde 3 exercices au minimum
         break;
       }
     });
@@ -1400,7 +1417,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
   /* Écart (kcal/j, à la dizaine) entre la dépense des sports actuels et celle déjà comptée dans les cibles. */
   const sportsEcart = (cfg, kg) => (cfg.sportsInclus == null ? 0 : Math.round((sportsKcal(cfg.sports, kg) - cfg.sportsInclus) / 10) * 10);
 
-  Object.assign(A, { sportsEcart, CARDIO, prioriserFaibles, SPLIT_CHOIX, SPLIT_N, splitNorm, iaProfil, completerProgramme, ajusterDuree, OBJECTIFS, INTENSITES, intensites, calcPlan, poidsRef, recoMacros, planToCfg, SPORTS, sportsNorm, sportsKcal, joursSports, joursMuscu, FOCUS_CHOIX, VOL, cibleVolume, focusGroupes, focusEclate, plafonnerVolume, SPLITS, SPLIT_TYPES, splitBase, splitSuggere, genProgramme, volumeGroupe, validerProgrammeIA, exclusIds, modelesPour, wheyAliments, SUPP_CHOIX, suppsListe });
+  Object.assign(A, { sportsEcart, CARDIO, prioriserFaibles, SPLIT_CHOIX, SPLIT_N, splitNorm, iaProfil, completerProgramme, ajusterDuree, OBJECTIFS, INTENSITES, intensites, calcPlan, poidsRef, recoMacros, planToCfg, SPORTS, sportsNorm, sportsKcal, joursSports, joursMuscu, FOCUS_CHOIX, VOL, cibleVolume, focusGroupes, focusEclate, plafonnerVolume, SPLITS, SPLIT_TYPES, splitBase, splitSuggere, genProgramme, volumeGroupe, validerProgrammeIA, aEviter, techIA, exclusIds, modelesPour, wheyAliments, SUPP_CHOIX, suppsListe });
 })();
 
 /* ---- 12-adapt-logic.js ---- */
@@ -1614,7 +1631,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
   function adapterSeance(o) {
     const cfg = o.cfg, ex = A.allExos(cfg), GR = A.groupes(cfg), notes = [], focusMus = [];
     (o.focus || []).forEach(id => { if (GR[id]) GR[id].m.forEach(m => { if (focusMus.indexOf(m) < 0) focusMus.push(m); }); });
-    const ok = e => eqOk(o.equip, ex[e]), evite = zonesSensibles(o.douleurs);
+    const non = A.aEviter(cfg), ok = e => !non[e] && eqOk(o.equip, ex[e]), evite = zonesSensibles(o.douleurs);
     const used = () => plan.map(p => p.e);
     let plan = [];
     (o.plan || []).filter(x => ex[x.e]).forEach(x => {
@@ -1648,9 +1665,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
   function validerSeanceIA(r, o) {
     try {
       const ex = A.allExos(o.cfg); if (!r || !Array.isArray(r.exercices)) return null;
-      const evite = zonesSensibles(o.douleurs), seen = {};
-      const plan = r.exercices.map(x => ({ e: String(x && x.id), n: Math.round(Number(x && x.series)) })).filter(x => ex[x.e] && eqOk(o.equip, ex[x.e]) && !A.touche(ex[x.e], evite) && x.n >= 1 && x.n <= 8 && !seen[x.e] && (seen[x.e] = 1));
+      const evite = zonesSensibles(o.douleurs), non = A.aEviter(o.cfg), seen = {};
+      const plan = r.exercices.map(x => Object.assign({ e: String(x && x.id), n: Math.round(Number(x && x.series)) }, A.techIA(x || {}))).filter(x => ex[x.e] && !non[x.e] && eqOk(o.equip, ex[x.e]) && !A.touche(ex[x.e], evite) && x.n >= 1 && x.n <= 8 && !seen[x.e] && (seen[x.e] = 1));
       if (plan.length < 3 || plan.length > 12) return null;
+      plan.forEach((x, i) => { const suite = r.exercices[r.exercices.findIndex(y => String(y && y.id) === x.e) + 1]; if (x.ss && !(plan[i + 1] && suite && String(suite.id) === plan[i + 1].e)) delete x.ss; });
       const duree = dureeSeance(plan, ex); if (duree > (o.minutes || 60) * 1.2 + 3) return null;
       const notes = (Array.isArray(r.conseils) ? r.conseils : []).map(s => String(s).trim().slice(0, 180)).filter(Boolean).slice(0, 5);
       return { plan, notes, duree };
@@ -3222,26 +3240,144 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     return ks.find(k => n(k) === q) || ks.find(k => q.length > 3 && (n(k).indexOf(q) >= 0 || q.indexOf(n(k)) >= 0)) || null;
   }
 
+  /* Règles d'entraînement et de nutrition communes aux 3 demandes à l'IA (texte validé, à recopier tel quel). */
+  const METHODE = `MÉTHODE D'ENTRAÎNEMENT ET DE NUTRITION
+Tu es préparateur physique et diététicien. Applique ces règles, tirées des études sur l'hypertrophie. Elles priment sur les habitudes de salle. Adapte chaque chiffre au profil, à l'objectif et à la phase fournis.
+
+OBJECTIF
+- Sèche : garder les charges lourdes. Perte visée 0,5 à 0,7 % du poids par semaine (plus vite, on perd plus de masse maigre, Garthe 2011). Points faibles au volume normal, points forts à l'entretien. Pas de cardio intense ajouté : les pas suffisent.
+- Prise de masse : surplus de 200 à 300 kcal/j. Prise visée 0,5 à 1 % du poids par mois (débutant, intermédiaire), 0,25 à 0,5 % (avancé). Volume +10 à 20 % par rapport à la sèche. Priorité : monter les charges.
+- Maintien ou recomposition : calories à maintenance, volume normal.
+
+STRUCTURE DE LA SEMAINE
+- Chaque muscle au moins 2 fois par semaine. Points faibles 3 fois, séances espacées d'au moins 48 h.
+- Découpage selon les jours et les points faibles : retards en haut du corps → 3 séances haut + 2 bas sur 5 jours ; retards en bas → l'inverse ; 4 jours → haut/bas ; 3 jours → full body.
+- Repos répartis dans la semaine. Pas de jambes lourdes la veille ou le lendemain d'un sport qui sollicite les jambes.
+- Durée : 2,2 à 3 min par série plus 6-7 min d'échauffement. Une séance d'1 h = 15 à 21 séries.
+- Échauffement : 5 min général, puis 2-3 séries montantes sur le 1er exercice (50 % × 8, 70 % × 4, 85 % × 2) et 1 série légère au début de chaque nouveau muscle.
+
+VOLUME (séries dures directes par semaine ; une série indirecte compte pour moitié ; 1 dégressive = 1 série)
+- Point faible : 9 à 18 (jusqu'à 20 pour les pecs ou le dos ; 6 à 10 pour avant-bras et abdos).
+- Point fort ou muscle en entretien : 3 à 8. L'acquis se garde avec environ un tiers du volume habituel (Bickel 2011).
+- Autres muscles : 6 à 10 en sèche, 8 à 14 en prise de masse.
+- Biceps, triceps et deltoïdes antérieurs reçoivent déjà des séries indirectes (tirages, développés) : compte-les avant d'en ajouter.
+- Maximum 8 séries dures par muscle et par séance.
+- 2 à 4 séries par exercice ; 5 seulement en isolation d'un point faible.
+
+INTENSITÉ
+- Composés lourds (soulevé de terre, squat, rowing barre, développés) : 1 à 2 répétitions en réserve (RIR), jamais à l'échec.
+- Isolation et machines : RIR 0 à 1.
+- Répétitions : 5 à 10 sur les composés lourds, 8 à 15 sur machines, 12 à 20 en isolation des petits muscles.
+- Semaine de calage (1re semaine d'un nouveau programme) : RIR affiché +1 partout, aucune dégressive.
+
+TECHNIQUES
+- Top set + back-off (tech 1) : sur 2 à 3 composés clés par semaine. Après l'échauffement, 1 série lourde de 6 à 8 répétitions à RIR 1, puis 1 à 2 séries à −12 % (bo 12, de 10 à 15). Le top set sert de témoin de force semaine après semaine.
+- Dégressive (tech 2) : à volume égal, même hypertrophie que des séries classiques (Coleman 2022, Sødal 2023) ; le seul gain est le temps. Uniquement en isolation ou en machine (élévations latérales, curls, extensions), jamais sur un composé lourd. 1 à 2 baisses de 20 à 30 % (dp 25) sans repos, sur la dernière série. 2 à 3 exercices par semaine au maximum. Aucune en calage ni en deload.
+- Tempo contrôlé (tech 4) : 3 s en descente sur les exercices en étirement.
+- Superset (ss) : 2 exercices qui ne se gênent pas (curl + triceps, flexion + extension des poignets), au même poste ; repos après la paire. Sert à tenir la durée.
+- Option sur la dernière série d'isolation : quelques demi-répétitions en position étirée (Wolf 2023, 2025).
+
+CHOIX DES EXERCICES
+- Priorité aux exercices qui chargent le muscle étiré : curl incliné ou Bayesian, extension triceps au-dessus de la tête (Maeo 2023), leg curl assis (Maeo 2021), élévations latérales à la poulie, écartés à la poulie, développés en amplitude complète.
+- Zones où un exercice dédié est prouvé : haut des pecs → développé incliné à 30° (le plat le charge peu) ; chef long du triceps → au-dessus de la tête ; ischios → leg curl assis et soulevé de terre roumain ; droit fémoral → leg extension dossier incliné en arrière (hanche vers 40°), car squat et presse le font peu grossir.
+- Zones sans preuve, donc sans exercice dédié : bas des pecs (le décliné n'apporte rien de plus que le plat et les écartés), « intérieur » des pecs, « pic » du biceps.
+- Rowings : grand dorsal et haut du dos. Rowing coudes hauts ou face pull : arrière d'épaule.
+- En sèche, préfère machines et poulies pour les points faibles : stables, faciles à faire progresser, moins de fatigue.
+- Exercice douloureux ou zone sensible : remplace-le par un exercice du même muscle avec une autre trajectoire (ex. reverse pec deck douloureux → rowing arrière d'épaule à la poulie, coudes hauts). Jamais « en serrant les dents ».
+- Donne un plan B pour chaque exercice (machine prise aux heures de pointe).
+- Ordre dans la séance : points faibles d'abord, muscle frais ; composé lourd avant isolation ; abdos et avant-bras à la fin.
+
+PROGRESSION
+- Double progression : haut de la fourchette atteint sur toutes les séries au RIR visé → +2,5 à 5 % de charge.
+- Top set : 8 répétitions à RIR 1 → +2,5 kg à la séance suivante ; back-off recalculés sur le nouveau top set.
+- Stagnation 2 semaines sur un exercice : passer à son plan B, charge figée 2 semaines.
+- Bloc de 6 semaines : S1 calage, S2 à S5 progression, S6 deload seulement si 2 signaux de fatigue, sinon deload en S7.
+
+FATIGUE ET DELOAD
+- Signaux : top sets en baisse 2 semaines de suite ; sommeil < 7 h au moins 3 nuits sur 7 ; douleur articulaire ; motivation ≤ 2/5 ; pouls au repos +5 battements au réveil.
+- 2 signaux ensemble → la semaine en cours devient un deload : séries divisées par 2, aucune dégressive, mêmes charges.
+- 1 seul signal → le noter, ne rien changer.
+
+NUTRITION AUTOUR DE L'ENTRAÎNEMENT
+- Protéines : 2,0 à 2,4 g/kg en sèche, 1,6 à 2,2 g/kg en prise de masse, en 3 à 5 prises de 0,3 à 0,4 g/kg.
+- Lipides : au moins 0,8 g/kg. Glucides : le reste, surtout autour de la séance.
+- Repas avant la séance, 1 h 30 à 2 h avant : 50 à 80 g de glucides et 25 à 30 g de protéines, peu de lipides et de fibres.
+- Caféine : au moins 8 à 9 h avant le coucher (Gardiner 2023).
+- Créatine : 3 à 5 g par jour, tous les jours.
+- Pas : dépense de fond stable (environ 30 kcal pour 1 000 pas). Garde-les au plan, mais ce n'est jamais le levier d'ajustement.
+
+AJUSTER LES CALORIES EN SÈCHE
+- Juge sur la moyenne du poids sur 7 jours, d'une semaine à l'autre.
+- Perte < 0,4 % du poids par semaine pendant 2 semaines, avec pas au plan et repas suivis à 90 % ou plus → −150 kcal/j sur tous les jours (séance et repos). Une seule baisse par revue, une revue toutes les 2 semaines au plus.
+- Perte > 1 % par semaine → +150 kcal/j de glucides autour de la séance.
+- Jamais sous les planchers (calories, protéines, lipides).
+- Pause à maintenance de 1 à 2 semaines toutes les 8 à 12 semaines, ou pendant les fêtes.
+- Fin de sèche au premier critère atteint : poids cible en moyenne sur 7 jours ; abdos visibles avec un tour de taille stable 2 semaines ; force en baisse 3 semaines malgré les ajustements. Ensuite 2 à 4 semaines à maintenance, puis prise de masse.
+
+AJUSTER LES CALORIES EN PRISE DE MASSE
+- Juge sur la moyenne du poids sur 4 semaines.
+- Prise > 1 % par mois → −100 à 150 kcal/j. Prise < 0,25 % par mois → +100 à 150 kcal/j.
+- Tour de taille qui monte plus vite que les tours de bras et d'épaules : surplus trop haut.
+
+RÉPONSE
+- Français, phrases courtes, chiffres. Chaque choix justifié en une ligne. Pas de motivation ni de formule de politesse.
+- Respecte strictement le format JSON demandé et les id d'exercices autorisés.`;
+
+  /* Ce que l'app sait de la personne, une ligne par donnée connue : rien n'est inventé, une donnée absente n'a pas de ligne.
+     q = réponses du questionnaire (ou cfg.q) ; profil = âge, taille… à ne passer que s'ils viennent vraiment de la personne. */
+  function donneesIA(o) {
+    const cfg = o.cfg, q = o.q || cfg.q || {}, p = o.profil || {}, J = o.journal || {}, SE = o.seances || {}, date = o.date || A.today(), ex = A.allExos(cfg), ip = A.iaProfil(cfg), L = [];
+    const nf = v => String(Math.round(v * 10) / 10).replace('.', ','), moy = k => { const v = A.range(A.addDays(date, -6), date).map(d => J[d] && J[d][k]).filter(A.num); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+    const add = (t, v) => { if (v != null && v !== '') L.push(t + ' : ' + v + '.'); };
+    add('Sexe', (q.sexe || p.sexe) ? ((q.sexe || p.sexe) === 'F' ? 'femme' : 'homme') : null);
+    if (p.age) add('Âge', p.age + ' ans'); if (p.taille) add('Taille', p.taille + ' cm');
+    const pm = moy('poids'); if (pm != null) add('Poids moyen sur 7 jours', nf(pm) + ' kg'); else if (p.poids) add('Poids', p.poids + ' kg');
+    if (A.num(q.mg)) add('Masse grasse', nf(q.mg) + ' %');
+    add('Objectif', ip.objTxt + (A.num(p.rythmeKg) ? ', rythme visé ' + nf(p.rythmeKg) + ' kg par semaine' : ''));
+    add('Niveau', q.niveau);
+    const jours = Object.keys(cfg.planning || {}).filter(d => cfg.planning[d]).map(d => ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'][d] + ' ' + cfg.planning[d]);
+    if (!o.q) add('Jours de séance', jours.join(', '));
+    add('Heure des séances', q.hSeance);
+    if (q.duree) add('Durée maximale', q.duree + ' minutes');
+    add('Matériel', (A.EQUIP.find(x => x[0] === (o.equip || q.equip)) || [])[1]);
+    if (!o.groupes || o.groupes.length) add('Points faibles (séries par semaine)', Object.values(o.groupes || A.groupes(cfg)).map(g => g.n + ' ' + g.min + ' à ' + g.max).join(' ; '));
+    add('Muscles en entretien', (cfg.entretien || []).map(m => A.MUSCLES[m] || m).join(', '));
+    const gene = Object.keys(SE).filter(d => d >= A.addDays(date, -7) && d <= date).reduce((a, d) => a.concat((SE[d].bilan || {}).gene || []), []);
+    add('Zones sensibles', [...new Set(gene.concat(o.douleurs ? [o.douleurs] : []))].join(', '));
+    add('Exercices à éviter', String(cfg.eviter || '').trim());
+    const ph = A.phaseDe(cfg, date); add('Phase du jour', ph.nutri === 'maintenance' ? (ph.entr === 'normal' ? 'maintenance' : ph.entr + ', maintenance') : ph.entr);
+    const pas = moy('pas'); if (pas != null) add('Pas moyens (7 jours)', Math.round(pas));
+    const som = moy('sommeil'); if (som != null) add('Sommeil moyen (7 jours)', nf(som) + ' h');
+    const t = A.tendance(J, date); if (t) add('Tendance du poids', (t.dk > 0 ? '+' : '') + nf(t.dk) + ' kg par semaine');
+    const why = A.fatigue(J, SE, cfg, date).why; add('Signaux de fatigue', why.join(' ; '));
+    const tops = {};
+    Object.keys(SE).forEach(k => { const se = SE[k]; if (!se || !se.date || se.date > date) return; const sem = Math.floor(A.diffDays(date, se.date) / 7); if (sem < 0 || sem > 2) return;
+      (se.exos || []).forEach(x => (x.sets || []).forEach(s => { if (s.t !== 'top' || !A.setFait(s) || !(s.r > 0)) return; const w = tops[x.e] || (tops[x.e] = []); if (!w[sem] || A.e1rm(s) > A.e1rm(w[sem])) w[sem] = s; })); });
+    add('Top sets des 3 dernières semaines', Object.keys(tops).map(id => (ex[id] ? ex[id].n : id) + ' ' + [2, 1, 0].filter(i => tops[id][i]).map(i => (i ? 'S-' + i : 'cette semaine') + ' ' + nf(tops[id][i].kg || 0) + ' kg × ' + tops[id][i].r).join(', ')).join(' ; '));
+    return L.join('\n');
+  }
+
   /* Demande de programme à l'IA : tient compte des points faibles, des jours, du temps, du matériel et du découpage choisi. */
   function promptProgramme(o) {
-    const cfg = o.cfg, a = o.a, groupes = o.groupes || [], ip = A.iaProfil(cfg), n = a.seances, ex = A.allExos(cfg);
-    const cat = Object.keys(ex).filter(k => A.eqOk(a.equip || 'salle', ex[k])).map(k => k + '=' + ex[k].n + ' (' + (A.MUSCLES[ex[k].m] || ex[k].m) + ', ' + ex[k].lo + '-' + ex[k].hi + ' rép.)').join('; ');
+    const cfg = o.cfg, a = o.a, groupes = o.groupes || [], ip = A.iaProfil(cfg), n = a.seances, ex = A.allExos(cfg), non = A.aEviter(cfg);
+    const cat = Object.keys(ex).filter(k => A.eqOk(a.equip || 'salle', ex[k]) && !non[k]).map(k => k + '=' + ex[k].n + ' (' + (A.MUSCLES[ex[k].m] || ex[k].m) + ', ' + ex[k].lo + '-' + ex[k].hi + ' rép.)').join('; ');
     const split = a.splitAuto ? 'au choix : propose le découpage le plus adapté à ' + n + ' séances par semaine' : a.split === 'perso' ? 'enchaînement personnalisé, dans cet ordre : ' + A.splitBase(a).join(', ') : (A.SPLITS[a.split] || A.SPLITS.ppl_ul)[2];
     const lignes = ['Tu es préparateur physique. Conçois le programme hebdomadaire de musculation de cette personne.',
       'Profil : ' + ip.sexe + ', ' + a.age + ' ans, ' + a.poids + ' kg, niveau ' + a.niveau + ', objectif ' + ip.objTxt + '.',
       'Séances par semaine : ' + n + ' de ' + a.duree + ' minutes maximum chacune (échauffement inclus, compte 2,2 à 3 minutes par série). Découpage : ' + split + '.',
       'Points faibles à prioriser, avec leur cible de séries directes par semaine et leur fréquence : ' + (groupes.length ? groupes.map(g => g.n + ' ' + g.min + ' à ' + g.max + ' séries, ' + g.freq + ' fois par semaine').join(' ; ') : 'aucun, programme équilibré') + '.',
-      'Principes d’entraînement à respecter (études sur l’hypertrophie) : chaque muscle travaillé au moins 2 fois par semaine ; environ 10 à 20 séries par semaine et par muscle au total (les séries indirectes comptent pour moitié : les biceps reçoivent déjà du volume des tirages, les triceps des développés), donc pas de surplus inutile sur les muscles qui ne sont pas des points faibles ; 8 séries maximum par muscle et par séance ; la plupart des exercices entre 6 et 15 répétitions à 1-3 répétitions de la limite ; POINTS FAIBLES : leurs exercices EN PREMIER dans la séance, quand le muscle est frais (sauf les abdos, toujours à la fin), et plus près de l’échec (1 répétition de la limite sur les mouvements lourds, dernière série à l’échec sur l’isolation) ; préfère les exercices qui sollicitent le muscle en position étirée (curl incliné, extension triceps au-dessus de la tête, écarté poulie, leg curl assis, soulevé roumain, élévations latérales poulie).',
+      METHODE,
+      donneesIA({ cfg, q: a, profil: { age: a.age, taille: a.taille, poids: a.poids }, groupes, journal: o.journal, seances: o.seances, date: o.date }),
       'Exercices autorisés (id=nom, muscle, répétitions habituelles) : ' + cat + '.',
-      'Règles : ' + (a.maxExos ? '3 à ' + a.maxExos + ' exercices par séance (JAMAIS plus de ' + a.maxExos + ')' : '5 à 9 exercices par séance') + ', 3 à 4 séries par exercice (JAMAIS 5 ou plus : pour compenser un point faible, ajoute un exercice ou une séance qui le travaille, pas des séries en plus), exercices lourds en premier, chaque point faible travaillé au moins aussi souvent que sa fréquence, jours de repos répartis. Pour chaque exercice donne aussi le temps de repos "repos" en secondes (60 à 90 en isolation, 120 à 180 sur les mouvements lourds) et la fourchette de répétitions "reps":[min,max] et le "rir" visé (0 à 3 : 0 = échec, 2 = deux répétitions en réserve) : charges lourdes et RIR 2 pour les mouvements de base, RIR 0 à 1 pour l’isolation. Utilise uniquement les id autorisés.',
-      'Réponds uniquement par un objet JSON : {"seances":[{"nom":"Haut","exercices":[{"id":"di_halt","series":4,"reps":[6,10],"rir":2,"repos":150}]}],"planning":{"0":"","1":"Haut","2":"","3":"","4":"","5":"","6":""}}. Le planning associe chaque jour (0 = dimanche … 6 = samedi) au nom d’une séance, ou "" pour un repos. Exactement ' + n + ' jours d’entraînement.'];
+      'Règles : ' + (a.maxExos ? '3 à ' + a.maxExos + ' exercices par séance (JAMAIS plus de ' + a.maxExos + ')' : '5 à 9 exercices par séance') + ', exercices lourds en premier, chaque point faible travaillé au moins aussi souvent que sa fréquence, jours de repos répartis. Pour chaque exercice donne aussi le temps de repos "repos" en secondes (60 à 90 en isolation, 120 à 180 sur les mouvements lourds) et la fourchette de répétitions "reps":[min,max] et le "rir" visé (0 à 3 : 0 = échec, 2 = deux répétitions en réserve) : charges lourdes et RIR 2 pour les mouvements de base, RIR 0 à 1 pour l’isolation. Utilise uniquement les id autorisés. Champs facultatifs par exercice : "tech" (1 = top set + back-off, 2 = dégressive, 4 = tempo contrôlé, additionnables), "bo" (% de back-off, 5 à 25), "nd" (nombre de dégressives, 1 à 3), "ss" (1 = superset avec l’exercice suivant).',
+      'Réponds uniquement par un objet JSON : {"seances":[{"nom":"Haut","exercices":[{"id":"di_halt","series":4,"reps":[6,10],"rir":2,"repos":150,"tech":1,"bo":12}]}],"planning":{"0":"","1":"Haut","2":"","3":"","4":"","5":"","6":""}}. Le planning associe chaque jour (0 = dimanche … 6 = samedi) au nom d’une séance, ou "" pour un repos. Exactement ' + n + ' jours d’entraînement.'];
     if (a.sports && a.sports.length) lignes.push('Autres sports pratiqués : ' + a.sports.map(s => s.n + ' (jours ' + s.jours.join(', ') + ', ' + s.duree + ' min, ' + s.int + ')').join(' ; ') + '. Ne mets pas de séance jambes lourde la veille ni le lendemain d’un sport qui sollicite les jambes (foot, course, combat…), et tiens compte de la fatigue en plus.');
     if (a.jours) lignes.push('Jours disponibles (0 = dimanche … 6 = samedi) : ' + a.jours.join(', ') + '. Ne place des séances que sur ces jours.');
     if (a.equip && a.equip !== 'salle') lignes.push('Matériel disponible : ' + (A.EQUIP.find(x => x[0] === a.equip) || [])[1] + '. N’utilise que les exercices autorisés.');
     return lignes.join('\n');
   }
 
-  Object.assign(A, { restDefaut, restDe, restTxt, ovOf, rirDefaut, paramsDe, progItems, majExo, groupesSS, seanceExos, setsDe, chargeBo, chargeDrop, retirerExo, deplacerExo, ajouterExo, bibliotheque, volumeSemaine, resumeProgramme, promptProgramme, limiterExos, trouverExo });
+  Object.assign(A, { restDefaut, restDe, restTxt, ovOf, rirDefaut, paramsDe, progItems, majExo, groupesSS, seanceExos, setsDe, chargeBo, chargeDrop, retirerExo, deplacerExo, ajouterExo, bibliotheque, volumeSemaine, resumeProgramme, promptProgramme, limiterExos, trouverExo, METHODE, donneesIA });
 })();
 
 /* ---- 19-recettes.js ---- */
@@ -6251,7 +6387,8 @@ function ProgVolume({ cfg }) {
         <div className="vb-t"><i style=${{ width: Math.min(100, r.sets / top * 100) + '%' }}></i></div>
         <div className="vb-z" style=${{ left: r.min / top * 100 + '%', width: (r.max - r.min) / top * 100 + '%' }}></div></div></div>`)}</div>`
     : html`<div className="empty"><span>Place des séances dans la semaine pour voir le volume par muscle.</span></div>`}
-    <details className="ent"><summary>Muscles en entretien (3–6 séries)</summary><div className="chips">${Object.keys(Apex.MUSCLES).map(m => { const ent = cfg.entretien || [], on = ent.indexOf(m) >= 0; return html`<button key=${m} type="button" className="chip" aria-pressed=${on} onClick=${() => Store.patch('cfg', null, { entretien: on ? ent.filter(x => x !== m) : ent.concat(m) })}>${Apex.MUSCLES[m]}</button>`; })}</div></details>
+    <label className="fld" htmlFor="ex-eviter"><span className="fld-l">Exercices à éviter (séparés par des virgules)</span><input id="ex-eviter" className="inp" type="text" maxLength="200" placeholder="ex. soulevé de terre, dips" value=${cfg.eviter || ''} onChange=${e => Store.patch('cfg', null, { eviter: e.target.value })} /></label>
+      <details className="ent"><summary>Muscles en entretien (3–6 séries)</summary><div className="chips">${Object.keys(Apex.MUSCLES).map(m => { const ent = cfg.entretien || [], on = ent.indexOf(m) >= 0; return html`<button key=${m} type="button" className="chip" aria-pressed=${on} onClick=${() => Store.patch('cfg', null, { entretien: on ? ent.filter(x => x !== m) : ent.concat(m) })}>${Apex.MUSCLES[m]}</button>`; })}</div></details>
   <//>`;
 }
 
@@ -7030,7 +7167,7 @@ function AdaptSheet({ date, plan, type, onApply, onClose }) {
     if (!sample) { setRes(Object.assign({ src: 'app' }, app)); setBusy(false); return; }
     try {
       const fs = Apex.focusSemaine(S.seances, S.journal, cfg, date), fa = Apex.fatigue(S.journal, S.seances, cfg, date), q = cfg.q || {};
-      const cat = Object.keys(exos).filter(id => Apex.eqOk(eq, exos[id])).map(id => id + '=' + exos[id].n + ' (' + Apex.nomMuscles(exos[id]) + ')').join('; ');
+      const cat = Object.keys(exos).filter(id => Apex.eqOk(eq, exos[id]) && !Apex.aEviter(cfg)[id]).map(id => id + '=' + exos[id].n + ' (' + Apex.nomMuscles(exos[id]) + ')').join('; ');
       const prompt = ['Tu es préparateur physique. Conçois la séance de musculation d’aujourd’hui pour cette personne.',
         'Profil : ' + Apex.iaProfil(cfg).sexe + ', ' + cfg.profil.age + ' ans, niveau ' + (q.niveau || 'intermédiaire') + ', objectif ' + Apex.iaProfil(cfg).objTxt + '.',
         'Séance prévue (' + type + ') : ' + plan.map(x => (exos[x.e] ? exos[x.e].n : x.e) + ' ' + x.n + '×').join(', ') + '.',
@@ -7040,8 +7177,9 @@ function AdaptSheet({ date, plan, type, onApply, onClose }) {
         foc.length ? 'Priorité du jour : ' + GR.filter(g => foc.indexOf(g.id) >= 0).map(g => g.n).join(', ') + '.' : '',
         'Points faibles, séries déjà faites cette semaine sur la cible : ' + (Object.keys(fs).map(k => fs[k].n + ' ' + Math.round(fs[k].fait) + '/' + fs[k].min).join(' ; ') || 'aucun') + '.',
         'Exercices autorisés (id=nom) : ' + cat + '.',
-        'Règles : 4 à 8 exercices, mouvements lourds d’abord, 2 à 5 séries chacun, le total tient dans le temps, priorité aux points faibles en retard, ne sollicite pas les zones sensibles.',
-        'Réponds uniquement par un objet JSON : {"exercices":[{"id":"di_halt","series":4}],"conseils":["trois conseils courts et concrets : échauffement, charge ou tempo, progression"],"duree_min":55}.'].filter(Boolean).join('\n');
+        Apex.METHODE,
+        Apex.donneesIA({ cfg, profil: cfg.profil, journal: S.journal, seances: S.seances, date, equip: eq, douleurs: dou }),
+        'Réponds uniquement par un objet JSON : {"exercices":[{"id":"di_halt","series":4,"tech":1,"bo":12}],"conseils":["trois conseils courts et concrets : échauffement, charge ou tempo, progression"],"duree_min":55}. Champs facultatifs par exercice : "tech" (1 = top set + back-off, 2 = dégressive, 4 = tempo contrôlé, additionnables), "bo" (5 à 25), "nd" (1 à 3), "ss" (1 = superset avec l’exercice suivant).'].filter(Boolean).join('\n');
       const r = await Promise.race([sample.json(prompt, { modelTier: 'default', cache: false }), new Promise((_, ko) => setTimeout(() => ko({ code: 'upstream_error' }), 90000))]);
       const v = Apex.validerSeanceIA(r, { cfg, equip: eq, minutes: min, douleurs: dou });
       if (v) setRes({ src: 'ia', plan: v.plan, duree: v.duree, notes: v.notes.concat(app.notes.filter(n => n.indexOf('zone sensible') >= 0)) });
@@ -7182,7 +7320,7 @@ function coachRegles(cfg) {
       ? 'Si le jour est sous la cible : propose des aliments concrets pour combler le reste. Un petit excès en prise de masse est normal : pas de compensation.'
       : 'Si le jour s’écarte de la cible : utilise recaler_plan ou propose un ajustement léger sur les jours suivants, sans culpabilité.';
   const entr = ip.obj === 'seche'
-    ? 'En sèche on garde les charges ; volume −10 à −20 % si la récupération chute.'
+    ? 'En sèche on garde les charges.'
     : ip.obj === 'masse'
       ? 'En prise de masse on cherche à progresser en charges et en volume ; surplus modéré, récupération surveillée.'
       : 'En maintien on entretient la force et le volume actuels.';
@@ -7190,6 +7328,8 @@ function coachRegles(cfg) {
     'Tu es le coach intégré à ' + APP_NAME + ', l’application de suivi de l’utilisateur (objectif : ' + ip.objTxt + ') : diététicien (tables Ciqual, densité nutritionnelle) et préparateur physique.',
     'Style : français, phrases courtes, chiffres, aucune motivation, aucune formule de politesse. Texte brut, sans Markdown ni tableau. Saisie ou question simple : 2 à 6 lignes. Analyse, bilan, programme, plateau, « pourquoi » ou « comment » : réponse complète et structurée (titres en MAJUSCULES, tirets), chiffrée avec ses données, chaque conseil justifié, sans limite stricte de longueur.' + (ip.prenom ? ' L’utilisateur s’appelle ' + ip.prenom + ' : appelle-le par son prénom de temps en temps, naturellement, sans en abuser.' : ''),
     'Comprends ce qu’il veut dire : phrases orales, dictées, fautes, abréviations, plusieurs demandes à la fois (traite-les toutes, dans l’ordre). Appuie-toi sur les messages précédents pour « ça », « pareil », « le même ». Réponds d’abord à la question posée. Si le sens reste vraiment ambigu, pose UNE question courte au lieu de deviner.',
+    Apex.METHODE,
+    'DONNÉES DE LA PERSONNE\n' + Apex.donneesIA({ cfg, profil: cfg.profil, journal: Store.get().journal, seances: Store.get().seances }),
     'Dès que l’utilisateur rapporte un repas, un écart, son poids, son sommeil, ses pas, son eau, des séries ou des mensurations : enregistre avec l’outil adapté, sans demander confirmation. N’invente jamais une donnée qu’il n’a pas donnée. Quantité floue : prends une portion standard et dis l’hypothèse en une ligne.',
     'Valeurs nutritionnelles : prends la base de l’app ci-dessous quand l’aliment y figure (poids cru), sinon Ciqual ou les valeurs officielles de l’enseigne. Donne des totaux pour la quantité réellement mangée. Si cru ou cuit n’est pas précisé pour un féculent ou une viande, suppose le poids cuit pour une assiette et dis-le.',
     'Plat, produit ou enseigne : utilise les valeurs de la liste « correspondant à la demande » quand elle contient le plat. S’il n’y est pas, ne dis jamais « aliment non reconnu » et ne refuse pas : si tu connais bien ce plat (plat classique, enseigne connue), estime-le directement ; sinon demande en UNE question courte ce qu’il y a dedans (ingrédients, quantités approximatives, taille de la portion), sans rien enregistrer avant sa réponse. Dès qu’il répond, estime les calories et les macros à partir des ingrédients (valeurs Ciqual), enregistre avec l’outil et dis en une ligne que c’est une estimation. ' + IA_PORTIONS + ' S’il ne sait pas, estime une portion standard.',
@@ -7491,7 +7631,7 @@ function MultiChips({ items, value, onToggle }) {
 }
 
 async function optimiserProgramme(sample, a, groupes, cfg) {
-  const n = a.seances, prompt = Apex.promptProgramme({ cfg: Object.assign({}, cfg, { q: Object.assign({}, cfg.q || {}, { objectif: a.objectif, sexe: a.sexe }) }), a, groupes });
+  const n = a.seances, prompt = Apex.promptProgramme({ cfg: Object.assign({}, cfg, { q: Object.assign({}, cfg.q || {}, { objectif: a.objectif, sexe: a.sexe }) }), a, groupes, journal: Store.get().journal, seances: Store.get().seances });
   const r = await Promise.race([sample.json(prompt, { modelTier: 'default', cache: false }), new Promise((_, ko) => setTimeout(() => ko({ code: 'upstream_error' }), 120000))]);
   const res = Apex.validerProgrammeIA(r, n, cfg, a.jours); if (!res) return null;
   const fin = Apex.ajusterDuree(Apex.completerProgramme(res, groupes, cfg, a.equip), groupes, cfg, a.duree);
