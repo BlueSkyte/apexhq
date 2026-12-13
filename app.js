@@ -430,8 +430,8 @@ const Apex = (() => {
     if (!t) return null;
     const kg = -t.dk, pct = -t.pct;
     if (pct > 1.05) return { st: 'warn', lab: 'Trop rapide', txt: 'Perte > 1 %/sem : +150 à 200 kcal de glucides autour de la séance, ou 1 refeed à maintenance.' };
-    if (kg >= 0.35) return { st: 'good', lab: 'Dans la cible', txt: 'Rythme −0,5 à −1 %/sem. On ne touche à rien.' };
-    if (kg >= 0.15) return { st: 'warn', lab: 'Lent', txt: 'Sous 0,3 kg/sem. Si ça dure 2 semaines : −150 kcal les jours de repos OU +2 000 pas/j, pas les deux.' };
+    if (kg >= 0.3 - 1e-9) return { st: 'good', lab: 'Dans la cible', txt: 'Au moins 0,3 kg/sem, moins de 1 %/sem. On ne touche à rien.' };
+    if (kg >= 0.15) return { st: 'warn', lab: 'Lent', txt: 'Sous 0,3 kg/sem. Si ça dure 2 semaines avec les pas et les repas au plan : −150 kcal tous les jours. Les pas ne sont pas un levier.' };
     if (kg > -0.15) return { st: 'warn', lab: 'Stagnation', txt: 'Poids stable. Vérifie pesées à jeun et écarts non notés avant de baisser les calories.' };
     return { st: 'crit', lab: 'En hausse', txt: 'Moyenne en hausse : eau/sel après un écart le plus souvent. Tiens le plan 3–4 jours puis réévalue.' };
   }
