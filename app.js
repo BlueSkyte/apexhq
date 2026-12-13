@@ -939,7 +939,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     ['basket', 'Basket', '🏀', 6.5, 1], ['hand', 'Handball', '🤾', 8, 1], ['rugby', 'Rugby', '🏉', 8.3, 1], ['volley', 'Volley', '🏐', 4.5, 1], ['tennis', 'Tennis', '🎾', 7.3, 1], ['padel', 'Padel', '🎾', 6, 1], ['badminton', 'Badminton', '🏸', 5.5, 1], ['pingpong', 'Tennis de table', '🏓', 4, 0],
     ['crossfit', 'CrossFit / HIIT', '🔥', 8, 1], ['halt', 'Haltérophilie', '🏋️', 6, 1], ['athle', 'Athlétisme', '🏅', 8, 1], ['aviron', 'Aviron', '🚣', 7, 1], ['ski', 'Ski / snowboard', '⛷️', 7, 1], ['escalade', 'Escalade', '🧗', 7.5, 0],
     ['rando', 'Randonnée', '🥾', 6, 1], ['marche', 'Marche sportive', '🚶', 5, 1], ['yoga', 'Yoga', '🧘', 2.8, 0], ['pilates', 'Pilates', '🤸', 3, 0], ['danse', 'Danse', '💃', 5, 1], ['equitation', 'Équitation', '🏇', 5.5, 0],
-    ['surf', 'Surf', '🏄', 5, 0], ['golf', 'Golf', '⛳', 4.8, 0], ['gym', 'Gymnastique', '🤸', 4, 1], ['patin', 'Patinage / roller', '⛸️', 7, 1], ['autre', 'Autre sport', '➕', 6, 0]];
+    ['surf', 'Surf', '🏄', 5, 0], ['golf', 'Golf', '⛳', 4.8, 0], ['gym', 'Gymnastique', '🤸', 4, 1], ['patin', 'Patinage / roller', '⛸️', 7, 1], ['tapis', 'Marche inclinée (tapis)', '📈', 6, 1], ['rameur', 'Rameur', '🛶', 7, 1], ['elliptique', 'Elliptique', '🔁', 5, 0], ['escalier', 'Escaliers / StairMaster', '🪜', 8.5, 1], ['corde', 'Corde à sauter', '🪢', 11, 1], ['autre', 'Autre sport ou cardio', '➕', 6, 0]];
+  const CARDIO = ['tapis', 'course', 'velo', 'rameur', 'elliptique', 'natation', 'escalier', 'corde', 'marche', 'aviron'];
   const SPORT = {}; SPORTS.forEach(s => { SPORT[s[0]] = s; });
   const INT_F = { tranquille: 0.75, moyenne: 1, intense: 1.25 };
   /* Sports propres et valides : [{ id, n, jours:[0..6], duree, int, h }] */
@@ -1037,6 +1038,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     return Object.assign(/^\d{2}:\d{2}$/.test(q.hSeance || '') ? { seanceH: { def: q.hSeance } } : {}, {
       profil: { prenom: String(q.prenom || '').trim().slice(0, 24), sexe: q.sexe === 'F' ? 'F' : 'H', age: q.age, taille: q.taille, poidsDepart: q.poids, dateDepart: A.today(), poidsCible: A.num(q.poidsCible) ? q.poidsCible : q.poids, nap: +plan.nap.toFixed(2) },
       sports: sportsNorm(q.sports),
+      sportsInclus: Math.round(sportsKcal(q.sports, q.poids)),
       cibles: { salle: plan.salle, repos: plan.repos, fibres: Math.max(25, Math.round(14 * plan.avg / 1000)), eau: clamp(Math.round(q.poids * 0.035 * 2) / 2, 2, 4.5), pasMin, pasMax: pasMin + 4000, sommeil: 7, planchers: plan.planchers },
     });
   }
@@ -1392,7 +1394,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     return { obj, objTxt: OBJ_TXT[obj], sexe, rythme, focus, prenom: String(p.prenom || '').trim(), ligne: (p.prenom ? 'prénom ' + String(p.prenom).trim() + ', ' : '') + sexe + ', ' + p.age + ' ans, ' + p.taille + ' cm, départ ' + p.poidsDepart + ' kg le ' + p.dateDepart + ', cible ' + p.poidsCible + ' kg' };
   }
 
-  Object.assign(A, { prioriserFaibles, SPLIT_CHOIX, SPLIT_N, splitNorm, iaProfil, completerProgramme, ajusterDuree, OBJECTIFS, INTENSITES, intensites, calcPlan, poidsRef, recoMacros, planToCfg, SPORTS, sportsNorm, sportsKcal, joursSports, joursMuscu, FOCUS_CHOIX, VOL, cibleVolume, focusGroupes, focusEclate, plafonnerVolume, SPLITS, SPLIT_TYPES, splitBase, splitSuggere, genProgramme, volumeGroupe, validerProgrammeIA, exclusIds, modelesPour, wheyAliments, SUPP_CHOIX, suppsListe });
+  /* Écart (kcal/j, à la dizaine) entre la dépense des sports actuels et celle déjà comptée dans les cibles. */
+  const sportsEcart = (cfg, kg) => (cfg.sportsInclus == null ? 0 : Math.round((sportsKcal(cfg.sports, kg) - cfg.sportsInclus) / 10) * 10);
+
+  Object.assign(A, { sportsEcart, CARDIO, prioriserFaibles, SPLIT_CHOIX, SPLIT_N, splitNorm, iaProfil, completerProgramme, ajusterDuree, OBJECTIFS, INTENSITES, intensites, calcPlan, poidsRef, recoMacros, planToCfg, SPORTS, sportsNorm, sportsKcal, joursSports, joursMuscu, FOCUS_CHOIX, VOL, cibleVolume, focusGroupes, focusEclate, plafonnerVolume, SPLITS, SPLIT_TYPES, splitBase, splitSuggere, genProgramme, volumeGroupe, validerProgrammeIA, exclusIds, modelesPour, wheyAliments, SUPP_CHOIX, suppsListe });
 })();
 
 /* ---- 12-adapt-logic.js ---- */
@@ -4074,7 +4079,7 @@ const IC = {
   dumbbell: ['M6.5 6.5v11', 'M17.5 6.5v11', 'M3.5 9v6', 'M20.5 9v6', 'M6.5 12h11'],
   chart: ['M5 20v-8', 'M11 20V5', 'M17 20v-5', 'M3 20h18'],
   check: ['M5 12.5l4.5 4.5L19 7.5'],
-  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  search: ['M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14', 'M20 20l-3.5-3.5'],
   plus: ['M12 5v14', 'M5 12h14'],
   minus: ['M5 12h14'],
   x: ['M6 6l12 12', 'M18 6 6 18'],
@@ -4582,7 +4587,17 @@ function BilanSemaine({ date }) {
   </div>`;
 }
 /* Calendrier de l'Avent (fenêtre ouverte au lancement et par le bouton cadeau) : en décembre, une case de plus chaque jour (les précédentes restent ouvrables). */
-const AventRecette = ({ r }) => html`<div className="avent-r"><b>${r[0]}</b><small>${r[3]}</small><p><em>Ingrédients :</em> ${r[1]}.</p><p>${r[2]}</p></div>`;
+/* Une recette offerte : macros en pastilles, ingrédients en liste, texte copiable. */
+function AventRecette({ r }) {
+  const copier = () => { try { navigator.clipboard.writeText(r[0] + '\n' + r[3] + '\n\nIngrédients : ' + r[1] + '\n\n' + r[2]).then(() => toast('Recette copiée')); } catch (e) { toast('Copie impossible sur cet appareil', 'crit'); } };
+  return html`<article className="avent-r"><h4>${r[0]}</h4>
+    <div className="avent-m">${r[3].replace('≈ ', '').split(' · ').map(x => html`<span key=${x}>${x}</span>`)}</div>
+    <ul>${r[1].split(', ').map((x, i) => html`<li key=${i}>${x}</li>`)}</ul>
+    <p>${r[2]}</p>
+    <button type="button" className="btn sm" onClick=${copier}>Copier la recette</button></article>`;
+}
+/* L'emballage d'une case ouverte : [icône, nom du cadeau]. */
+const aventCadeau = c => (c.t ? ['🎨', 'Un thème de Noël'] : c.f ? ['🎁', 'Le grand cadeau'] : c.r ? ['🍽️', 'Une recette'] : c.d ? ['🎯', 'Un défi'] : c.q ? ['❓', 'Un quiz'] : ['💡', 'Une astuce']);
 function Avent({ onClose }) {
   const date = Apex.today(), decal = date.slice(0, 4) === '2026' ? 6 : 0;   // les cases portent la date : du 7 au 24 en 2026
   const st = useStore(), S = st.get(), cfg = st.cfg(), max = Apex.aventJour(date), [sel, setSel] = useState(0);
@@ -4607,6 +4622,7 @@ function Avent({ onClose }) {
     <div className="avent-g">${Apex.AVENT.map((x, i) => { const d = i + 1, ouv = a.o.includes(d);
       return html`<button key=${d} type="button" className=${cx('avent-c', ouv && 'ouv', d === max && !ouv && 'auj', sel === d && 'sel')} disabled=${d > max} aria-expanded=${sel === d} aria-label=${'Case du ' + (d + decal) + (d > max ? ', pas encore disponible' : ouv ? ', déjà ouverte' : ', à ouvrir')} onClick=${() => ouvrir(d)}><b>${d + decal}</b><span aria-hidden="true">${ouv ? (x.r ? '🍽️' : x.d ? (a.f.includes(d) ? '✅' : '🎯') : x.q ? '❓' : x.f ? '🎁' : x.t ? '🎨' : '💡') : d > max ? '🔒' : '🎁'}</span></button>`; })}</div>
     ${c ? html`<div key=${sel} className="avent-o" aria-live="polite" ref=${el => el && !el.dataset.vu && (el.dataset.vu = 1, el.scrollIntoView({ block: 'nearest', behavior: MOINS_ANIM() ? 'auto' : 'smooth' }))}>
+      <header className="avent-don"><i aria-hidden="true">${aventCadeau(c)[0]}</i><span><small>Case du ${sel + decal}</small><b>${aventCadeau(c)[1]}</b></span>${['✨', '❄️', '⭐', '✨', '❄️', '⭐'].map((e, i) => html`<em key=${i} aria-hidden="true" style=${{ left: 8 + i * 16 + '%', animationDelay: i * 0.12 + 's' }}>${e}</em>`)}</header>
       ${c.t ? html`<p><b>🎨 Thème de Noël débloqué !</b> Couleurs de fête et neige dans toute l’app.</p><button type="button" className="btn pri wide" onClick=${() => { const on = cfg.theme === c.t; Store.patch('cfg', null, { theme: on ? '' : c.t }); toast(on ? 'Thème retiré' : 'Thème de Noël appliqué 🎄'); }}>${cfg.theme === c.t ? 'Revenir au thème orange' : 'Appliquer le thème'}</button><p className="mut">Tu le retrouves dans Paramètres › Apparence.</p>` : null}
       ${c.r ? html`<${AventRecette} r=${c.r} />` : null}
       ${c.a ? html`<p><b>Astuce des fêtes.</b> ${c.a}</p>` : null}
@@ -6240,7 +6256,7 @@ function PlanningCard({ cfg }) {
   return html`<${Card} cls="c5" title="Ma semaine" sub="Quelle séance chaque jour. Ça règle aussi les calories jour de salle / repos.">
     <div className="plan-w">${JOURS_C.map(d => html`<label key=${d[0]} className=${cx('plan-d', pl[d[0]] && 'on')} htmlFor=${'pl-' + d[0]}><span>${d[1]}</span>
       <select id=${'pl-' + d[0]} className="inp" value=${types.indexOf(pl[d[0]]) >= 0 ? pl[d[0]] : ''} onChange=${e => set(d[0], e.target.value)} aria-label=${'Séance du ' + d[1]}>
-        <option value="">Repos</option>${types.map(t => html`<option key=${t} value=${t}>${t}</option>`)}</select></label>`)}</div>
+        <option value="">Repos</option>${types.map(t => html`<option key=${t} value=${t}>${t}</option>`)}</select>${(cfg.sports || []).filter(s => s.jours.indexOf(d[0]) >= 0).map(s => html`<small key=${s.id} title=${s.n}>${(Apex.SPORTS.find(x => x[0] === s.id) || [])[2]} ${s.n}</small>`)}</label>`)}</div>
   <//>`;
 }
 
@@ -6292,6 +6308,37 @@ function Bibliotheque({ cfg, onAdd }) {
   <//>`;
 }
 
+/* Sports et cardio en plus de la muscu : mêmes données que le questionnaire (cfg.sports). Les calories ne changent que sur « Ajouter ». */
+function SportsCard({ cfg }) {
+  const st = useStore(), S = st.get(); const [ajout, setAjout] = useState(false);
+  const sports = cfg.sports || [], pesees = Object.keys(S.journal || {}).sort().reverse().map(d => +((S.journal[d] || {}).poids) || 0).find(Boolean);
+  const kg = pesees || (cfg.profil && cfg.profil.poidsDepart) || 75, inclus = cfg.sportsInclus == null ? Math.round(Apex.sportsKcal(sports, kg)) : cfg.sportsInclus;
+  const ecart = Apex.sportsEcart(cfg, kg), sign = (ecart > 0 ? '+' : '−') + Math.abs(ecart);
+  const garder = next => Store.patch('cfg', null, { sports: next, sportsInclus: inclus });
+  const maj = (id, p) => garder(sports.map(s => (s.id === id ? Object.assign({}, s, p) : s)));
+  const defDe = id => Apex.SPORTS.find(x => x[0] === id) || [id, id, '➕'];
+  const ajouter = id => { const libre = [6, 3, 0, 1, 2, 4, 5].find(d => !(cfg.planning || {})[d]); garder(sports.concat([{ id, n: defDe(id)[1], jours: [libre == null ? 6 : libre], duree: Apex.CARDIO.indexOf(id) >= 0 ? 30 : 60, int: 'moyenne', h: null }])); setAjout(false); };
+  const dispo = l => l.filter(d => !sports.some(s => s.id === d[0]));
+  const puces = (titre, l) => (l.length ? html`<span className="fld-l">${titre}</span><div className="chips">${l.map(d => html`<button key=${d[0]} type="button" className="chip" onClick=${() => ajouter(d[0])}>${d[2]} ${d[1]}</button>`)}</div>` : null);
+  return html`<${Card} cls="c5" title="Sports et cardio" sub="En plus de la muscu : ces jours comptent comme des jours d’entraînement.">
+    <div className="stack">
+      ${sports.map(s => html`<details key=${s.id} className="spt">
+        <summary><i aria-hidden="true">${defDe(s.id)[2]}</i><span><b>${s.n || defDe(s.id)[1]}</b><small>${JOURS_C.filter(j => s.jours.indexOf(j[0]) >= 0).map(j => j[1]).join(', ')} · ${s.duree} min · ${s.int}</small></span></summary>
+        <div className="stack">
+          ${s.id === 'autre' ? html`<label className="fld" htmlFor="spt-n"><span className="fld-l">Nom</span><input id="spt-n" className="inp" type="text" maxLength="30" value=${s.n || ''} onChange=${e => maj(s.id, { n: e.target.value })} /></label>` : null}
+          <div className="sp-days" role="group" aria-label=${'Jours de ' + s.n}>${JOURS_C.map(j => html`<button key=${j[0]} type="button" className="sp" aria-pressed=${s.jours.indexOf(j[0]) >= 0} aria-label=${j[1]} onClick=${() => { const next = s.jours.indexOf(j[0]) >= 0 ? s.jours.filter(d => d !== j[0]) : s.jours.concat([j[0]]); if (next.length) maj(s.id, { jours: next }); }}>${j[1].slice(0, 1)}</button>`)}</div>
+          <${Num} id=${'spt-d-' + s.id} label="Durée d’une séance" unit="min" value=${s.duree} onChange=${v => maj(s.id, { duree: v })} dec=${0} min=${10} max=${300} />
+          <div className="chips" role="group" aria-label="Intensité">${['tranquille', 'moyenne', 'intense'].map(x => html`<button key=${x} type="button" className="chip" aria-pressed=${s.int === x} onClick=${() => maj(s.id, { int: x })}>${x}</button>`)}</div>
+          <button type="button" className="btn sm ghost" onClick=${() => garder(sports.filter(x => x.id !== s.id))}>Retirer</button>
+        </div></details>`)}
+      ${Math.abs(ecart) >= 30 && cfg.cibles ? html`<div className="note acc"><${Icon} n="target" /><div><span><b>${sign} kcal/j</b> de dépense avec ces changements.</span>
+        <div className="row"><button type="button" className="btn sm pri" onClick=${() => { Store.patch('cfg', null, { cibles: Apex.appliquerAjustement(cfg.cibles, ecart), sportsInclus: inclus + ecart }); toast('Calories ajustées : ' + sign + ' kcal par jour'); }}>Ajuster mes calories</button><button type="button" className="btn sm ghost" onClick=${() => Store.patch('cfg', null, { sportsInclus: inclus + ecart })}>Ignorer</button></div></div></div>` : null}
+      ${ajout ? html`<${React.Fragment}>${puces('Cardio', dispo(Apex.CARDIO.map(defDe)))}${puces('Sports', dispo(Apex.SPORTS.filter(d => Apex.CARDIO.indexOf(d[0]) < 0)))}<//>` : null}
+      <button type="button" className="btn wide" aria-expanded=${ajout} onClick=${() => setAjout(!ajout)}><${Icon} n=${ajout ? 'x' : 'plus'} s=${18} />${ajout ? 'Fermer' : 'Ajouter un sport ou du cardio'}</button>
+    </div>
+  <//>`;
+}
+
 function ProgrammeTab() {
   const st = useStore(), cfg = st.cfg(), exos = Apex.allExos(cfg), items = Apex.progItems(cfg), types = Apex.types(cfg), sample = st.caps().sample, rs = Apex.resumeProgramme(cfg);
   const [open, setOpen] = useState(() => { const o = lsGet('prog:open', ''); lsSet('prog:open', ''); return types.indexOf(o) >= 0 ? o : ''; }); const [sheet, setSheet] = useState(null);
@@ -6302,6 +6349,7 @@ function ProgrammeTab() {
       <p className="sec" style=${{ fontSize: 13 }}>${sample ? 'L’IA propose un programme selon tes points faibles, tes jours, ton temps, ton matériel et le découpage de ton choix.' : 'L’app construit ton programme selon tes points faibles, tes jours, ton temps et ton matériel.'} Tu peux ensuite tout régler exercice par exercice.</p>
     <//>
     <${PlanningCard} cfg=${cfg} />
+    <${SportsCard} cfg=${cfg} />
     <div className="c7 stack" style=${{ gap: 12, alignContent: 'start' }}>
       ${types.map(t => html`<${SeanceProg} key=${t} type=${t} items=${items} exos=${exos} cfg=${cfg} open=${open === t} onToggle=${() => setOpen(open === t ? '' : t)} onParams=${i => setSheet({ t: 'params', type: t, i })} onAdd=${() => setSheet({ t: 'pick', type: t })} />`)}
       <div className="row"><button type="button" className="btn sm" onClick=${() => setSheet({ t: 'seances' })}><${Icon} n="sliders" s=${16} />Renommer, créer, supprimer des séances</button><button type="button" className="btn sm" onClick=${() => setSheet({ t: 'admin' })}>Mes exercices</button></div>
