@@ -670,7 +670,7 @@ const Apex = (() => {
 
   /* ================= training ================= */
   const MAX_SERIES = 4; // séries maximum par exercice proposées par l'app
-  const MUSCLES = { pecH: 'Pecs haut', pec: 'Pecs', dLat: 'Deltoïdes latéraux', dAnt: 'Deltoïdes antérieurs', dPost: 'Deltoïdes postérieurs', bic: 'Biceps', tri: 'Triceps', avb: 'Avant-bras', lats: 'Grand dorsal (lats)', dosH: 'Haut du dos', trap: 'Trapèzes', lomb: 'Lombaires', quad: 'Quadriceps', isch: 'Ischios', fess: 'Fessiers', adduc: 'Adducteurs', abduc: 'Abducteurs', mol: 'Mollets', abd: 'Abdos' };
+  const MUSCLES = { pecH: 'Pecs haut', pec: 'Pecs', dLat: 'Deltoïdes latéraux', dAnt: 'Deltoïdes antérieurs', dPost: 'Deltoïdes postérieurs', bic: 'Biceps', tri: 'Triceps', avb: 'Avant-bras', lats: 'Grand dorsal (lats)', dosH: 'Trapèzes (milieu)', trap: 'Trapèzes (haut)', lomb: 'Lombaires', quad: 'Quadriceps', isch: 'Ischios', fess: 'Fessiers', adduc: 'Adducteurs', abduc: 'Abducteurs', mol: 'Mollets', abd: 'Abdos' };
   const EXOS = {};
   const X = (id, n, m, s, lo, hi, inc) => { const ms = [].concat(m); EXOS[id] = { id, n, m: ms[0], ms, s: s || [], lo, hi, inc }; };
   X('di_halt', 'Développé incliné haltères 30°', 'pecH', ['dAnt', 'tri'], 6, 10, 2);
@@ -720,7 +720,7 @@ const Apex = (() => {
     { id: 'delts', n: 'Deltoïdes latéraux', m: ['dLat'], min: 11, max: 19, freq: 3 },
   ];
   const GROUPES = (() => { const o = {}; GROUPES_DEF.forEach(g => { o[g.id] = g; }); return o; })();
-  /* Ancien muscle « dos » : remplacé par grand dorsal, haut du dos, trapèzes et lombaires. */
+  /* Ancien muscle « dos » : remplacé par grand dorsal, trapèzes (milieu et haut) et lombaires. */
   const MIGR = { dos: ['lats', 'dosH'] };
   const migrM = m => (MIGR[m] ? MIGR[m][0] : m);
   const migrList = a => { const o = []; (a || []).forEach(m => (MIGR[m] || [m]).forEach(x => { if (o.indexOf(x) < 0) o.push(x); })); return o; };
@@ -729,7 +729,7 @@ const Apex = (() => {
   const nomMuscles = e => prim(e).map(m => MUSCLES[m] || m).join(' + ');
   const allExos = cfg => {
     const c = (cfg && cfg.exos) || {}, o = Object.assign({}, EXOS);
-    Object.keys(c).forEach(k => { const e = c[k]; if (!e) { o[k] = e; return; } const ms = migrList([].concat(e.m)); o[k] = Object.assign({}, e, { m: ms[0], ms, s: migrList(e.s).filter(q => ms.indexOf(q) < 0) }); });
+    Object.keys(c).forEach(k => { const e = c[k]; if (!e) { o[k] = e; return; } let ms = migrList([].concat(e.m)); if (/^lats(,dosH)?$/.test(ms.join()) && /row|tirage horizontal/i.test(e.n || '')) ms = ['dosH', 'lats']; /* rowing perso : les trapèzes d’abord */ o[k] = Object.assign({}, e, { m: ms[0], ms, s: migrList(e.s).filter(q => ms.indexOf(q) < 0) }); });
     return o;
   };
   const progOf = cfg => {
@@ -1075,8 +1075,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     ['tri', 'Triceps', { n: 'Triceps', m: ['tri'], min: 10, max: 14, freq: 2 }],
     ['avb', 'Avant-bras', { n: 'Avant-bras', m: ['avb'], min: 6, max: 12, freq: 2 }],
     ['lats', 'Grand dorsal (largeur du dos)', { n: 'Grand dorsal (lats)', m: ['lats'], min: 10, max: 16, freq: 2 }],
-    ['dosH', 'Haut du dos (épaisseur)', { n: 'Haut du dos', m: ['dosH'], min: 10, max: 16, freq: 2 }],
-    ['trap', 'Trapèzes', { n: 'Trapèzes', m: ['trap'], min: 6, max: 12, freq: 2 }],
+    ['dosH', 'Trapèzes milieu (épaisseur du dos)', { n: 'Trapèzes (milieu)', m: ['dosH'], min: 10, max: 16, freq: 2 }],
+    ['trap', 'Trapèzes (haut)', { n: 'Trapèzes (haut)', m: ['trap'], min: 6, max: 12, freq: 2 }],
     ['lomb', 'Lombaires', { n: 'Lombaires', m: ['lomb'], min: 4, max: 10, freq: 2 }],
     ['quad', 'Quadriceps', { n: 'Quadriceps', m: ['quad'], min: 10, max: 16, freq: 2 }],
     ['isch', 'Ischio-jambiers', { n: 'Ischios', m: ['isch'], min: 8, max: 12, freq: 2 }],
@@ -1526,8 +1526,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     ['fente_arriere', 'Fente arrière haltères', ['fess', 'quad'], ['adduc'], 8, 12, 2, 'halteres'],
     ['mollets_presse', 'Mollets à la presse', 'mol', [], 10, 20, 5, 'machine'], ['mollets_unil', 'Mollets unilatéral haltère', 'mol', [], 12, 20, 2, 'halteres'],
     // à la maison / sans matériel : de quoi travailler chaque muscle avec haltères, sac à dos, serviette, table ou chaise
-    ['pullover_lats', 'Pull-over haltère (dorsaux)', 'lats', [], 10, 15, 2, 'halteres'], ['row_halt_coude', 'Rowing haltère coude collé', ['lats', 'dosH'], ['bic', 'dPost'], 8, 12, 2, 'halteres'],
-    ['rowing_table_sup', 'Rowing inversé sous une table (prise supination)', ['lats', 'dosH'], ['bic', 'dPost'], 6, 15, 2.5, 'corps'], ['row_sac', 'Rowing sac à dos chargé', ['lats', 'dosH'], ['bic', 'dPost'], 10, 20, 2.5, 'corps'],
+    ['pullover_lats', 'Pull-over haltère (dorsaux)', 'lats', [], 10, 15, 2, 'halteres'], ['row_halt_coude', 'Rowing haltère coude collé', ['dosH', 'lats'], ['bic', 'dPost'], 8, 12, 2, 'halteres'],
+    ['rowing_table_sup', 'Rowing inversé sous une table (prise supination)', ['dosH', 'lats'], ['bic', 'dPost'], 6, 15, 2.5, 'corps'], ['row_sac', 'Rowing sac à dos chargé', ['dosH', 'lats'], ['bic', 'dPost'], 10, 20, 2.5, 'corps'],
     ['el_lat_sac', 'Élévations latérales lestées (sacs, bouteilles)', 'dLat', [], 12, 25, 1, 'corps'], ['oiseau_sol', 'Oiseau au sol (Y-T-W)', 'dPost', ['dosH'], 10, 20, 1, 'corps'],
     ['curl_serviette', 'Curl avec serviette (résistance isométrique)', 'bic', ['avb'], 10, 20, 1, 'corps'], ['curl_sac', 'Curl avec sac à dos chargé', 'bic', ['avb'], 10, 20, 2.5, 'corps'],
     ['dips_chaise', 'Dips entre deux chaises', ['tri', 'pec'], ['dAnt'], 8, 20, 2.5, 'corps'], ['ext_tri_sac', 'Extension triceps au-dessus de la tête avec sac', 'tri', [], 10, 20, 2.5, 'corps'],
@@ -5769,7 +5769,7 @@ const ETIR = {
   tri: ['Triceps derrière la tête', '30 s / côté', 'Main entre les omoplates, l’autre main pousse doucement le coude vers le bas.'],
   avb: ['Avant-bras, doigts vers soi', '20 s × 2 sens', 'Bras tendu, tire les doigts vers toi paume en haut, puis paume en bas.'],
   lats: ['Grand dorsal, posture de prière', '40 s', 'À genoux, fesses vers les talons, bras tendus loin devant ; glisse vers un côté puis l’autre.'],
-  dosH: ['Haut du dos arrondi', '30 s', 'Tiens un poteau à hauteur de poitrine, recule les hanches et arrondis le dos entre les omoplates.'],
+  dosH: ['Dos rond', '30 s', 'Tiens un poteau à hauteur de poitrine, recule les hanches et arrondis le dos entre les omoplates.'],
   trap: ['Trapèzes, inclinaison de la tête', '20 s / côté', 'Oreille vers l’épaule, l’autre épaule bien basse ; laisse le poids de la main faire le travail.'],
   lomb: ['Genoux contre la poitrine', '40 s', 'Allongé sur le dos, ramène les deux genoux et respire lentement dans le ventre.'],
   quad: ['Quadriceps debout', '30 s / côté', 'Talon vers la fesse, genoux serrés, bassin légèrement rentré.'],
@@ -6308,7 +6308,7 @@ function SeanceProg({ type, items, exos, cfg, open, onToggle, onParams, onAdd })
     ${open && html`<div className="sp-b">
       ${nbJours === 0 && html`<p className="mut" style=${{ fontSize: 12 }}>Pas placée dans la semaine : elle n’est pas comptée dans le volume.</p>`}
       <${StartRoutine} type=${type} n=${list.length} />
-      <${SortList} className="pr-list" onMove=${(a, b) => upd(it => Apex.deplacerExo(it, type, a, b))}>${list.map((x, i) => { const e = exos[x.e] || { n: x.e, m: '', lo: 8, hi: 12 }, p = Apex.paramsDe(e, x), foc = Apex.prim(e).map(m => Apex.focusLabel(cfg, m)).find(Boolean) || '', g = Apex.groupesSS(list).find(q => q.indexOf(i) >= 0), ss = g.length > 1 ? (g[0] === i ? 'ss-a' : 'ss-b') : ''; return html`<div key=${x.e + '-' + i} className=${cx('pr', ss)} data-sort="1">
+      <${SortList} className="pr-list" onMove=${(a, b) => upd(it => Apex.deplacerExo(it, type, a, b))}>${list.map((x, i) => { const e = exos[x.e] || { n: x.e, m: '', lo: 8, hi: 12 }, p = Apex.paramsDe(e, x), foc = Apex.prim(e).map(m => Apex.focusLabel(cfg, m)).filter(Boolean).join(' + '), g = Apex.groupesSS(list).find(q => q.indexOf(i) >= 0), ss = g.length > 1 ? (g[0] === i ? 'ss-a' : 'ss-b') : ''; return html`<div key=${x.e + '-' + i} className=${cx('pr', ss)} data-sort="1">
         <span className="mfig-box"><${MuscleFig} m=${Apex.prim(e)} s=${e.s} h=${64} /></span>
         <button type="button" className="pr-n" onClick=${() => onParams(i)} aria-label=${'Régler ' + e.n}>
           <b className="pr-nom">${e.n}</b>
