@@ -4074,6 +4074,7 @@ const IC = {
   dumbbell: ['M6.5 6.5v11', 'M17.5 6.5v11', 'M3.5 9v6', 'M20.5 9v6', 'M6.5 12h11'],
   chart: ['M5 20v-8', 'M11 20V5', 'M17 20v-5', 'M3 20h18'],
   check: ['M5 12.5l4.5 4.5L19 7.5'],
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   plus: ['M12 5v14', 'M5 12h14'],
   minus: ['M5 12h14'],
   x: ['M6 6l12 12', 'M18 6 6 18'],
@@ -5668,19 +5669,46 @@ function ExoEditSheet({ e0, x, onPatch, onSwap, onRemove, onClose }) {
   <//>`;
 }
 
+/* Zones du corps : un premier choix court, les muscles précis ensuite. */
+const EX_ZONES = [['Pecs', ['pec', 'pecH']], ['Dos', ['lats', 'dosH', 'trap', 'lomb']], ['Épaules', ['dLat', 'dAnt', 'dPost']], ['Bras', ['bic', 'tri', 'avb']], ['Jambes', ['quad', 'isch', 'fess', 'adduc', 'abduc', 'mol']], ['Abdos', ['abd']]];
+/* exercices déjà utilisés : ceux des dernières séances d'abord, puis ceux du programme */
+const exRecents = (S, cfg) => { const vus = []; const add = id => { if (vus.indexOf(id) < 0) vus.push(id); };
+  Object.keys(S.seances || {}).sort().reverse().forEach(d => ((S.seances[d] || {}).exos || []).forEach(x => add(x.e)));
+  Object.values(Apex.progOf(cfg)).forEach(l => l.forEach(x => add(x[0]))); return vus; };
+
 function ExoSheet({ exos, title, muscle, onPick, onClose }) {
-  const [q, setQ] = useState(''); const [uni, setUni] = useState(false); const [mu, setMu] = useState(muscle || ''); const [cu, setCu] = useState({ n: '', m: muscle || 'pecH', lo: 8, hi: 12, inc: 2.5, uni: false });
-  const list = Object.keys(exos).map(k => exos[k]).filter(e => (!mu || Apex.aLe(e, mu)) && (!q || norm(e.n + ' ' + Apex.nomMuscles(e)).indexOf(norm(q)) >= 0) && (!uni || e.uni)).sort((a, b) => (a.m === muscle ? 0 : 1) - (b.m === muscle ? 0 : 1) || a.m.localeCompare(b.m));
+  const z0 = muscle ? EX_ZONES.findIndex(z => z[1].indexOf(muscle) >= 0) : -1;
+  const [q, setQ] = useState(''); const [uni, setUni] = useState(false); const [zone, setZone] = useState(z0); const [mu, setMu] = useState(muscle || ''); const [cu, setCu] = useState({ n: '', m: muscle || 'pecH', lo: 8, hi: 12, inc: 2.5, uni: false });
+  const [perso, setPerso] = useState(false);
+  const mots = norm(q).split(/\s+/).filter(Boolean), muscles = mu ? [mu] : zone >= 0 ? EX_ZONES[zone][1] : null;
+  const list = Object.keys(exos).map(k => exos[k]).filter(e => (!muscles || muscles.some(m => Apex.aLe(e, m))) && (!uni || e.uni) && (() => { const t = norm(e.n + ' ' + Apex.nomMuscles(e)); return mots.every(m => t.indexOf(m) >= 0); })())
+    .sort((a, b) => a.n.localeCompare(b.n, 'fr'));
+  /* recherche ou muscle choisi : liste directe ; sinon les récents puis un groupe par muscle */
+  const groupes = [];
+  if (mots.length) groupes.push(['', list]);
+  else {
+    const rec = exRecents(Store.get(), Store.cfg()).map(id => list.find(e => e.id === id)).filter(Boolean).slice(0, 6);
+    if (rec.length) groupes.push(['Mes habituels', rec]);
+    (muscles || Object.keys(Apex.MUSCLES)).forEach(m => { const l = list.filter(e => e.m === m || (mu && Apex.aLe(e, m))); if (l.length) groupes.push([Apex.MUSCLES[m], l]); });
+    const reste = muscles && !mu ? list.filter(e => muscles.indexOf(e.m) < 0) : []; if (reste.length) groupes.push(['Aussi travaillés', reste]);
+  }
+  const choisir = id => { onPick(id); onClose(); };
+  const chip = (on, lab, fn) => html`<button key=${lab} type="button" className="chip" aria-pressed=${on} onClick=${fn}>${lab}</button>`;
   const create = () => { const n = cu.n.trim(); if (!n) return; const id = 'c_' + Apex.uid(), all = Object.assign({}, Store.cfg().exos || {}); const lo = Math.max(1, Math.round(cu.lo || 8)), hi = Math.max(lo, Math.round(cu.hi || 12)); all[id] = { id, n: n.slice(0, 60), m: cu.m, s: [], lo, hi, inc: cu.inc > 0 ? cu.inc : 2.5 }; if (cu.uni) all[id].uni = 1; Store.patch('cfg', null, { exos: all }); onPick(id); onClose(); };
   return html`<${Sheet} title=${title} onClose=${onClose}>
-    <div className="chips mu-chips" role="group" aria-label="Filtrer par muscle"><button type="button" className="chip" aria-pressed=${!mu} onClick=${() => setMu('')}>Tous</button>${Object.keys(Apex.MUSCLES).map(k => html`<button key=${k} type="button" className="chip" aria-pressed=${mu === k} onClick=${() => setMu(mu === k ? '' : k)}>${Apex.MUSCLES[k]}</button>`)}</div>
-    <input id="ex-q" className="inp" type="search" placeholder="Chercher un exercice ou un muscle" value=${q} onChange=${e => setQ(e.target.value)} aria-label="Chercher un exercice" />
-    <label className="chk-l" htmlFor="ex-uni"><input id="ex-uni" type="checkbox" checked=${uni} onChange=${e => setUni(e.target.checked)} /><span>Unilatéral <small>(un côté à la fois)</small></span></label>
-    <div className="lst">${list.map(e => html`<button key=${e.id} type="button" className="lst-fig" onClick=${() => { onPick(e.id); onClose(); }}>
-      <span className="mfig-box"><${MuscleFig} m=${Apex.prim(e)} s=${e.s} h=${40} /></span><div><b>${e.n}${e.uni && html`<span className="badge uni">1 côté</span>`}</b><span>${Apex.nomMuscles(e)} · ${e.lo}–${e.hi} rép.</span></div><em></em></button>`)}</div>
-    ${!list.length && html`<p className="mut" style=${{ fontSize: 12 }}>Aucun exercice ne correspond.</p>`}
-    <h3>Exercice perso</h3>
-    <div className="form">
+    <div className="ex-top">
+      <div className="ex-search"><${Icon} n="search" s=${18} /><input id="ex-q" type="search" placeholder="Chercher : développé, curl poulie, dos…" value=${q} onChange=${e => setQ(e.target.value)} aria-label="Chercher un exercice" /></div>
+      <div className="chips mu-chips" role="group" aria-label="Zone du corps">${chip(zone < 0, 'Tous', () => { setZone(-1); setMu(''); })}${EX_ZONES.map((z, i) => chip(zone === i, z[0], () => { setZone(zone === i ? -1 : i); setMu(''); }))}${chip(uni, '1 côté', () => setUni(!uni))}</div>
+      ${zone >= 0 && EX_ZONES[zone][1].length > 1 ? html`<div className="chips mu-chips ex-sub" role="group" aria-label="Muscle précis">${EX_ZONES[zone][1].map(m => chip(mu === m, Apex.MUSCLES[m], () => setMu(mu === m ? '' : m)))}</div>` : null}
+    </div>
+    ${groupes.map(([titre, l]) => html`<section key=${titre || 'res'} className="ex-g">${titre ? html`<h3>${titre} <small>${l.length}</small></h3>` : null}
+      ${l.map(e => html`<button key=${e.id} type="button" className="ex-row" onClick=${() => choisir(e.id)}>
+        <span className="mfig-box"><${MuscleFig} m=${Apex.prim(e)} s=${e.s} h=${44} /></span>
+        <span className="ex-n"><b>${e.n}</b><small>${Apex.nomMuscles(e)}${e.uni ? ' · 1 côté' : ''}</small></span>
+        <i aria-hidden="true"><${Icon} n="plus" s=${18} /></i></button>`)}</section>`)}
+    ${!list.length && html`<p className="mut">Aucun exercice trouvé.</p>`}
+    <button type="button" className="btn ghost wide" aria-expanded=${perso} onClick=${() => { setPerso(!perso); if (!cu.n && q) setCu(Object.assign({}, cu, { n: q })); }}><${Icon} n="plus" s=${18} />${q && !list.length ? 'Créer « ' + q + ' »' : 'Créer un exercice perso'}</button>
+    ${perso && html`<${React.Fragment}><div className="form">
       <label className="fld" htmlFor="ex-n"><span className="fld-l">Nom</span><input id="ex-n" className="inp" type="text" maxLength="60" value=${cu.n} onChange=${e => setCu(Object.assign({}, cu, { n: e.target.value }))} /></label>
       <label className="fld" htmlFor="ex-m"><span className="fld-l">Muscle principal</span><select id="ex-m" className="inp" value=${cu.m} onChange=${e => setCu(Object.assign({}, cu, { m: e.target.value }))}>${Object.keys(Apex.MUSCLES).map(k => html`<option key=${k} value=${k}>${Apex.MUSCLES[k]}</option>`)}</select></label>
     </div>
@@ -5690,7 +5718,7 @@ function ExoSheet({ exos, title, muscle, onPick, onClose }) {
       <${Num} id="ex-hi" label="Rép. max" value=${cu.hi} onChange=${v => setCu(Object.assign({}, cu, { hi: v }))} dec=${0} min=${1} max=${60} />
       <${Num} id="ex-inc" label="Pas de charge" unit="kg" value=${cu.inc} onChange=${v => setCu(Object.assign({}, cu, { inc: v }))} dec=${2} min=${0.25} max=${20} />
     </div>
-    <button type="button" className="btn wide" disabled=${!cu.n.trim()} onClick=${create}>Créer et ajouter</button>
+    <button type="button" className="btn pri wide" disabled=${!cu.n.trim()} onClick=${create}>Créer et ajouter</button><//>`}
   <//>`;
 }
 
