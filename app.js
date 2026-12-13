@@ -8242,7 +8242,7 @@ const PRO = { actif: false, prix: 'environ 3,99 € par mois' };
 /* Avantages Pro, par thème (« § » = titre de section). */
 const PRO_LISTE = [
   ['§', 'Ton coach IA, sans compter'],
-  ['sparkles', '150 messages IA par jour', 'Au lieu de 10 en gratuit : pose toutes tes questions, autant de fois que tu veux'],
+  ['sparkles', '150 messages IA par jour', 'Au lieu de 20 en gratuit : pose toutes tes questions, autant de fois que tu veux'],
   ['camera', '30 photos de repas par jour', 'Au lieu de 3 en gratuit : assiette, emballage ou ticket, l’IA compte les calories à ta place'],
   ['chart', 'Bilan coach approfondi sur 14 jours', 'Verdict, poids et rythme, nutrition, entraînement, récupération, ajustements justifiés et plan des 7 prochains jours'],
   ['§', 'Nutrition sur pilote automatique'],
@@ -8286,7 +8286,7 @@ function ProBody() {
   };
   return html`<div className="stack">
     ${fete && html`<${VipFete} fin=${fete} onClose=${() => setFete(null)} />`}
-    <div className="pro-hero"><${ProTag} /><b>${vip ? 'Macrolya Pro · VIP' : 'Macrolya Pro'}</b><span>${vip ? (aVie ? 'Actif à vie. Merci 🙏' : 'Actif jusqu’au ' + dMid(vip) + '.') : PRO.actif ? (estPro() ? 'Ton abonnement est actif.' : 'Débloque les outils avancés pour ' + PRO.prix + '.') : 'Fonctions Pro offertes pendant le lancement. L’IA : 10 messages par jour en gratuit, 150 en Pro.'}</span></div>
+    <div className="pro-hero"><${ProTag} /><b>${vip ? 'Macrolya Pro · VIP' : 'Macrolya Pro'}</b><span>${vip ? (aVie ? 'Actif à vie. Merci 🙏' : 'Actif jusqu’au ' + dMid(vip) + '.') : PRO.actif ? (estPro() ? 'Ton abonnement est actif.' : 'Débloque les outils avancés pour ' + PRO.prix + '.') : 'Fonctions Pro offertes pendant le lancement. L’IA : 20 messages par jour en gratuit, 150 en Pro.'}</span></div>
     ${q && q.l > 0 && html`<div className="pro-q"><span>IA aujourd’hui</span><b>${q.u} / ${q.l}</b><i style=${{ width: Math.min(100, Math.round(q.u / q.l * 100)) + '%' }}></i></div>`}
     <div className="pro-l">${PRO_LISTE.map(x => x[0] === '§' ? html`<h4 key=${x[1]} className="pro-sec">${x[1]}</h4>` : html`<div key=${x[1]} className="pro-r"><i><${Icon} n=${x[0]} s=${18} /></i><span><b>${x[1]}</b><small>${x[2]}</small></span></div>`)}</div>
     <div className="pro-code"><label className="fld" htmlFor="pro-code"><span className="fld-l">Code cadeau</span><input id="pro-code" type="text" autoComplete="off" autoCapitalize="characters" maxLength="30" placeholder="VIP-XXXX-XXXX" aria-invalid=${ko} className=${cx('inp', ko && 'inp-ko')} value=${code} onChange=${e => { setCode(e.target.value.toUpperCase()); setKo(false); }} /></label>
