@@ -4939,9 +4939,11 @@ function FoodDetail({ it, foods, onClose, onSwap, onDel, onQty, pesee }) {
   <//>`;
 }
 
+const repasOuverts = new Set();
 function MealCard({ m, foods, pesee, onToggle, onQty, onSwap, onAdd, onDel, onDelIt, onItems }) {
   const t = Apex.totMeal(m, foods); const [det, setDet] = useState(false); const [fd, setFd] = useState(null); const [edit, setEdit] = useState(false); const [undo, setUndo] = useState(null);
-  const [plie, setPlie] = useState(() => lsGet('repas:plie:' + m.id, '') === '1'); const plier = () => { lsSet('repas:plie:' + m.id, plie ? '' : '1'); setPlie(!plie); };
+  /* repliés à chaque ouverture de l'app ; un repas vide reste ouvert pour voir ce qu'on y ajoute */
+  const [plie, setPlie] = useState(() => m.items.length > 0 && !repasOuverts.has(m.id)); const plier = () => { repasOuverts[plie ? 'add' : 'delete'](m.id); setPlie(!plie); };
   useEffect(() => { if (!undo) return undefined; const k = setTimeout(() => setUndo(null), 6000); return () => clearTimeout(k); }, [undo]);
   const retirer = it => { const f = Apex.foodOf(it, foods); setUndo({ items: m.items, nom: f ? f.n : 'Aliment' }); if (onItems) onItems(m.items.filter(x => x.id !== it.id)); else if (onDelIt) onDelIt(it); };
   const fdIt = fd && m.items.find(i => i.id === fd.id);
@@ -5904,6 +5906,8 @@ function WkSet({ s, label, prev, phKg, phR, rpePh, onField, onCheck, onWarm, onF
 }
 
 /* Un exercice de la séance. */
+/* exercices dépliés depuis l'ouverture de l'app : tous repliés au départ */
+const wkOuverts = new Set();
 function useWkExo({ ex, i, exos, seances, date, onSets, onPatch, onEdit, onOk, onSuite, tag }) {
   const e0 = exos[ex.e] || { n: ex.e, m: '', s: [], lo: 8, hi: 12, inc: 2.5 }, e = Object.assign({}, e0, { rir: Apex.rirDefaut(e0) }, Apex.ovOf(ex)), phase = Apex.phaseDe(Store.cfg(), date).entr;
   if (phase === 'calage') e.rir += 1;
@@ -5911,7 +5915,8 @@ function useWkExo({ ex, i, exos, seances, date, onSets, onPatch, onEdit, onOk, o
   /* en deload on garde les charges : pas de montée */
   const obj = phase === 'deload' && last ? { kg: last.top, reps: e.lo + '–' + e.hi, txt: kgTxt(last.top) + ' kg (mêmes charges)' } : Apex.objectif(e, last), ph = String(obj.reps).split('·');
   const rest = Apex.restDe(e0, ex), sets = ex.sets || [], normales = sets.filter(s => !s.w), faites = sets.filter(Apex.setFait);
-  const [ouvert, setOuvert] = useState(() => !ex.ok), [note, setNote] = useState(!!ex.note);
+  const cle = date + ':' + ex.e, [ouvert, setO] = useState(() => wkOuverts.has(cle)), [note, setNote] = useState(!!ex.note);
+  const setOuvert = v => { wkOuverts[v ? 'add' : 'delete'](cle); setO(v); };
   const best = h.reduce((b, x) => Math.max(b, x.e1), 0), cur = sets.reduce((b, s) => Math.max(b, Apex.e1rm(s)), 0), record = cur > best + 0.05 && best > 0;
   const recVu = useRef(record); useEffect(() => { if (record && !recVu.current) banniere('Nouveau record !', e.n + ' · e1RM ' + f1(cur) + ' kg'); recVu.current = record; }, [record]);
   let num = 0; const toutCoche = normales.length > 0 && normales.every(s => Apex.setCoche(s)), nCoche = normales.filter(s => Apex.setCoche(s)).length, replie = !ouvert; // on replie ou rouvre librement, fini ou pas (seul « Terminer » clôt l’exercice)
@@ -6055,7 +6060,7 @@ function Workout({ date }) {
   const put = (i, f) => { const cur = ((Store.get().seances[date] || {}).exos) || list; putExos(cur.map((x, n) => (n === i ? Object.assign({}, x, f) : x))); };
   const r = Apex.resumeSeance(se), sr = wkSeriesDe(se), pc = sr.total ? Math.round(sr.faites / sr.total * 100) : 0, fini = !!se.fin, nOk = list.filter(x => { const n = (x.sets || []).filter(q => !q.w); return n.length > 0 && n.every(q => Apex.setCoche(q)); }).length;
   const swEx = sheet && sheet.t === 'swap' ? list[sheet.i] : null, edEx = sheet && sheet.t === 'edit' ? list[sheet.i] : null;
-  const suite = i => { setTimeout(() => { const els = [...document.querySelectorAll('.wo-x')]; const nx = els.slice(i + 1).find(x => !x.classList.contains('fini')); if (nx) nx.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 450); };
+  const suite = i => { setTimeout(() => { const els = [...document.querySelectorAll('.wo-x')]; const nx = els.slice(i + 1).find(x => !x.classList.contains('fini')); if (nx) nx.querySelectorAll('.wo-tog[aria-expanded="false"]').forEach(b => b.click()); if (nx) nx.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 450); };
   const terminer = bilan => { CHR.resetRest(); SeanceNotif.fin(); Store.patch('seances', date, { date, fin: true, finAt: new Date().toISOString(), bilan: bilan || null, note: (bilan && bilan.note) || null }); setSheet(null); try { window.dispatchEvent(new CustomEvent('train:done', { detail: { date } })); } catch (e) { /* sans effet */ } };
   return html`<div className="wo c7">
     <div className=${cx('wo-top', fini && 'fini')}>
@@ -6076,7 +6081,7 @@ function Workout({ date }) {
     ${!fini && html`<div className="row"><button type="button" className="btn grow" onClick=${() => CHR.open()}><${Icon} n="timer" s=${18} />Chrono</button>
       <${Confirm} label="Annuler la séance" sure="Tout effacer ?" icon="trash" cls="ghost" onYes=${() => { CHR.resetRest(); SeanceNotif.fin(); Store.del('seances', date); }} /></div>`}
     ${fini && html`<div className="row"><${Confirm} label="Supprimer la séance" sure="Supprimer ?" icon="trash" cls="ghost" onYes=${() => Store.del('seances', date)} /></div>`}
-    ${sheet && sheet.t === 'add' && html`<${ExoSheet} exos=${exos} title="Ajouter un exercice" onClose=${() => setSheet(null)} onPick=${id => putExos(list.concat({ e: id, sets: [{}, {}, {}] }))} />`}
+    ${sheet && sheet.t === 'add' && html`<${ExoSheet} exos=${exos} title="Ajouter un exercice" onClose=${() => setSheet(null)} onPick=${id => { wkOuverts.add(date + ':' + id); putExos(list.concat({ e: id, sets: [{}, {}, {}] })); }} />`}
     ${edEx && html`<${ExoEditSheet} e0=${exos[edEx.e] || { n: edEx.e, m: '', s: [], lo: 8, hi: 12, inc: 2.5 }} x=${Object.assign({}, edEx, { n: (edEx.sets || []).length })} onClose=${() => setSheet(null)}
       onSwap=${() => setSheet({ t: 'swap', i: sheet.i })} onRemove=${() => putExos(list.filter((_, n) => n !== sheet.i))}
       onPatch=${f => putExos(list.map((x, n) => { if (n !== sheet.i) return x; if (f.n == null) return Object.assign({}, x, f); const sets = (x.sets || []).slice(0, f.n); while (sets.length < f.n) sets.push({}); return Object.assign({}, x, { sets }); }))} />`}
@@ -6257,7 +6262,7 @@ function Bibliotheque({ cfg, onAdd }) {
 
 function ProgrammeTab() {
   const st = useStore(), cfg = st.cfg(), exos = Apex.allExos(cfg), items = Apex.progItems(cfg), types = Apex.types(cfg), sample = st.caps().sample, rs = Apex.resumeProgramme(cfg);
-  const [open, setOpen] = useState(() => { const o = lsGet('prog:open', ''); lsSet('prog:open', ''); return types.indexOf(o) >= 0 ? o : (types[0] || ''); }); const [sheet, setSheet] = useState(null);
+  const [open, setOpen] = useState(() => { const o = lsGet('prog:open', ''); lsSet('prog:open', ''); return types.indexOf(o) >= 0 ? o : ''; }); const [sheet, setSheet] = useState(null);
   const sp = sheet && sheet.t === 'params' ? sheet : null;
   return html`<div className="grid">
     <${Card} cls="c12 phero" title="Ton programme" sub=${rs.seances + ' séance' + (rs.seances > 1 ? 's' : '') + ' par semaine · ' + rs.sets + ' séries · ≈ ' + rs.minutes + ' min par séance'}
