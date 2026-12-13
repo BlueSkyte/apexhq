@@ -65,6 +65,16 @@ const Apex = (() => {
     return seanceDuJour(cfg, j, date) || sportsDuJour(cfg, date).length ? 'salle' : 'repos';
   }
   /* Objectifs en vigueur à une date : cfg.histCibles = [{d, salle, repos}] écrit à chaque changement (voir Store.patch). */
+  /* Phases datées : cfg.phases = [{du, au, entr, nutri, kcal}]. En cas de chevauchement, maintenance et deload/calage l'emportent. */
+  function phaseDe(cfg, date) {
+    const o = { entr: 'normal', nutri: 'deficit', kcal: null };
+    ((cfg && cfg.phases) || []).forEach(p => {
+      if (!p || !date || p.du > date || (p.au || p.du) < date) return;
+      if (p.entr && p.entr !== 'normal') o.entr = p.entr;
+      if (p.nutri === 'maintenance') { o.nutri = 'maintenance'; o.kcal = +p.kcal || +p.tdee || null; }
+    });
+    return o;
+  }
   function ciblesA(cfg, date) {
     const h = cfg.histCibles; if (!Array.isArray(h) || !h.length || !date) return cfg.cibles;
     let e = null; h.forEach(x => { if (x && x.d <= date) e = x; });
@@ -72,8 +82,9 @@ const Apex = (() => {
   }
   function cibleDuJour(cfg, j, date) {
     const statut = statutDuJour(cfg, j, date), cb = ciblesA(cfg, date);
-    const base = cb[statut], pl = cfg.cibles.planchers;
-    const kcal = Math.max(pl.kcal, base.kcal + ((j && j.ajust) || 0));
+    const base = cb[statut], pl = cfg.cibles.planchers, ph = phaseDe(cfg, date);
+    /* maintenance : mêmes protéines et lipides, les glucides absorbent l'écart */
+    const kcal = Math.max(pl.kcal, (ph.nutri === 'maintenance' && ph.kcal ? ph.kcal : base.kcal) + ((j && j.ajust) || 0));
     const dk = kcal - base.kcal;
     let g = base.g + dk / 4, l = base.l;
     if (g < 80) { const manque = (80 - g) * 4; g = 80; l = Math.max(pl.l, l - manque / 9); }
@@ -430,30 +441,48 @@ const Apex = (() => {
     if (jours <= 0) return { date, jours: 0 };
     return jours > 730 ? null : { date: addDays(date, jours), jours };
   }
-  /* Coach hebdo : dépense réelle (14 j) + rythme visé → nouvelle moyenne de calories. Changement plafonné à ±150 kcal/j par semaine, rien d'appliqué si la dépense mesurée s'écarte de plus de 15 % de l'estimation de départ,
-     déficit à 20 % et surplus à 15 % de la dépense, jamais sous le plancher. null si pas assez de données. */
+  /* Revue des calories, proposée toutes les 2 semaines au plus (jamais appliquée seule).
+     Sèche (règle du plan) : perte < rythme − 0,1 kg/sem deux semaines de suite, pas au plan et repas suivis ≥ 90 % → −150 kcal tous les jours ;
+     perte > 1 %/sem → +150. Les pas ne sont jamais un levier. Prise ou maintien : écart avec la dépense mesurée, ±150.
+     Planchers jamais franchis. null si pas assez de données, revue trop récente ou phase maintenance. */
   function ajustementHebdo(journal, cfg, date, seances) {
-    /* une revue toutes les 2 semaines au plus : compte aussi un changement de cibles fait à la main, et un ajustement annulé */
+    /* compte aussi un changement de cibles fait à la main et un ajustement ignoré */
     const aj0 = cfg.ajust || {}, h = cfg.histCibles || [], der = [aj0.date || aj0.semaine || '', h.length ? h[h.length - 1].d : ''].sort()[1];
     if (der > '2000' && (Date.parse(date) - Date.parse(der)) / 864e5 < 14) return null;
-    const td = tdee(journal, cfg, date, 0, seances); if (!td) return null;
-    const p = cfg.profil, m = mm7(journal, date), poids = m ? m.v : p.poidsDepart, q = cfg.q || {};
+    if (phaseDe(cfg, date).nutri === 'maintenance') return null;
+    const t1 = tendance(journal, date), t0 = tendance(journal, addDays(date, -7)); if (!t1) return null;
+    const p = cfg.profil, m = mm7(journal, date), poids = m ? m.v : p.poidsDepart, q = cfg.q || {}, td = tdee(journal, cfg, date, 0, seances);
     let obj = q.objectif || (p.poidsCible < p.poidsDepart ? 'seche' : p.poidsCible > p.poidsDepart ? 'masse' : 'neutre');
     if ((obj === 'seche' && poids <= p.poidsCible) || (obj === 'masse' && poids >= p.poidsCible)) obj = 'neutre';
-    let ecart = poids * (obj === 'seche' ? -0.0075 : obj === 'masse' ? 0.0035 : 0) * 7700 / 7;
-    ecart = obj === 'seche' ? Math.max(ecart, -0.2 * td.tdee) : Math.min(ecart, 0.15 * td.tdee);
-    const moy = bilanTheorique(cfg, poids, journal, date, seances).moy, bas = cfg.cibles.planchers.kcal - Math.min(cfg.cibles.salle.kcal, cfg.cibles.repos.kcal);
-    let delta = Math.round((td.tdee + ecart - moy) / 10) * 10;
-    delta = Math.max(-150, Math.min(150, delta)); delta = Math.max(delta, bas);
-    if (td.anomalie) delta = 0;   // mesure aberrante : on n'applique rien
-    if (Math.abs(delta) < 75) delta = 0;
-    return { delta, tdee: Math.round(td.tdee), moy: Math.round(moy), nouvelle: Math.round(moy + delta), obj, semaine: lundi(date), apport: Math.round(td.intake), jours: td.n, dk: td.dk, ancre: Math.round(td.ancre), brut: Math.round(td.brut), ic: td.ic, win: td.win, anomalie: td.anomalie };
+    const bas = cfg.cibles.planchers.kcal - Math.min(cfg.cibles.salle.kcal, cfg.cibles.repos.kcal);
+    const rythme = num(p.rythmeKg) ? p.rythmeKg : 0.4, pertes = [t0 ? -t0.dk : null, -t1.dk], o = { delta: 0, obj, semaine: lundi(date), pertes, rythme };
+    if (obj === 'seche') {
+      const foods = allFoods(cfg), mini = 0.7 * Math.min(cfg.cibles.repos.kcal, cfg.cibles.salle.kcal), pas = [];
+      let n = 0, k = 0, c = 0;
+      for (let i = 1; i <= 14; i++) {
+        const d = addDays(date, -i), j = journal[d]; if (j && num(j.pas)) pas.push(j.pas);
+        const t = j && totJour(j, foods).reel; if (t && t.k >= mini) { n++; k += t.k; c += cibleDuJour(cfg, j, d).kcal; }
+      }
+      o.pas = pas.length >= 7 ? Math.round(pas.reduce((s, v) => s + v, 0) / pas.length) : null;
+      o.suivi = Math.round(n / 14 * 100); o.apport = n ? Math.round(k / n) : null; o.cible = n ? Math.round(c / n) : null;
+      o.ecart = Math.max(0, Math.round((rythme - (pertes[0] == null ? pertes[1] : (pertes[0] + pertes[1]) / 2)) * 110) * 10);
+      const lent = pertes.every(v => v != null && v < rythme - 0.1 - 1e-9);
+      if (-t1.pct > 1) o.delta = 150;
+      else if (lent && o.pas != null && o.pas >= cfg.cibles.pasMin && n >= 0.9 * 14 && o.apport <= o.cible + 100) o.delta = Math.max(-150, Math.min(0, bas));
+    } else {
+      if (!td || td.anomalie) return null;
+      const ecart = Math.min(poids * (obj === 'masse' ? 0.0035 : 0) * 7700 / 7, 0.15 * td.tdee);
+      o.delta = Math.max(bas, Math.max(-150, Math.min(150, Math.round((td.tdee + ecart - bilanTheorique(cfg, poids, journal, date, seances).moy) / 10) * 10)));
+      if (Math.abs(o.delta) < 75) o.delta = 0;
+    }
+    if (td && !td.anomalie) o.tdee = Math.round(td.tdee);
+    o.nouvelle = Math.round(bilanTheorique(cfg, poids, journal, date, seances).moy + o.delta);
+    return o;
   }
-  /* Revue automatique : ce qu'il faut enregistrer dans cfg, ou null (trop tôt, données insuffisantes, mesure aberrante : on réessaie le lendemain). */
-  function revueCalories(journal, cfg, date, seances) {
-    const a = ajustementHebdo(journal, cfg, date, seances); if (!a || a.anomalie) return null;
-    const ajust = { date, delta: a.delta, tdee: a.tdee, nouvelle: a.nouvelle };
-    if (!a.delta) return { ajust };
+  /* Ce qu'il faut enregistrer dans cfg quand on touche « Appliquer » ou « Ignorer ». */
+  function revueCalories(cfg, a, date, ignorer) {
+    const ajust = { date, delta: a.delta, tdee: a.tdee || null, nouvelle: a.nouvelle };
+    if (ignorer) return { ajust: Object.assign(ajust, { annule: 1 }) };
     return { ajust: Object.assign(ajust, { avant: cfg.cibles }), cibles: appliquerAjustement(cfg.cibles, a.delta) };
   }
   /* Découpe un bilan IA (« TITRE EN MAJUSCULES : » puis lignes) en rubriques, les actions en premier. */
@@ -853,7 +882,7 @@ const Apex = (() => {
     TYPES, types, SUPPS_DEF, supps, groupes, MIGR, migrList, MAX_SERIES, GROUPES_DEF, focusLabel, DEFAULT_CFG, mergeCfg, migrerPortions, paliers, liquide, portionFictive, PIECES, grammesIA, seanceDuJour, sportsDuJour, statutDuJour, cibleDuJour, ciblesA, legumeFaux, LEG_OK, mifflin, ancreDepense, seancesParSemaine, bilanTheorique,
     FOODS, CATS, allFoods, foodOf, grams, mac, totMeal, totJour, Z, add,
     MODELES, pas, arrondi, ajuster, planDuJour, swapOptions, boucler, lissage,
-    serie, mm7, serieMM7, pente, tendance, verdictRythme, eta, tdee, ajustementHebdo, revueCalories, sectionsBilan, historiqueSemaines, AVENT, AVENT_MIN, aventRecompenses, aventJour, aventDefi, appliquerAjustement, adherence, navy, lecture,
+    serie, mm7, serieMM7, pente, tendance, verdictRythme, eta, tdee, ajustementHebdo, revueCalories, phaseDe, sectionsBilan, historiqueSemaines, AVENT, AVENT_MIN, aventRecompenses, aventJour, aventDefi, appliquerAjustement, adherence, navy, lecture,
     MUSCLES, EXOS, PROG, GROUPES, allExos, progOf, setFait, setCoche, setDur, e1rm, volumeEntre, volumePlanType, focusSemaine,
     histoExo, objectif, tendanceExo, liftCle, alertesFocus, fatigue, prochaineSeance, cardioKcal, resumeSeance,
   };
@@ -4465,21 +4494,25 @@ function PoidsCard({ date, win }) {
   <//>`;
 }
 
-/* Coach (Pro) : toutes les 2 semaines, recale tout seul les calories sur la dépense réelle ; annulable d'un appui. */
+/* Coach (Pro) : toutes les 2 semaines, propose de recaler les calories ; rien ne change sans « Appliquer ». */
 function CoachHebdo({ date }) {
-  const st = useStore(), S = st.get(), cfg = st.cfg(), auj = date === Apex.today(), aj = cfg.ajust || {};
-  const rev = auj && estPro() ? Apex.revueCalories(S.journal, cfg, date, S.seances) : null;
-  useEffect(() => { if (!rev) return; Store.patch('cfg', null, rev); if (rev.ajust.delta) toast('Calories ajustées : ' + (rev.ajust.delta > 0 ? '+' : '−') + Math.abs(rev.ajust.delta) + ' kcal par jour'); }, [!!rev]);
-  if (!auj) return null;
+  const st = useStore(), S = st.get(), cfg = st.cfg(), aj = cfg.ajust || {};
+  if (date !== Apex.today()) return null;
   if (aj.date && !aj.annule && (Date.parse(date) - Date.parse(aj.date)) / 864e5 < 7) {
     const suite = dMid(Apex.addDays(aj.date, 14)).replace(/.$/, '');
-    return html`<div className="c12 note"><${Icon} n="check" /><div><span><b>${aj.delta ? 'Calories ajustées : ' + (aj.delta > 0 ? '+' : '−') + Math.abs(aj.delta) + ' kcal par jour' : 'Revue des calories : on ne change rien'}</b> · dépense estimée ${f0(aj.tdee)} kcal, ta moyenne visée ${f0(aj.nouvelle)} kcal. Prochaine revue à partir du ${suite}.</span>
-      ${aj.delta ? html`<button type="button" className="btn sm ghost" onClick=${() => { Store.patch('cfg', null, { cibles: aj.avant, ajust: Object.assign({}, aj, { annule: 1 }) }); toast('Ajustement annulé : tes calories d’avant sont revenues'); }}>Annuler l’ajustement</button>` : null}</div></div>`;
+    return html`<div className="c12 note"><${Icon} n="check" /><div><span><b>${aj.delta ? 'Calories ajustées : ' + (aj.delta > 0 ? '+' : '−') + Math.abs(aj.delta) + ' kcal par jour' : 'Revue des calories : on ne change rien'}</b>${aj.nouvelle ? ' · ta moyenne visée ' + f0(aj.nouvelle) + ' kcal' : ''}. Prochaine revue à partir du ${suite}.</span>
+      ${aj.delta && aj.avant ? html`<button type="button" className="btn sm ghost" onClick=${() => { Store.patch('cfg', null, { cibles: aj.avant, ajust: Object.assign({}, aj, { annule: 1 }) }); toast('Ajustement annulé : tes calories d’avant sont revenues'); }}>Annuler l’ajustement</button>` : null}</div></div>`;
   }
   const a = Apex.ajustementHebdo(S.journal, cfg, date, S.seances);
-  if (a && a.anomalie) return html`<div className="c12 note"><${Icon} n="info" /><div><span><b>Calories inchangées.</b> Ta dépense mesurée (${f0(a.brut)} kcal) s’écarte de plus de 15 % de l’estimation (${f0(a.ancre)} kcal) : repas non notés, eau ou balance. Note tout, la revue reprendra seule.</span></div></div>`;
-  if (!a || estPro()) return null;
-  return html`<${ProZone}><div className="c12 note"><${Icon} n="sparkles" /><div><span><b>Ton coach peut recaler tes calories toutes les 2 semaines.</b></span></div></div><//>`;
+  if (!a || !a.delta) return null;
+  if (!estPro()) return html`<${ProZone}><div className="c12 note"><${Icon} n="sparkles" /><div><span><b>Ton coach peut recaler tes calories toutes les 2 semaines.</b></span></div></div><//>`;
+  const signe = (a.delta > 0 ? '+' : '−') + Math.abs(a.delta), kg = v => (v == null ? '–' : (v > 0 ? '−' : '+') + fq(Math.round(Math.abs(v) * 100) / 100) + ' kg');
+  const raison = a.obj !== 'seche' ? 'Ta dépense mesurée (' + f0(a.tdee) + ' kcal) a changé.'
+    : 'Poids : ' + kg(a.pertes[0]) + ' puis ' + kg(a.pertes[1]) + ' par semaine (visé −' + fq(a.rythme) + ')' + (a.delta > 0 ? ' : perte trop rapide, ajoute des glucides autour de la séance.'
+      : '. Pas : ' + f0(a.pas) + '/jour. Repas suivis : ' + a.suivi + ' %. Écart estimé : ' + f0(a.ecart) + ' kcal/jour.');
+  const faire = ignorer => { Store.patch('cfg', null, Apex.revueCalories(cfg, a, date, ignorer)); toast(ignorer ? 'Ignoré : nouvelle revue dans 2 semaines' : 'Calories ajustées : ' + signe + ' kcal par jour'); };
+  return html`<div className="c12 note acc"><${Icon} n="target" /><div><span><b>Ajustement proposé : ${signe} kcal/j</b> (séance et repos). ${raison}</span>
+    <div className="row"><button type="button" className="btn sm pri" onClick=${() => faire(false)}>Appliquer</button><button type="button" className="btn sm ghost" onClick=${() => faire(true)}>Ignorer</button></div></div></div>`;
 }
 /* Bilan de la semaine : écrit par l'IA, une fois par semaine, sans appui. Les précédents lui sont redonnés pour qu'il ne se répète pas. */
 let bilanTente = '';
@@ -8518,6 +8551,7 @@ function ProfilBody({ cfg, journal, setP, cib, onRedo }) {
       <div className="form">
         <${Num} id="p-dep" label="Poids de départ" unit="kg" value=${p.poidsDepart} onChange=${setP('poidsDepart')} dec=${1} min=${35} max=${250} />
         <${Num} id="p-cib" label="Poids cible" unit="kg" value=${p.poidsCible} onChange=${setP('poidsCible')} dec=${1} min=${35} max=${250} />
+        <${Num} id="p-ryt" label="Perte visée" unit="kg/sem" value=${p.rythmeKg || 0.4} onChange=${setP('rythmeKg')} dec=${2} min=${0.1} max=${1} />
         <label className="fld full" htmlFor="p-date"><span className="fld-l">Date de début de l’objectif</span><input id="p-date" className="inp inp-date" type="date" value=${p.dateDepart} onChange=${e => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) setP('dateDepart')(e.target.value); }} /></label>
       </div>
       <fieldset className="hs"><legend className="fld-l">Niveau d’activité au quotidien (NAP)<b>${String(p.nap).replace('.', ',')}</b></legend>
