@@ -5812,7 +5812,7 @@ function EtirementsRepos({ date }) {
   if (ks.indexOf('lomb') < 0 && ks.length < 7) ks.push('lomb');
   const fait = !!j.etirements, min = Math.round(ks.length * 1.4);
   return html`<${Card} title="Étirements conseillés" sub=${'Jour de repos · ≈ ' + min + ' min'} right=${fait && html`<${Pill} st="good">Fait<//>`}>
-    <div className="mfig-lg"><${MuscleFig} m=${ks} h=${240} both /><span><i style=${{ background: '#b80f1a' }}></i>${cible ? 'Ciblés après ' + src.join(' et ') : 'Routine corps entier'}</span></div>
+    <div className="mfig-lg"><${MuscleFig} m=${ks} h=${240} both /><span><i style=${{ background: '#8b0a12' }}></i>${cible ? 'Ciblés après ' + src.join(' et ') : 'Routine corps entier'}</span></div>
     <p className="sec" style=${{ fontSize: 13 }}>Étirements doux pour récupérer : tiens chaque position sans à-coups, respire lentement, ne force jamais jusqu’à la douleur.</p>
     <ol className="etir">${ks.map((k, i) => { const x = ETIR[k]; return html`<li key=${k}><span className="mfig-box"><${MuscleFig} m=${k} h=${44} /></span><div><b>${x[0]}</b><small>${Apex.MUSCLES[k] || k} · ${x[1]}</small><span>${x[2]}</span></div></li>`; })}</ol>
     <button type="button" className=${cx('btn wide', !fait && 'pri')} onClick=${() => { Store.patch('journal', date, { date, etirements: fait ? null : true }); if (!fait) toast('Étirements faits, bonne récup'); }}><${Icon} n="check" s=${18} />${fait ? 'Étirements faits · annuler' : 'J’ai fait mes étirements'}</button>
@@ -5829,7 +5829,7 @@ function MusclesSeance({ date }) {
   const prim = Object.keys(dir).sort((a, b) => dir[b] - dir[a]), sec = Object.keys(ind).filter(k => !dir[k]).sort((a, b) => ind[b] - ind[a]), top = Math.max.apply(null, prim.map(k => dir[k]).concat(1));
   if (!prim.length) return html`<${Card} title="Muscles de la séance" sub=${se ? se.type : type}><div className="empty"><span>Aucun exercice dans cette séance.</span></div><//>`;
   return html`<${Card} title="Muscles de la séance" sub=${(se ? se.type : type || 'Séance libre') + ' · ' + prim.length + ' muscle' + (prim.length > 1 ? 's' : '')}>
-    <div className="mfig-lg"><${MuscleFig} m=${prim} s=${sec} h=${280} both /><span><i style=${{ background: '#b80f1a' }}></i>Travaillés${sec.length ? html` · <i style=${{ background: '#f8837b' }}></i>Sollicités en aide` : ''}</span></div>
+    <div className="mfig-lg"><${MuscleFig} m=${prim} s=${sec} h=${280} both /><span><i style=${{ background: '#8b0a12' }}></i>Travaillés${sec.length ? html` · <i style=${{ background: '#ee6f68' }}></i>Sollicités en aide` : ''}</span></div>
     <div className="msc">${prim.map(k => html`<div key=${k} className="msc-r" role="group" aria-label=${(Apex.MUSCLES[k] || k) + ' : ' + dir[k] + ' série' + (dir[k] > 1 ? 's' : '')}>
       <span className="mfig-box"><${MuscleFig} m=${k} h=${50} /></span>
       <div className="msc-n"><b>${Apex.MUSCLES[k] || k}</b><div className="msc-d" aria-hidden="true">${Array.from({ length: Math.min(dir[k], 12) }, (_, n) => html`<i key=${n}></i>`)}</div></div>
