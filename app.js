@@ -3127,6 +3127,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
   const setsDe = (n, tech, nd) => { const t = +tech || 0, a = Array.from({ length: Math.max(1, n || 1) }, (_, k) => (t & 1 ? { t: k ? 'bo' : 'top' } : {})); if (t & 2) for (let k = 0; k < (+nd || 1); k++) a.push({ t: 'd' }); return a; };
   /* Charges suggérées : back-off = top − bo %, chaque dégressive = série précédente − dp %. */
   const chargeBo = (top, ex) => top * (1 - (+(ex && ex.bo) || 15) / 100), chargeDrop = (prec, ex) => prec * (1 - (+(ex && ex.dp) || 25) / 100);
+  const groupesSS = list => { const g = []; for (let i = 0; i < (list || []).length; i++) { if (+list[i].ss && i + 1 < list.length) g.push([i, ++i]); else g.push([i]); } return g; };
   const majExo = (items, type, i, patch) => { const o = Object.assign({}, items); o[type] = (items[type] || []).map((x, k) => (k === i ? Object.assign({}, x, patch) : x)); return o; };
   const retirerExo = (items, type, i) => { const o = Object.assign({}, items); o[type] = (items[type] || []).filter((_, k) => k !== i); return o; };
   /* Déplace l'exercice i à la position k (les autres glissent d'un cran) : un cran en haut ou en bas, ou glisser-déposer. */
@@ -3209,7 +3210,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
     return lignes.join('\n');
   }
 
-  Object.assign(A, { restDefaut, restDe, restTxt, ovOf, rirDefaut, paramsDe, progItems, majExo, setsDe, chargeBo, chargeDrop, retirerExo, deplacerExo, ajouterExo, bibliotheque, volumeSemaine, resumeProgramme, promptProgramme, limiterExos, trouverExo });
+  Object.assign(A, { restDefaut, restDe, restTxt, ovOf, rirDefaut, paramsDe, progItems, majExo, groupesSS, setsDe, chargeBo, chargeDrop, retirerExo, deplacerExo, ajouterExo, bibliotheque, volumeSemaine, resumeProgramme, promptProgramme, limiterExos, trouverExo });
 })();
 
 /* ---- 19-recettes.js ---- */
@@ -5861,7 +5862,7 @@ function WkSet({ s, label, prev, phKg, phR, rpePh, onField, onCheck, onWarm, onF
 }
 
 /* Un exercice de la séance. */
-function WkExo({ ex, i, exos, seances, date, onSets, onPatch, onEdit, onOk, onSuite }) {
+function useWkExo({ ex, i, exos, seances, date, onSets, onPatch, onEdit, onOk, onSuite, tag }) {
   const e0 = exos[ex.e] || { n: ex.e, m: '', s: [], lo: 8, hi: 12, inc: 2.5 }, e = Object.assign({}, e0, { rir: Apex.rirDefaut(e0) }, Apex.ovOf(ex));
   const h = Apex.histoExo(seances, ex.e).filter(x => x.date < date), last = h.length ? h[h.length - 1] : null, obj = Apex.objectif(e, last), ph = String(obj.reps).split('·');
   const rest = Apex.restDe(e0, ex), sets = ex.sets || [], normales = sets.filter(s => !s.w), faites = sets.filter(Apex.setFait);
@@ -5890,23 +5891,21 @@ function WkExo({ ex, i, exos, seances, date, onSets, onPatch, onEdit, onOk, onSu
   };
   const terminer = () => { setOuvert(false); onOk(true); if (onSuite) onSuite(i); }; // seul l’utilisateur clôt l’exercice
   const prevDe = k => last && last.sets[sets.slice(0, k).filter(x => !x.w).length];
-  if (replie) return html`<div className="wo-x fini" data-sort="1">
-    <div className="wo-xh" data-sort-zone="1">
+  const headFini = html`<div className="wo-xh" data-sort-zone="1">
       <span className="mfig-box" onClick=${() => setOuvert(true)}><${MuscleFig} m=${e.m} s=${e.s} h=${40} /></span>
       <button type="button" className="wo-xt" onClick=${() => setOuvert(true)} aria-label=${'Rouvrir ' + e.n}><b>${e.n}</b><span>${faites.length} série${faites.length > 1 ? 's' : ''}${faites.length ? ' · ' + setsTxt(faites) : ''}${record ? ' · record' : ''}</span></button>
       ${toutCoche ? html`<span className="wo-ok on" role="img" aria-label=${'Toutes les séries validées : ' + e.n}><${Icon} n="check" s=${20} w=${2.8} /></span>` : html`<span className="wo-ok" role="img" aria-label=${nCoche + ' séries validées sur ' + normales.length}><span className="wo-okn"><b>${nCoche}</b><small>/${normales.length}</small></span></span>`}
       <button type="button" className="ib wo-tog" aria-label=${'Rouvrir ' + e.n} aria-expanded="false" onClick=${() => setOuvert(true)}><${Icon} n="chevR" s=${20} /></button>
-    </div></div>`;
-  return html`<div className="wo-x" data-sort="1">
-    <div className="wo-xh" data-sort-zone="1">
+    </div>`;
+  const head = html`<div className="wo-xh" data-sort-zone="1">
       <span className="mfig-box" onClick=${onEdit}><${MuscleFig} m=${e.m} s=${e.s} h=${46} /></span>
-      <button type="button" className="wo-xt" onClick=${onEdit} aria-label=${'Modifier ' + e.n}><b>${e.n}</b><span><i className="badge">${Apex.MUSCLES[e.m] || ''}</i>${e.uni ? html` <i className="badge uni">1 côté</i>` : ''}${record ? html` <i className="badge rec">Record</i>` : ''}${+ex.tech & 4 ? html` <i className="badge">Tempo 3-1-1</i>` : ''}</span></button>
+      <button type="button" className="wo-xt" onClick=${onEdit} aria-label=${'Modifier ' + e.n}><b>${e.n}</b><span>${tag ? html`<i className="badge ss">${tag}</i> ` : ''}<i className="badge">${Apex.MUSCLES[e.m] || ''}</i>${e.uni ? html` <i className="badge uni">1 côté</i>` : ''}${record ? html` <i className="badge rec">Record</i>` : ''}${+ex.tech & 4 ? html` <i className="badge">Tempo 3-1-1</i>` : ''}</span></button>
       ${toutCoche ? html`<button type="button" className="wo-ok on" aria-label=${'Terminer l’exercice : ' + e.n} onClick=${terminer}><${Icon} n="check" s=${20} w=${2.8} /></button>`
         : html`<span className="wo-ok" role="img" aria-label=${nCoche + ' séries validées sur ' + normales.length}><span className="wo-okn"><b>${nCoche}</b><small>/${normales.length}</small></span></span>`}
       ${html`<button type="button" className="ib" aria-label=${'Options : ' + e.n} onClick=${onEdit}><${Icon} n="more" s=${22} /></button>`}
       <button type="button" className="ib wo-tog open" aria-label=${'Replier ' + e.n} aria-expanded="true" onClick=${() => setOuvert(false)}><${Icon} n="chevR" s=${20} /></button>
-    </div>
-    <div className="wo-meta">
+    </div>`;
+  const meta = html`<div className="wo-meta">
       <div className="wo-rest" role="group" aria-label="Temps de repos de cet exercice">
         <button type="button" className="ib sm" aria-label="Moins 15 secondes de repos" onClick=${() => onPatch({ rest: Math.max(30, rest - 15) })}><${Icon} n="minus" s=${14} /></button>
         <button type="button" className="wo-rt" aria-label=${'Lancer le repos de ' + Apex.restTxt(rest)} onClick=${() => CHR.startRest(rest)}><${Icon} n="timer" s=${15} />${Apex.restTxt(rest)}</button>
@@ -5914,24 +5913,37 @@ function WkExo({ ex, i, exos, seances, date, onSets, onPatch, onEdit, onOk, onSu
       </div>
       <span className="wo-obj">${last ? html`Dernière fois <b>${setsTxt(last.sets)}</b>` : 'Première fois'} · objectif <b>${obj.txt}</b> · repos <b>${Apex.restTxt(rest)}</b></span>
     </div>
-    ${(note || ex.note) && html`<textarea className="inp wo-note" rows="2" maxLength="300" placeholder="Note : réglage de la machine, sensation, douleur…" aria-label=${'Note : ' + e.n} defaultValue=${ex.note || ''} onBlur=${ev => onPatch({ note: ev.target.value.trim() || null })}></textarea>`}
-    <div className="wo-sets">
-      <div className="wo-s wo-sh"><span>Série</span><span>Précédent</span><span>kg</span><span>Reps</span><span>RIR</span><span></span></div>
-      ${sets.map((s, k) => { if (!s.w) num++; const prev = prevDe(k);
-        return html`<${WkSet} key=${k} s=${s} label=${s.w ? 'W' : s.t === 'top' ? 'Top' : s.t === 'bo' ? 'B' : s.t === 'd' ? 'D' : num} prev=${prev} nom=${e.n}
+  `;
+  const noteBox = (note || ex.note) && html`<textarea className="inp wo-note" rows="2" maxLength="300" placeholder="Note : réglage de la machine, sensation, douleur…" aria-label=${'Note : ' + e.n} defaultValue=${ex.note || ''} onBlur=${ev => onPatch({ note: ev.target.value.trim() || null })}></textarea>`;
+  const rows = sets.map((s, k) => { if (!s.w) num++; const prev = prevDe(k);
+        return html`<${WkSet} key=${(tag || '') + k} s=${s} label=${(tag || '') + (s.w ? 'W' : s.t === 'top' ? 'Top' : s.t === 'bo' ? 'B' : s.t === 'd' ? 'D' : num)} prev=${prev} nom=${e.n}
           phKg=${kgInt(k) || (prev && prev.kg > 0 ? prev.kg : obj.kg)} phR=${+ph[k] || +ph[ph.length - 1] || (e.lo + '-' + e.hi)} rpePh=${String(e.rir)}
           onField=${(f, v) => champ(k, f, v)} onCheck=${() => cocher(k)} onWarm=${() => maj(k, { w: s.w ? null : true, t: null })}
-          onFillPrev=${() => { if (!prev) return; const o = Object.assign({}, s, { kg: prev.kg, r: prev.r }); delete o.ok; onSets(sets.map((x, n) => (n === k ? o : x))); }} />`; })}
-    </div>
-    <div className="wo-add">
+          onFillPrev=${() => { if (!prev) return; const o = Object.assign({}, s, { kg: prev.kg, r: prev.r }); delete o.ok; onSets(sets.map((x, n) => (n === k ? o : x))); }} />`; });
+  const add = html`<div className="wo-add">
       <button type="button" className="btn sm" onClick=${() => onSets(sets.concat({}))}><${Icon} n="plus" s=${16} />Série</button>
       <button type="button" className="btn sm ghost" disabled=${sets.length <= 1} onClick=${() => onSets(sets.slice(0, -1))}><${Icon} n="minus" s=${16} />Série</button>
       <button type="button" className="btn sm ghost" aria-pressed=${topOn} onClick=${basculeTop}><${Icon} n="bolt" s=${16} />Top set</button>
       <button type="button" className="btn sm ghost" onClick=${() => onSets(sets.concat({ t: 'd' }))}><${Icon} n="down" s=${16} />Dégressive</button>
       <button type="button" className="btn sm ghost" aria-pressed=${note} onClick=${() => setNote(!note)}><${Icon} n="note" s=${16} />Note</button>
       ${toutCoche && html`<button type="button" className="btn sm pri" onClick=${terminer}><${Icon} n="check" s=${16} />Exercice terminé</button>`}
-    </div>
-  </div>`;
+    </div>`;
+  return { replie, headFini, head, meta, noteBox, rows, add };
+}
+const WkEntete = () => html`<div className="wo-s wo-sh"><span>Série</span><span>Précédent</span><span>kg</span><span>Reps</span><span>RIR</span><span></span></div>`;
+function WkExo(props) {
+  const x = useWkExo(props);
+  if (x.replie) return html`<div className="wo-x fini" data-sort="1">${x.headFini}</div>`;
+  return html`<div className="wo-x" data-sort="1">${x.head}${x.meta}${x.noteBox}<div className="wo-sets"><${WkEntete} />${x.rows}</div>${x.add}</div>`;
+}
+/* Superset : les deux exercices ensemble, A1, B1, A2, B2… ; les séries en trop suivent. Chaque série lance le repos de son exercice. */
+function WkSuper({ a, b }) {
+  const A = useWkExo(Object.assign({ tag: 'A' }, a)), B = useWkExo(Object.assign({ tag: 'B' }, b));
+  if (A.replie && B.replie) return html`<div className="wo-x wo-ss fini" data-sort="1">${A.headFini}${B.headFini}</div>`;
+  const rows = []; for (let k = 0; k < Math.max(A.rows.length, B.rows.length); k++) rows.push(A.rows[k] || null, B.rows[k] || null);
+  return html`<div className="wo-x wo-ss" data-sort="1"><b className="wo-ss-t">Superset</b>
+    ${A.head}${A.meta}${A.noteBox}${B.head}${B.meta}${B.noteBox}<div className="wo-sets"><${WkEntete} />${rows}</div>
+    <span className="fld-l">A</span>${A.add}<span className="fld-l">B</span>${B.add}</div>`;
 }
 
 const wkRecords = (S, se, date, exos) => (se.exos || []).map(x => { const best = Apex.histoExo(S.seances, x.e).filter(h => h.date < date).reduce((b, h) => Math.max(b, h.e1), 0), cur = (x.sets || []).reduce((b, s) => Math.max(b, Apex.e1rm(s)), 0); return best > 0 && cur > best + 0.05 ? { n: (exos[x.e] || { n: x.e }).n, e1: cur, gain: cur - best } : null; }).filter(Boolean);
@@ -6010,8 +6022,9 @@ function Workout({ date }) {
       <div className="wo-pb" aria-hidden="true"><i style=${{ width: pc + '%' }}></i></div>
     </div>
     ${se.note && fini && html`<div className="note"><${Icon} n="info" /><div><span>${se.note}</span></div></div>`}
-    <${SortList} className="wo-list" onMove=${(a, b) => putExos(moveIn(list, a, b))}>${list.map((ex, i) => html`<${WkExo} key=${ex.e + '-' + i} ex=${ex} i=${i} exos=${exos} seances=${S.seances} date=${date}
-      onSets=${sets => put(i, { sets })} onPatch=${f => put(i, f)} onEdit=${() => setSheet({ t: 'edit', i })} onOk=${v => put(i, { ok: v ? true : null })} onSuite=${suite} />`)}<//>
+    <${SortList} className="wo-list" onMove=${(a, b) => { const g = Apex.groupesSS(list); putExos([].concat(...moveIn(g, a, b)).map(n => list[n])); }}>${Apex.groupesSS(list).map((g, gi) => {
+      const props = i => ({ ex: list[i], i: gi, exos, seances: S.seances, date, onSets: sets => put(i, { sets }), onPatch: f => put(i, f), onEdit: () => setSheet({ t: 'edit', i }), onOk: v => put(i, { ok: v ? true : null }), onSuite: suite });
+      return g.length > 1 ? html`<${WkSuper} key=${'ss-' + list[g[0]].e + '-' + list[g[1]].e + '-' + gi} a=${props(g[0])} b=${props(g[1])} />` : html`<${WkExo} key=${list[g[0]].e + '-' + g[0]} ...${props(g[0])} />`; })}<//>
     ${!list.length && html`<div className="empty"><span><b>Séance vide.</b> Ajoute un premier exercice.</span></div>`}
     <button type="button" className="btn wide" onClick=${() => setSheet({ t: 'add' })}><${Icon} n="plus" s=${18} />Ajouter un exercice</button>
     ${!fini && html`<div className="row"><button type="button" className="btn grow" onClick=${() => CHR.open()}><${Icon} n="timer" s=${18} />Chrono</button>
@@ -6094,6 +6107,7 @@ function ExoParams({ type, i, onClose }) {
           <${Stepper} label="Baisse par dégressive" value=${it.dp || 25} min=${10} max=${50} step=${5} suffix=" %" onChange=${v => put({ dp: v })} />` : null}
       </div>` : null}
       ${tech > 0 && html`<span className="mut" style=${{ fontSize: 12 }}>${tech & 1 ? '1re série lourde (top set), les suivantes à −' + (it.bo || 15) + ' % (back-off). ' : ''}${tech & 2 ? (it.nd || 1) + ' dégressive(s) à −' + (it.dp || 25) + ' % sans repos après la dernière série. ' : ''}${tech & 4 ? 'Répétitions contrôlées : 3 s en descente, 1 s en bas, remontée maîtrisée. ' : ''} Préparé à chaque séance.</span>`}</div>
+    <label className="chk-l" htmlFor="ex-ss"><input id="ex-ss" type="checkbox" checked=${!!+it.ss} disabled=${i >= (items[type] || []).length - 1} onChange=${ev => put({ ss: ev.target.checked ? 1 : undefined })} /><span>Superset avec le suivant</span></label>
     <p className="mut" style=${{ fontSize: 12 }}>Double progression : quand toutes les séries atteignent ${p.hi} répétitions, l’objectif suivant ajoute ${fq(e.inc)} kg.</p>
     <div className="row"><button type="button" className="btn" onClick=${() => setSwap(true)}><${Icon} n="swap" s=${17} />Remplacer</button><${Confirm} label="Retirer de la séance" sure="Retirer ?" cls="ghost" icon="trash" onYes=${() => { saveProg(Apex.retirerExo(items, type, i)); onClose(); }} /></div>
     ${swap && html`<${ExoSheet} exos=${exos} title=${'Remplacer ' + e.n} muscle=${e.m} onClose=${() => setSwap(false)} onPick=${id => { put({ e: id, lo: undefined, hi: undefined, rest: undefined }); toast('Exercice remplacé'); }} />`}
@@ -6166,11 +6180,11 @@ function SeanceProg({ type, items, exos, cfg, open, onToggle, onParams, onAdd })
     ${open && html`<div className="sp-b">
       ${nbJours === 0 && html`<p className="mut" style=${{ fontSize: 12 }}>Pas placée dans la semaine : elle n’est pas comptée dans le volume.</p>`}
       <${StartRoutine} type=${type} n=${list.length} />
-      <${SortList} className="pr-list" onMove=${(a, b) => upd(it => Apex.deplacerExo(it, type, a, b))}>${list.map((x, i) => { const e = exos[x.e] || { n: x.e, m: '', lo: 8, hi: 12 }, p = Apex.paramsDe(e, x), foc = Apex.focusLabel(cfg, e.m); return html`<div key=${x.e + '-' + i} className="pr" data-sort="1">
+      <${SortList} className="pr-list" onMove=${(a, b) => upd(it => Apex.deplacerExo(it, type, a, b))}>${list.map((x, i) => { const e = exos[x.e] || { n: x.e, m: '', lo: 8, hi: 12 }, p = Apex.paramsDe(e, x), foc = Apex.focusLabel(cfg, e.m), g = Apex.groupesSS(list).find(q => q.indexOf(i) >= 0), ss = g.length > 1 ? (g[0] === i ? 'ss-a' : 'ss-b') : ''; return html`<div key=${x.e + '-' + i} className=${cx('pr', ss)} data-sort="1">
         <span className="mfig-box"><${MuscleFig} m=${e.m} s=${e.s} h=${64} /></span>
         <button type="button" className="pr-n" onClick=${() => onParams(i)} aria-label=${'Régler ' + e.n}>
           <b className="pr-nom">${e.n}</b>
-          <span className="pr-tags">${foc && html`<span className="badge">${foc}</span>`}${e.uni && html`<span className="badge uni">1 côté</span>`}</span>
+          <span className="pr-tags">${ss && html`<span className="badge">Superset ${ss === 'ss-a' ? 'A' : 'B'}</span>`}${foc && html`<span className="badge">${foc}</span>`}${e.uni && html`<span className="badge uni">1 côté</span>`}</span>
           <span className="pr-met"><b>${p.n} × ${p.lo}–${p.hi}</b><i>RIR ${p.rir}</i><i>⏱ ${Apex.restTxt(p.rest)}</i></span></button>
         <${Mover} i=${i} n=${list.length} label=${e.n} onMove=${(a, b) => upd(it => Apex.deplacerExo(it, type, a, b))} /></div>`; })}<//>
       ${!list.length && html`<div className="empty" style=${{ padding: '8px 0' }}><span>Aucun exercice. Ajoute-en depuis la bibliothèque ci-dessous ou avec le bouton.</span></div>`}
