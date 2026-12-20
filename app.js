@@ -227,10 +227,12 @@ const Apex = (() => {
     return (foods || FOODS)[it.a] || null;
   }
   const grams = (it, f) => (f.u ? it.q * f.u[1] : it.q);
+  /* plus de 20 « unités » : ce sont des grammes (350 → 1 kebab) */
+  const unites = (f, q) => (f && f.u && q > 20 ? Math.round(q / f.u[1] * 100) / 100 : q);
   const LIQ = /^(lait|huile|jus|sauce soja|vinaigre|cr[eè]me liquide|sirop|bouillon|soupe|velout[eé]|smoothie|k[eé]fir|boisson|eau|coca|pepsi|fanta|sprite|orangina|ice tea|soda|limonade|cidre|nectar|citronnade|vin |whisky|vodka|rhum|pastis|bi[eè]re|th[eé](?![a-z])|caf[eé](?![a-z])|milkshake)/i;
   const liquide = f => !!(f && !f.u && (f.ml || LIQ.test(f.n || '')));
   /* Plats « à la portion » de la base : les 100 g de l'unité sont une convention de calcul, jamais un vrai poids à afficher. */
-  const portionFictive = f => !!(f && f.u && f.u[1] === 100 && /^w_/.test(f.id || '') && !/100 ?(g|ml)/.test(f.n || ''));
+  const portionFictive = f => !!(f && f.u && f.u[1] === 100 && !f.pesee && /^w_/.test(f.id || '') && !/100 ?(g|ml)/.test(f.n || ''));
   /* Aliments pesés en grammes qu'on compte aussi à la pièce (repère affiché et donné à l'IA ; la quantité reste en grammes). */
   const PIECES = { avocat: ['avocat', 150], tomate: ['tomate', 120], carotte: ['carotte', 80], courgette: ['courgette', 200], poivron: ['poivron', 150], pdt: ['pomme de terre', 120], patate: ['patate douce', 200], concombre: ['concombre', 300] };
   /* quantité IA d'un aliment au poids donnée en « nombre » (1 c. à soupe, 2 portions) : remise en grammes */
@@ -352,7 +354,6 @@ const Apex = (() => {
     const m = mac(it, foods), key = f.r === 'P' ? 'p' : f.r === 'G' ? 'g' : f.r === 'L' ? 'l' : null;
     return Object.keys(foods).map(id => foods[id]).filter(o => o.id !== f.id && (key ? o.r === f.r : (o.c === f.c && !o.r))).map(o => {
       let gr = key && o[key] > 0 ? m[key] / o[key] * 100 : grams(it, f);
-      if (f.c === 'ecart' || f.est) gr = it.q * 100; // plats par portion : on garde le même nombre de portions
       const portion = x => x.est || x.cq || x.c === 'ecart';
       let q = portion(f) && portion(o) ? it.q : arrondi(o.u ? gr / o.u[1] : gr, o); if (!(q > 0)) q = o.u ? pas(o, 1) : 5;
       const nm = mac({ a: o.id, q }, foods);
@@ -901,7 +902,7 @@ const Apex = (() => {
 
   return {
     pad, iso, parse, today, addDays, dow, diffDays, range, lundi, uid, num, fx, sg, kgTxt,
-    TYPES, types, SUPPS_DEF, supps, groupes, MIGR, migrList, MAX_SERIES, GROUPES_DEF, focusLabel, DEFAULT_CFG, mergeCfg, migrerPortions, paliers, liquide, portionFictive, PIECES, grammesIA, seanceDuJour, sportsDuJour, statutDuJour, cibleDuJour, ciblesA, legumeFaux, LEG_OK, mifflin, ancreDepense, seancesParSemaine, bilanTheorique,
+    TYPES, types, SUPPS_DEF, supps, groupes, MIGR, migrList, MAX_SERIES, GROUPES_DEF, focusLabel, DEFAULT_CFG, mergeCfg, migrerPortions, paliers, liquide, unites, portionFictive, PIECES, grammesIA, seanceDuJour, sportsDuJour, statutDuJour, cibleDuJour, ciblesA, legumeFaux, LEG_OK, mifflin, ancreDepense, seancesParSemaine, bilanTheorique,
     FOODS, CATS, allFoods, foodOf, grams, mac, totMeal, totJour, Z, add,
     MODELES, pas, arrondi, ajuster, planDuJour, swapOptions, boucler, lissage,
     serie, mm7, serieMM7, pente, tendance, verdictRythme, eta, tdee, ajustementHebdo, revueCalories, phaseDe, sectionsBilan, historiqueSemaines, AVENT, AVENT_MIN, aventRecompenses, aventJour, aventDefi, appliquerAjustement, adherence, navy, lecture,
@@ -2444,6 +2445,31 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
   X.forEach(r => { if (!A.FOODS[r[0]]) A.FOODS[r[0]] = { id: r[0], n: r[1], al: r[2], c: r[10], r: r[11] || '', k: r[3], p: r[4], g: r[5], l: r[6], f: r[7], d: r[8], u: r[9], etq: 0, ext: 1, ml: r[12] ? 1 : 0 }; });
 })();
 
+/* Poids réel d'une portion (g). Sans lui, « 350 g de kebab » devenait 3,5 kebabs. Les valeurs passent pour 100 g : les calories d'une portion ne changent pas. */
+(function () {
+  'use strict';
+  const UNITE = { assiette: 400, bol: 350, burger: 220, kebab: 350, tacos: 400, sandwich: 250, wrap: 250, pizza: 400, part: 120, 'pièce': 80, portion: 200, verre: 200, canette: 330, tasse: 200, pot: 125, salade: 300, sub: 240, omelette: 180, galette: 250, 'crêpe': 70, menu: 600, box: 500, naan: 120, glace: 90, tranche: 30, dose: 40, pinte: 500, gobelet: 350, tartine: 120, barre: 45, cookie: 45, 'boîte': 150, bucket: 700, paquet: 150, tube: 165, sachet: 45, cornet: 110, coupe: 120, 'dürüm': 350, 'hot-dog': 150, pita: 250, dosa: 150, magret: 200, ramequin: 120, barquette: 350, muffin: 140, pilon: 80, calzone: 350, poutine: 400, quesadilla: 250, burrito: 400, bao: 100, bagel: 150, croque: 180, panini: 220, donut: 60, plateau: 350 };
+  /* les exceptions à la règle ci-dessus, par identifiant (sans « w_ ») */
+  const G = ('bigmac:215 cheese:115 mcchicken:180 royal:200 mcdo_bigmac:215 mcdo_mcchicken:180 mcdo_cbo:230 mcdo_double_cheese:170 mcdo_bigtasty:350 mcdo_filet_fish:140 quick_giant:230 bk_whopper:290 bk_big_king:200 bk_steakhouse:320 fiveguys_cheeseburger:300 fiveguys_little:200 ' +
+    'frites:120 fritesp:80 frites_portion:120 mcdo_frites_grandes:150 mcdo_potatoes:120 bk_king_fries:115 bk_onion_rings:100 fiveguys_frites_s:180 kebab_frites:180 nuggets:100 mcdo_nuggets9:160 kfc_tenders3:130 kfc_wings4:130 kfc_coleslaw:100 ' +
+    'mcdo_mcflurry:180 sundae:180 mcdo_mcmuffin:140 burgerresto:550 mcdo_menu_bigmac:600 mcdo_menu_maxi_bestof:750 crousty_game:600 crousty_box_xl:750 chicken_box:400 box_tenders_frites:450 box_wings_frites:450 burger_resto_frites:550 tacos:400 tacos_m_1viande:400 tacos_l_2viandes:500 tacos_xl_3viandes:600 tacos_giga:800 americain:400 naan_sandwich:350 ' +
+    'pizza_margherita_part:110 pizza_4fromages_part:110 pizza_reine_part:110 pizza_pepperoni_part:110 pizza_surgelee:350 pizza_margherita_entiere:420 pizza_4fromages_entiere:450 pizza_reine_entiere:480 pizza_kebab_entiere:600 ' +
+    'sushi:30 maki_1:20 california_1:30 sashimi_saumon3:60 onigiri:110 macaron1:15 madeleine:30 cannele:60 croissant:50 painchoc:70 pain_raisin:100 chausson_pommes:110 eclair_chocolat:80 paris_brest:110 religieuse:110 millefeuille:100 fondant_chocolat:90 beignet_pomme:80 gaufre_liege:90 cookie_proteine:60 cookie_geant:90 manakish:150 brick_oeuf:110 arepa:150 empanada:110 pretzel:100 okonomiyaki:300 cordon_bleu:130 ' +
+    'glace:100 biere:250 vin:125 cocktail:200 soda:330 champagne12:125 porto5:50 pastis:150 sangria:150 biere_pression50:500 cidre25:250 jus_orange25:250 jus_pomme25:250 smoothie25:250 lait_demi_verre:250 lait_amande25:250 lait_avoine25:250 redbull25:250 monster50:500 icetea33:330 orangina33:330 coca_zero:330 pot_glace_465:465 chips_paquet150:150 mochi2:80 ' +
+    'riz_blanc_cuit150:150 riz_basmati_cuit200:200 taboule150:150 houmous60:60 jamon_serrano50:50 guacamole50:50 kimchi50:50 baba_ganoush80:80 corn_flakes30:30 granola50:50 muesli50:50 chocapic30:30 chips30:30 popcorn30:30 camembert30:30 saucisson3:25 chorizo30:30 fruits_secs30:30 dattes3:30 nutella20:20 chocolat_lait20:20 tablette_chocolat_noir:20 petit_beurre3:25 oreo3:33 bn2:36 twix2:50 snickers:50 mars:45 kinder_bueno:43 pain_chocolat_barre:45 ' +
+    'churros4:100 baklava2:100 loukoum3:45 sorbet2:100 profiteroles3:150 falafel4:80 nems4:200 gyoza5:120 dimsum4:100 samoussa2:100 pakora4:120 kefta3:150 brochettes_agneau2:150 merguez2:120 takoyaki6:150 satay4:150 tempura_crevettes3:90 beignets_crevettes4:120 tacos_mex2:200 enchiladas2:300 pancakes3:150 wings_bbq6:200 bruschetta2:120 arancini2:180 rouleaux_printemps2:160').split(' ');
+  const PRECIS = {}; G.forEach(x => { const [id, g] = x.split(':'); PRECIS[id] = +g; });
+  const r1 = v => Math.round(v * 1000) / 1000;
+  Object.keys(Apex.FOODS).forEach(id => {
+    const f = Apex.FOODS[id];
+    if (!f.u || f.u[1] !== 100 || /100 ?(g|ml)/.test(f.n) || !(f.c === 'ecart' || f.est || f.cq) || /^c\d/.test(id)) return;
+    const w = PRECIS[id.replace(/^w_/, '')] || UNITE[f.u[0]] || 200, x = 100 / w;
+    f.u = [f.u[0], w];
+    f.pesee = 1; // poids connu, même quand il vaut 100 g
+    ['k', 'p', 'g', 'l', 'f'].forEach(k => { f[k] = r1((f[k] || 0) * x); });
+  });
+})();
+
 /* ---- 13-meals-logic.js ---- */
 /* Macrolya — programmes de repas sur une semaine : menus conseillés, semaine personnalisée, mode libre.
    Fonctions pures (testées par test-meals.js). Étend le moteur Apex ; remplace planDuJour pour accepter une date. */
@@ -2709,7 +2735,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Apex;
       const items = [];
       for (const it of m.items.slice(0, 12)) { // tolérant : un élément inconnu ou mal chiffré est ignoré, pas tout le menu
         if (Array.isArray(it)) {
-          const f = foods[it[0]], q = Number(it[1]); if (!f || !(q > 0) || q > (f.u ? 20 : 1200)) continue;
+          const f = foods[it[0]], q = A.unites(f, Number(it[1])); if (!f || !(q > 0) || q > (f.u ? 20 : 1200)) continue;
           items.push({ a: f.id, q: f.u ? Math.round(q * 2) / 2 : Math.round(A.grammesIA(f, q, '')), adj: f.r ? 1 : 0 });
         } else if (it && typeof it === 'object' && it.n) {
           const k = Number(it.k); if (!(k >= 20 && k <= 2500)) continue;
@@ -4171,7 +4197,8 @@ const Sante = (() => {
     await essai('poids', async () => {
       const r = await h.readSamples({ dataType: 'weight', startDate: debut, endDate: fin, limit: 200, ascending: true });
       const der = {}; (r.samples || []).forEach(s => { if (s.value >= 30 && s.value <= 250) der[jour(s.startDate)] = Math.round(s.value * 10) / 10; });
-      Object.keys(der).forEach(d => { const j = Store.get().journal[d] || {}; if (j.poids == null) modifs += poser(d, { poids: der[d] }); });
+      Object.keys(der).forEach(d => { modifs += poser(d, { poids: der[d] }); });
+      diag.poids = { brut: (r.samples || []).length, jours: Object.keys(der).length };
     });
     diag.erreurs = err;
     set({ busy: false, last: Date.now(), diag, err: err.length === 4 ? 'Lecture impossible : vérifie les autorisations.' : '' });
@@ -5048,7 +5075,7 @@ function Qty({ it, f, onChange, pesee }) {
   const stp = por ? 0.5 : Apex.pas(f, it.q), shown = por ? r(it.q / base) : it.q, set = v => onChange(por ? r(v * base) : v);
   return html`<div className="qty">
     <button type="button" aria-label=${'Moins de ' + f.n} onClick=${() => set(Math.max(0, r(shown - stp)))}><${Icon} n="minus" s=${16} /></button>
-    <${Num} small id=${'q-' + it.id} hint=${'Quantité ' + f.n} value=${shown} onChange=${v => set(v == null ? 0 : v)} dec=${f.u || por ? 1 : 0} min=${0} max=${por ? 50 : 5000} />
+    <${Num} small id=${'q-' + it.id} hint=${'Quantité ' + f.n} value=${shown} onChange=${v => set(v == null ? 0 : Apex.unites(f, v))} dec=${f.u || por ? 1 : 0} min=${0} max=${por ? 50 : 5000} />
     <button type="button" aria-label=${'Plus de ' + f.n} onClick=${() => set(r(shown + stp))}><${Icon} n="plus" s=${16} /></button>
     <span className="qty-u">${por ? 'portion' : unitOf(f)}</span>
   </div>`;
@@ -5241,7 +5268,7 @@ function AddSheet({ foods, title, onAdd, onClose }) {
       else try { r = await vision(); } catch (e) { if (!/trop long|invalide/i.test((e && e.message) || '') || image.data.length < 50000) throw e; image = await photoIA(photo, 50000); r = await vision(); } // ancien relais : photo réduite
       const items = (r && Array.isArray(r.items) ? r.items : []).slice(0, 12).map(it => {
         const f = it.id && foods[it.id]; let q = +it.q;
-        if (f && f.u && q > 20 && q <= 3000 && !Apex.portionFictive(f)) q = q / f.u[1];   // l'IA a répondu en grammes pour un aliment à l'unité
+        if (q <= 3000) q = Apex.unites(f, q);   // l'IA a répondu en grammes pour un aliment à l'unité
         if (f && q > 0 && q <= (f.u ? 20 : 3000)) return { a: f.id, q: f.u ? Math.round(q * 20) / 20 : Math.round(Apex.grammesIA(f, q, (it.nom || '') + ' ' + txt)) };
         let k = +it.kcal100; if (!(k >= 0 && k <= 950) || !(q > 0 && q <= 3000)) return null;
         const n = String(it.nom || 'Aliment').slice(0, 60), lf = Apex.legumeFaux(n, k); if (lf) k = Apex.LEG_OK.k; return { q: Math.round(q), x: { n, k, p: lf ? Apex.LEG_OK.p : +it.p100 || 0, g: lf ? Apex.LEG_OK.g : +it.g100 || 0, l: lf ? Apex.LEG_OK.l : +it.l100 || 0, f: lf ? Apex.LEG_OK.f : +it.f100 || 0, g100: 1, ml: Apex.liquide({ n }) ? 1 : 0 } };
@@ -5439,7 +5466,7 @@ function FrigoSheet({ date, onClose }) {
       const r = await iaEssais(signal => sample.json(prompt, { modelTier: 'default', cache: false, maxTokens: 4096, image, signal, think: image ? 'medium' : undefined }), image ? 45000 : 25000);
       const idees = (r && Array.isArray(r.idees) ? r.idees : []).slice(0, 2).map(x => {
         const items = (Array.isArray(x.items) ? x.items : []).slice(0, 10).map(it => {
-          const q = +it.q, f = it.id && foods[it.id];
+          const f = it.id && foods[it.id], q = Apex.unites(f, +it.q);
           if (f && q > 0 && q <= (f.u ? 20 : 2000)) return { a: f.id, q: f.u ? Math.round(q * 20) / 20 : Math.round(Apex.grammesIA(f, q, it.nom || '')) };
           const k = +it.kcal100; if (!(k >= 0 && k <= 950) || !(q > 0 && q <= 2000)) return null;
           const n = String(it.nom || 'Aliment').slice(0, 60); return { q: Math.round(q), x: { n, k, p: +it.p100 || 0, g: +it.g100 || 0, l: +it.l100 || 0, f: 0, g100: 1, ml: Apex.liquide({ n }) ? 1 : 0 } };
@@ -7391,7 +7418,7 @@ function coachContexte(date, question) {
     L.push('SÉANCE DU JOUR (' + (se ? (se.type || '') + (se.fin ? ', terminée' : ', en cours') : type + ', pas commencée') + ') :');
     list.forEach(x => { const e = exos[x[0]]; if (!e) return; const h = Apex.histoExo(S.seances, x[0]).filter(z => z.date < date), o = Apex.objectif(e, h.length ? h[h.length - 1] : null), done = x[1].filter(Apex.setFait); L.push('- ' + e.n + ' [id ' + e.id + '] objectif ' + o.txt + (done.length ? ' ; fait ' + setsTxt(done) : '')); });
   }
-  const parPortion = f => f.est || f.cq || f.c === 'ecart', kpor = f => (f.cq ? f.u[1] / 100 : 1), base = Object.keys(foods).map(k => foods[k]).filter(f => !parPortion(f)), ext = Apex.chercherAliments(foods, question || '', 14).filter(f => parPortion(f));
+  const parPortion = f => f.est || f.cq || f.c === 'ecart', kpor = f => (f.u ? f.u[1] / 100 : 1), base = Object.keys(foods).map(k => foods[k]).filter(f => !parPortion(f)), ext = Apex.chercherAliments(foods, question || '', 14).filter(f => parPortion(f));
   L.push('BASE D’ALIMENTS DE L’APP (kcal/P/G/L pour 100 g, poids cru) : ' + base.map(f => f.n + (f.u ? ' [1 ' + f.u[0] + ' = ' + f.u[1] + ' g]' : '') + ' ' + f.k + '/' + f.p + '/' + f.g + '/' + f.l).join(' ; ') + '.');
   if (ext.length) L.push('PLATS ET PRODUITS DE LA BASE CORRESPONDANT À LA DEMANDE (valeurs moyennes pour UNE portion) : ' + ext.map(f => f.n + ' [1 ' + f.u[0] + (f.cq ? ' ≈ ' + f.u[1] + ' g' : '') + '] ' + Math.round(f.k * kpor(f)) + ' kcal, P ' + Math.round(f.p * kpor(f)) + ', G ' + Math.round(f.g * kpor(f)) + ', L ' + Math.round(f.l * kpor(f))).join(' ; ') + '.');
   return L.join('\n');
@@ -8315,7 +8342,7 @@ function SanteBody() {
   const e = useSante(); const [d, setD] = useState(null); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
   useEffect(() => { let ok = true; Sante.dispo().then(r => { if (ok) setD(r); }); return () => { ok = false; }; }, []);
   const ios = Sante.plateforme() === 'ios', nom = ios ? 'Apple Santé' : 'Health Connect';
-  const sources = ios ? 'iPhone, Apple Watch, Garmin, Oura, Withings… (tout ce qui écrit dans Apple Santé)' : 'Samsung Health, Google Fit, Fitbit, Garmin, Oura, Withings… (tout ce qui écrit dans Health Connect)';
+  const sources = ios ? 'iPhone, Apple Watch, Garmin, Oura et les balances connectées (Renpho, Withings, Xiaomi…) : tout ce qui écrit dans Apple Santé' : 'Samsung Health, Google Fit, Fitbit, Garmin, Oura et les balances connectées (Renpho, Withings, Xiaomi…) : tout ce qui écrit dans Health Connect';
   if (!Sante.natif()) {
     const ua = navigator.userAgent || '', android = /Android/i.test(ua), iphone = /iPhone|iPad|iPod/i.test(ua);
     return html`<${React.Fragment}>
@@ -8351,12 +8378,16 @@ function SanteBody() {
 
 /* Ce que la synchro a réellement lu : de quoi comprendre un « 0 pas » sans outil de développeur. */
 function SanteDiag({ d, ios }) {
+  const w = d.poids || {}, refusPoids = (d.refus || []).indexOf('weight') >= 0;
   const p = d.pas || {}, refusPas = (d.refus || []).indexOf('steps') >= 0, vide = !p.err && !p.jours;
   const ligne = (lab, txt, ok) => html`<div className="sd-l"><span>${lab}</span><b className=${ok ? 'ok' : 'ko'}>${txt}</b></div>`;
   return html`<div className="sd">
     <b className="sd-t">Diagnostic de la dernière synchro</b>
     ${ligne('Pas', p.err ? 'erreur : ' + p.err : refusPas ? 'accès refusé' : p.jours ? p.jours + ' jour' + (p.jours > 1 ? 's' : '') + ' · aujourd’hui ' + (p.auj || 0).toLocaleString('fr-FR') : 'aucune donnée', !!p.jours)}
     ${ligne('Sommeil', d.sommeil ? (d.sommeil.err ? 'erreur' : d.sommeil.nuits + ' nuit' + (d.sommeil.nuits > 1 ? 's' : '')) : '–', d.sommeil && d.sommeil.nuits > 0)}
+    ${ligne('Poids', w.err ? 'erreur' : refusPoids ? 'accès refusé' : w.jours ? w.jours + ' pesée' + (w.jours > 1 ? 's' : '') + ' (jours)' : 'aucune pesée', !!w.jours)}
+    ${refusPoids && html`<p className="sd-a"><b>L’accès au poids est refusé.</b> ${ios ? 'Réglages iPhone › Santé › Accès aux données › Macrolya : active « Poids ».' : 'Touche « Gérer les autorisations » ci-dessus et active « Poids ».'}</p>`}
+    ${!refusPoids && !w.jours && html`<p className="sd-a"><b>Balance connectée :</b> ouvre l’app de ta balance (Renpho Health, Withings, Zepp Life, Fitdays, Silvergear…) et active le partage du poids vers ${ios ? 'Apple Santé' : 'Health Connect'} (parfois en passant par Google Fit ou Samsung Health). Pèse-toi, puis touche « Synchroniser maintenant ».</p>`}
     ${ligne('Autorisations', (d.ok || []).length + ' accordée' + ((d.ok || []).length > 1 ? 's' : '') + ((d.refus || []).length ? ' · ' + d.refus.length + ' refusée' + (d.refus.length > 1 ? 's' : '') : ''), !(d.refus || []).length)}
     ${refusPas && html`<p className="sd-a"><b>L’accès aux pas est refusé.</b> ${ios ? 'Réglages iPhone › Santé › Accès aux données › Macrolya : active « Pas ».' : 'Touche « Gérer les autorisations » ci-dessus et active « Pas ».'}</p>`}
     ${!refusPas && vide && html`<p className="sd-a"><b>${ios ? 'Apple Santé' : 'Health Connect'} ne contient aucun pas.</b> ${ios ? 'Vérifie que ton iPhone ou ta montre enregistre bien les pas dans l’app Santé.' : 'L’app qui compte tes pas doit les partager avec Health Connect :'}</p>`}
