@@ -4261,7 +4261,8 @@ const IC = {
   bolt: ['M13 3 5 13.5h6L10 21l8-10.5h-6z'],
   alert: ['M12 4 2.5 20h19z', 'M12 10v4.5', 'M12 17.4v.2'],
   trash: ['M5 7h14', 'M10 7V4.5h4V7', 'M7 7l1 13h8l1-13'],
-  sparkles: ['M11 4l1.7 4.8L17.5 10.5l-4.8 1.7L11 17l-1.7-4.8L4.5 10.5l4.8-1.7z', 'M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z'],
+  /* « sparkles » = étincelles de l'IA : remplacé par une flèche circulaire neutre (le nom reste, pour ne pas toucher aux appels) */
+  sparkles: ['M20 12a8 8 0 1 1-2.6-5.9', 'M20 4v4.6h-4.6'],
   download: ['M12 4v11', 'M7.5 11l4.5 4.5 4.5-4.5', 'M5 20h14'],
   upload: ['M12 16V5', 'M7.5 9 12 4.5 16.5 9', 'M5 20h14'],
   scale: ['M5 4.5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z', 'M8 10.5a5.5 5.5 0 0 1 8 0', 'M12 11l1.6-2.4'],
@@ -4603,8 +4604,8 @@ function ChartCard({ title, sub, cls, legend, table, children }) {
 /* Mention sous les réponses de l'IA : d'où viennent les conseils, et ce qu'ils ne sont pas. */
 function IaNote({ court }) {
   return html`<p className="ia-note"><${Icon} n="info" s=${14} /><span>${court
-    ? 'Réponses générées par l’IA de Macrolya à partir de tes données et de la littérature scientifique. Ce n’est pas un avis médical.'
-    : 'Analyse générée par l’IA de Macrolya à partir de tes données. Elle s’appuie sur la littérature scientifique en nutrition et en entraînement (études, méta-analyses, recommandations officielles comme celles de l’ANSES) et sur les méthodes de coachs reconnus. Ce n’est ni l’avis d’un coach ou d’un diététicien en personne, ni un avis médical : en cas de doute sur ta santé, parle à un professionnel.'}</span></p>`;
+    ? 'Réponses générées par l’assistant de Macrolya à partir de tes données et de la littérature scientifique. Ce n’est pas un avis médical.'
+    : 'Analyse générée par l’assistant de Macrolya à partir de tes données. Elle s’appuie sur la littérature scientifique en nutrition et en entraînement (études, méta-analyses, recommandations officielles comme celles de l’ANSES) et sur les méthodes de coachs reconnus. Ce n’est ni l’avis d’un coach ou d’un diététicien en personne, ni un avis médical : en cas de doute sur ta santé, parle à un professionnel.'}</span></p>`;
 }
 
 /* ---- 30-ui-dashboard.js ---- */
@@ -4738,11 +4739,11 @@ function BilanSemaine({ date }) {
   const auto = cfg.bilanAuto === true;
   useEffect(() => { if (du && auto && bilanTente !== sem) run(); }, [du, auto]);
   if (date !== Apex.today() || (!dernier && !busy && !err && !du)) return null;
-  const secs = Apex.sectionsBilan(txt || (dernier && dernier.t) || ''), apercu = busy ? 'L’IA lit tes résultats…' : err ? err : du && !auto ? (cfg.bilanAuto == null ? 'Touche pour choisir : automatique ou à la demande' : 'Touche pour générer celui de cette semaine') : secs.length ? secs[0].l[0] : 'Touche pour le générer';
+  const secs = Apex.sectionsBilan(txt || (dernier && dernier.t) || ''), apercu = busy ? 'Lecture de tes résultats…' : err ? err : du && !auto ? (cfg.bilanAuto == null ? 'Touche pour choisir : automatique ou à la demande' : 'Touche pour générer celui de cette semaine') : secs.length ? secs[0].l[0] : 'Touche pour le générer';
   return html`<div className="c12">
     <button type="button" className="bilan-mini" onClick=${() => setVoir(true)}><${Icon} n="sparkles" s=${20} /><span><b>Ton bilan de la semaine</b><small>${apercu}</small></span><${Icon} n="chevR" s=${18} /></button>
     ${voir ? html`<${Sheet} title="Ton bilan de la semaine" onClose=${() => setVoir(false)}>
-      <p className="mut" aria-live="polite">${busy ? 'L’IA lit tes résultats…' : dernier ? 'Écrit le ' + dMid(dernier.d) + (auto ? ' · un nouveau chaque semaine' : '') : 'Écrit par l’IA à partir de tes résultats'}</p>
+      <p className="mut" aria-live="polite">${busy ? 'Lecture de tes résultats…' : dernier ? 'Écrit le ' + dMid(dernier.d) + (auto ? ' · un nouveau chaque semaine' : '') : 'Écrit à partir de tes résultats'}</p>
       ${secs.map((x, k) => html`<details key=${x.t} className=${cx('bilan-s', k === 0 && 'une')} open=${k === 0}><summary>${x.t}</summary><ul>${x.l.map((l, n) => html`<li key=${n}>${l}</li>`)}</ul></details>`)}
       ${err ? html`<div className="note"><${Icon} n="alert" /><div><span>${err}</span></div></div>` : null}
       ${cfg.bilanAuto == null && !busy ? html`<div className="note"><${Icon} n="sparkles" /><div><span>Recevoir ce bilan tout seul chaque semaine ? L’app enverrait alors à l’IA (Google) tes données de suivi : poids, repas, séances, sommeil, pas, jusqu’à 6 semaines.</span><div className="row"><button type="button" className="btn sm pri" onClick=${() => Store.patch('cfg', null, { bilanAuto: true })}>Oui, chaque semaine</button><button type="button" className="btn sm ghost" onClick=${() => Store.patch('cfg', null, { bilanAuto: false })}>Non</button></div></div></div>` : null}
@@ -4804,10 +4805,18 @@ function Avent({ onClose }) {
         ${x.fait ? html`<button type="button" className=${cx('btn sm', !actif && 'pri')} aria-label=${(actif ? 'Retirer ' : x.type === 'theme' ? 'Appliquer ' : 'Porter ') + x.nom} onClick=${() => Store.patch('cfg', null, x.type === 'theme' ? { theme: actif ? '' : x.id } : { badge: actif ? '' : x.id })}>${actif ? 'Retirer' : x.type === 'theme' ? 'Appliquer' : 'Porter'}</button>` : html`<small>${x.regle}<br />${x.n} / ${x.but}</small>`}</li>`; })}</ul>
   <//>`;
 }
+/* Après l'accueil express : propose le questionnaire complet (sports, points faibles, compléments, IA) une fois le plan en main. */
+function AffinerPlan() {
+  const cfg = useStore().cfg();
+  if (!(cfg.q && cfg.q.rapide) || cfg.affinerNon) return null;
+  return html`<div className="c12 note acc"><${Icon} n="sparkles" /><div><span><b>Affine ton plan</b> : sports, points faibles, compléments, repas. Environ 2 minutes, pour un programme sur mesure.</span>
+    <div className="row"><button type="button" className="btn sm pri" onClick=${() => Store.patch('cfg', null, { onboarded: false })}>Affiner mon plan</button><button type="button" className="btn sm ghost" onClick=${() => Store.patch('cfg', null, { affinerNon: true })}>Plus tard</button></div></div></div>`;
+}
 function Dashboard({ date, go, setDate }) {
   return html`<div>
     <div className="view-h"><h1>${dLong(date)}</h1></div>
     <div className="grid">
+      <${AffinerPlan} />
       <div className="c12"><${WeekStrip} date=${date} setDate=${setDate} /></div>
       <${Hero} date=${date} go=${go} />
       <${PhaseBandeau} date=${date} cls="c12" />
@@ -4874,7 +4883,7 @@ function DebriefCard({ date, go, onEdit, photos }) {
     ${photos != null && (photos < POSES.length ? html`<button type="button" className="dbp" onClick=${onEdit}><${Icon} n="camera" s=${18} /><span><b>Jour photos · ${photos} / ${POSES.length}</b><small>Face, profil, dos, avant de manger</small></span><${Icon} n="chevR" s=${16} /></button>`
       : html`<div className="dbp ok"><${Icon} n="check" s=${18} /><span><b>Photos de la semaine faites</b><small>Comparatif dans l’onglet Analyse</small></span></div>`)}
     ${j.coach && j.coach.correction && html`<div className="note acc"><${Icon} n="sparkles" /><div><span><b>Coach :</b> ${j.coach.correction}</span></div></div>`}
-    ${sample && html`<button type="button" className="btn wide" disabled=${busy} onClick=${run}><${Icon} n="sparkles" s=${18} />${busy ? 'L’IA analyse…' : ia ? 'Refaire le debrief IA' : 'Debrief personnalisé par l’IA'}</button>`}
+    ${sample && html`<button type="button" className="btn wide" disabled=${busy} onClick=${run}><${Icon} n="sparkles" s=${18} />${busy ? 'L’assistant analyse…' : ia ? 'Refaire le debrief' : 'Debrief personnalisé par l’assistant'}</button>`}
     ${ia && html`<div className="note acc"><${Icon} n="sparkles" /><div><span className="pre" style=${{ color: 'var(--ink)' }}>${ia}</span></div></div><${IaNote} />`}
     ${err && html`<div className="note"><${Icon} n="alert" /><div><span>${err}</span></div></div>`}
   <//>`;
@@ -5205,9 +5214,9 @@ function FoodLibSheet({ onClose, onAdded }) {
   const del = id => { const a = Object.assign({}, Store.cfg().aliments); delete a[id]; Store.patch('cfg', null, { aliments: a }); };
   const set = p => setX(Object.assign({}, x, p));
   return html`<${Sheet} title="Ma bibliothèque d’aliments" onClose=${onClose}>
-    <p className="sec" style=${{ fontSize: 13 }}>Ajoute un aliment ou un plat : ${sample ? 'l’IA estime ses macros. ' : ''}Il est proposé dans la recherche et l’IA l’utilise en priorité dans tes menus.</p>
+    <p className="sec" style=${{ fontSize: 13 }}>Ajoute un aliment ou un plat : ${sample ? 'l’assistant estime ses macros. ' : ''}Il est proposé dans la recherche et l’assistant l’utilise en priorité dans tes menus.</p>
     <label className="fld" htmlFor="fl-n"><span className="fld-l">Aliment ou plat</span><input id="fl-n" className="inp" type="text" maxLength="200" placeholder="ex. Skyr vanille Danone, poulet tikka maison, barre Barebells caramel" value=${txt} onChange=${e => setTxt(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter') est(); }} /></label>
-    <div className="row">${sample && html`<button type="button" className="btn pri grow" disabled=${busy || !txt.trim()} onClick=${est}><${IAIcon} busy=${busy} />${busy ? 'L’IA estime…' : 'Estimer avec l’IA'}</button>`}
+    <div className="row">${sample && html`<button type="button" className="btn pri grow" disabled=${busy || !txt.trim()} onClick=${est}><${IAIcon} busy=${busy} />${busy ? 'Estimation…' : 'Estimer les macros'}</button>`}
       <button type="button" className="btn" onClick=${manuel}>Saisir à la main</button></div>
     ${err && html`<div className="note"><${Icon} n="alert" /><div><span>${err}</span></div></div>`}
     ${x && html`<div className="note acc"><${Icon} n="sparkles" /><div>
@@ -5291,7 +5300,7 @@ function AddSheet({ foods, title, onAdd, onClose }) {
   const aiTot = ai.res ? ai.res.items.reduce((t, it) => Apex.add(t, Apex.mac(it, foods)), Apex.Z()) : null;
   return html`<${Sheet} title=${title} onClose=${onClose}>
     ${sample && html`<div className="ai-box">
-      <label className="fld" htmlFor="ai-txt"><span className="fld-l"><${Icon} n="sparkles" s=${14} /> Décris ou prends en photo, l’IA calcule</span>
+      <label className="fld" htmlFor="ai-txt"><span className="fld-l"><${Icon} n="sparkles" s=${14} /> Décris ou prends en photo, l’assistant calcule</span>
         <textarea id="ai-txt" className="inp" rows="2" placeholder=${voix.rec === 'listening' ? (voix.part || 'Je t’écoute… dis ce que tu as mangé') : voix.rec === 'processing' ? 'Je transcris…' : 'ex. 2 tranches de pain complet, 1 œuf, du fromage, ou « pizza 4 fromages, 2 parts »'} value=${ai.txt} maxLength="600" onChange=${e => setAi(Object.assign({}, ai, { txt: e.target.value }))} aria-label="Décris le repas à estimer"></textarea></label>
       <div className="row ai-act">
         <label className=${cx('btn grow', ai.busy && 'dis')} htmlFor="ai-photo" aria-disabled=${ai.busy} title="Prendre une photo"><${Icon} n="camera" s=${18} />${ai.busy && img ? 'Analyse de la photo…' : (() => { const qq = AI.quota && AI.quota(); return qq && qq.phl && !qq.pro ? 'Photo · ' + Math.max(0, qq.phl - (qq.ph || 0)) + ' / ' + qq.phl : 'Photo'; })()}</label>
@@ -5301,7 +5310,7 @@ function AddSheet({ foods, title, onAdd, onClose }) {
         <${MicBtn} d=${voix} label="Dicter ton repas" />
         <button type="button" className="btn pri grow" disabled=${ai.busy || !ai.txt.trim()} onClick=${() => { setImg(null); estimate(null); }}><${IAIcon} busy=${ai.busy} />${ai.busy ? (ai.retry ? 'Nouvel essai…' : 'Estimation…') : 'Estimer'}</button>
       </div>
-      <p className="pf-hint" style=${{ margin: 0 }}>Photo de ton assiette, d’un emballage ou de ton ticket (Burger King, McDo…), ou 🎤 dis simplement ce que tu as mangé : l’IA compte tout. 3 photos par jour en gratuit, 30 en Pro. Ajoute un mot dans la case si besoin (« sans sauce », « grande frite »).</p>
+      <p className="pf-hint" style=${{ margin: 0 }}>Photo de ton assiette, d’un emballage ou de ton ticket (Burger King, McDo…), ou 🎤 dis simplement ce que tu as mangé : l’assistant compte tout. 3 photos par jour en gratuit, 30 en Pro. Ajoute un mot dans la case si besoin (« sans sauce », « grande frite »).</p>
       ${ai.err && html`<div className="note"><${Icon} n="alert" /><div><span>${ai.err}</span></div></div>`}
       ${ai.res && html`<div className="note acc"><${Icon} n="sparkles" /><div>
         <span><b>${f0(aiTot.k)} kcal</b> · ${macTxt(aiTot)} · ${ai.res.items.length} aliment${ai.res.items.length > 1 ? 's' : ''}</span>
@@ -5326,7 +5335,7 @@ function AddSheet({ foods, title, onAdd, onClose }) {
     <div className="lst">
       ${list.length ? list.slice(0, 120).map(f => { const x = Apex.mac({ a: f.id, q: f.d || (f.u ? 1 : 100) }, foods); return html`<button key=${f.id} type="button" onClick=${() => pick(f)}>
         <div><b>${f.n}</b><span>${fq(f.d || (f.u ? 1 : 100))} ${unitOf(f)} · ${macTxt(x)}${f.etq ? ' · à caler sur l’étiquette' : f.cq ? ' · Ciqual (ANSES)' : f.est ? ' · valeur moyenne' : ''}</span></div><em>${f0(x.k)}<small>kcal</small></em></button>`; })
-      : html`<div className="empty" style=${{ padding: 14 }}>Rien dans la base. ${sample ? 'Décris-le plus haut, l’IA estime.' : 'Utilise la saisie manuelle ci-dessous.'}</div>`}
+      : html`<div className="empty" style=${{ padding: 14 }}>Rien dans la base. ${sample ? 'Décris-le plus haut, l’assistant estime.' : 'Utilise la saisie manuelle ci-dessous.'}</div>`}
       ${list.length > 120 && html`<p className="mut" style=${{ fontSize: 12, padding: '4px 2px' }}>${list.length - 120} autres résultats : précise ta recherche (ex. « kebab », « mcdo », « tajine »).</p>`}
     </div><//>`}
     <details className="more"><summary>Saisie manuelle des macros</summary><div className="stack">
@@ -5382,7 +5391,7 @@ function ImportMenuSheet({ onClose, jour }) {
     Object.keys(noms).forEach(k => { if (noms[k].sur) corr[k] = noms[k].sur; else liste.push(Object.assign({ k }, noms[k])); });
     let iaErr = '';
     if (liste.length && sample) {
-      setBusy('L’IA reconnaît ' + liste.length + ' aliment' + (liste.length > 1 ? 's' : '') + '…');
+      setBusy('L’assistant reconnaît ' + liste.length + ' aliment' + (liste.length > 1 ? 's' : '') + '…');
       if (ctl.current) ctl.current.abort(); ctl.current = new AbortController();
       let vus = 0;
       for (let d = 0; d < liste.length; d += 20) { // par paquets de 20 : réponse courte, moins de risque d'être coupée
@@ -5393,7 +5402,7 @@ function ImportMenuSheet({ onClose, jour }) {
           lot.forEach((x, i) => { const r = m[i]; if (!r) return; vus++; if (r.id) corr[x.k] = foods[r.id]; else if (r.neuf) { const id = 'u_' + Apex.uid(), fd = Apex.alimentNeuf(id, r.neuf, x.unite); neufs[id] = fd; corr[x.k] = fd; } });
         } catch (e) { if (e && e.code === 'cancelled') return; iaErr = aiErr(e); }
       }
-      if (!vus && !iaErr) iaErr = 'l’IA n’a pas répondu dans le bon format, réessaie.';
+      if (!vus && !iaErr) iaErr = 'l’assistant n’a pas répondu dans le bon format, réessaie.';
     }
     const foods2 = Object.assign({}, foods, neufs), b = Apex.construireSemaine(menu, corr, foods2);
     const recap = Object.keys(noms).map(k => ({ nom: noms[k].nom, f: corr[k] || null, neuf: !!(corr[k] && neufs[corr[k].id]) }));
@@ -5426,7 +5435,7 @@ function ImportMenuSheet({ onClose, jour }) {
       <p className="mut" style=${{ fontSize: 13 }}>${jour ? 'Colle ton menu de la journée : un repas par ligne avec les aliments et les quantités. Tes quantités sont gardées exactement, les repas déjà mangés aussi.' : 'Colle ton menu de la semaine tel quel : un jour par ligne, puis un repas par ligne avec les aliments et les quantités. Tes quantités sont gardées exactement.'}</p>
       <textarea id="imp-menu" className="inp im-txt" rows="12" placeholder=${jour ? EX_JOUR : EX_MENU} value=${txt} onChange=${e => setTxt(e.target.value)} aria-label="Menu de la semaine à importer"></textarea>
       ${err && html`<div className="note"><${Icon} n="alert" /><div><span>${err}</span></div></div>`}
-      ${!sample && html`<div className="note"><${Icon} n="info" /><div><span>Active l’IA (Paramètres › Intelligence artificielle) pour reconnaître les produits de marque et les aliments absents de la base.</span></div></div>`}
+      ${!sample && html`<div className="note"><${Icon} n="info" /><div><span>Active l’assistant (Paramètres › Intelligence artificielle) pour reconnaître les produits de marque et les aliments absents de la base.</span></div></div>`}
       <button type="button" className="btn pri wide" disabled=${!!busy || !txt.trim()} onClick=${analyser}><${Icon} n="sparkles" s=${18} />${busy || 'Lire mon menu'}</button>
     <//>`}
     ${res && html`<${React.Fragment}>
@@ -5434,7 +5443,7 @@ function ImportMenuSheet({ onClose, jour }) {
         ${res.semaine[d].map(m => html`<div key=${m.id} className="im-m"><b>${m.nom}${m.h ? ' · ' + m.h : ''}</b><span>${m.items.map(it => { const fd = res.foods2[it.a]; return fd ? (fd.u ? fd.n + ' ×' + fq(it.q) : qteTxt(it, fd) + ' ' + fd.n) : ''; }).join(', ')}</span></div>`)}</details>`; })}</div>
       <details className="im-rec"><summary>Aliments reconnus (${res.recap.filter(x => x.f).length} / ${res.recap.length})</summary>
         ${res.recap.map(x => html`<div key=${x.nom} className=${cx('im-r', !x.f && 'ko')}><span>${x.nom}</span><b>${x.f ? x.f.n : 'non reconnu'}</b>${x.neuf && html`<em>nouveau · ${f0(x.f.k)} kcal/100 g</em>`}</div>`)}</details>
-      ${res.manquants.length > 0 && html`<div className="note"><${Icon} n="alert" /><div><span>${res.manquants.length} aliment${res.manquants.length > 1 ? 's' : ''} non reconnu${res.manquants.length > 1 ? 's' : ''}, ignoré${res.manquants.length > 1 ? 's' : ''} : ${res.manquants.slice(0, 6).join(' ; ')}${res.manquants.length > 6 ? '…' : ''}. ${res.iaErr ? 'IA : ' + res.iaErr : res.sansIA ? 'Active l’IA pour les reconnaître.' : 'Ajoute-les ensuite dans le repas.'}</span></div></div>`}
+      ${res.manquants.length > 0 && html`<div className="note"><${Icon} n="alert" /><div><span>${res.manquants.length} aliment${res.manquants.length > 1 ? 's' : ''} non reconnu${res.manquants.length > 1 ? 's' : ''}, ignoré${res.manquants.length > 1 ? 's' : ''} : ${res.manquants.slice(0, 6).join(' ; ')}${res.manquants.length > 6 ? '…' : ''}. ${res.iaErr ? 'Assistant : ' + res.iaErr : res.sansIA ? 'Active l’assistant pour les reconnaître.' : 'Ajoute-les ensuite dans le repas.'}</span></div></div>`}
       ${jour ? html`<div className="row"><button type="button" className="btn ghost" onClick=${() => setRes(null)}>Modifier le texte</button><button type="button" className="btn pri grow" disabled=${!ordre.length} onClick=${enregistrerJour}><${Icon} n="check" s=${18} />Mettre ce menu ${jour === Apex.today() ? 'aujourd’hui' : 'ce jour-là'}</button></div>` : html`<${React.Fragment}>
       <label className="chk-l" htmlFor="im-rempl"><input id="im-rempl" type="checkbox" checked=${rempl} onChange=${e => setRempl(e.target.checked)} /><span>Remplir aussi les 7 prochains jours <small>(sauf les jours où un repas est déjà coché)</small></span></label>
       <p className="mut" style=${{ fontSize: 12 }}>Enregistré comme « Ma semaine » : chaque jour, « Charger mon menu » reprend ces repas avec tes quantités. Les jours absents du menu ne changent pas.</p>
@@ -5474,7 +5483,7 @@ function FrigoSheet({ date, onClose }) {
         return items.length ? { nom: String(x.nom || repas).slice(0, 60), recette: String(x.recette || '').slice(0, 300), items, t: items.reduce((t, it) => Apex.add(t, Apex.mac(it, foods)), Apex.Z()) } : null;
       }).filter(Boolean);
       if (!idees.length) setErr('Pas assez d’ingrédients reconnus pour un repas. Ajoute ce que tu as (ex. « œufs, riz, courgettes »), ou une photo plus nette.'); else setRes(idees);
-    } catch (e) { setErr(e && e.code === 'trop_lourd' ? 'Photo illisible : réessaie avec une autre.' : aiMsg(e) || 'L’IA n’a pas répondu. Réessaie.'); }
+    } catch (e) { setErr(e && e.code === 'trop_lourd' ? 'Photo illisible : réessaie avec une autre.' : aiMsg(e) || 'L’assistant n’a pas répondu. Réessaie.'); }
     setBusy(false);
   };
   const ajouter = x => {
@@ -5483,7 +5492,7 @@ function FrigoSheet({ date, onClose }) {
     toast('« ' + x.nom + ' » ajouté à ta journée'); onClose();
   };
   return html`<${Sheet} title="Avec ce que j’ai" onClose=${onClose}>
-    ${!sample ? html`<div className="note"><${Icon} n="alert" /><div><span>Active l’IA dans Paramètres pour utiliser cette fonction.</span></div></div>`
+    ${!sample ? html`<div className="note"><${Icon} n="alert" /><div><span>Active l’assistant dans Paramètres pour utiliser cette fonction.</span></div></div>`
     : !res ? html`<${React.Fragment}>
       <div className="ia-reste"><span>Il te reste</span><b>${f0(Math.max(0, reste.kcal))} kcal</b><small>P ${reste.p} · G ${reste.g} · L ${reste.l} · ce repas ≈ ${vise.k} kcal</small></div>
       <div className="chips">${REPAS_H.map(r => html`<button key=${r[0]} type="button" className="chip" aria-pressed=${repas === r[0]} onClick=${() => setRepas(r[0])}>${r[0]}</button>`)}</div>
@@ -5495,9 +5504,9 @@ function FrigoSheet({ date, onClose }) {
         <label className=${cx('btn ai-gal', busy && 'dis')} htmlFor="frigo-gal" aria-label="Choisir une photo dans la galerie"><${Icon} n="upload" s=${18} /></label>
         <input id="frigo-gal" className="sr" type="file" accept="image/*" disabled=${busy} onChange=${e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) { setImg(f); lancer(f); } }} />
         <${MicBtn} d=${voix} label="Dicter ce que tu as" />
-        <button type="button" className="btn pri grow" disabled=${busy || !txt.trim()} onClick=${() => { setImg(null); lancer(null); }}><${IAIcon} busy=${busy && !img} />${busy && !img ? 'L’IA cuisine…' : 'Trouver un repas'}</button>
+        <button type="button" className="btn pri grow" disabled=${busy || !txt.trim()} onClick=${() => { setImg(null); lancer(null); }}><${IAIcon} busy=${busy && !img} />${busy && !img ? 'Préparation…' : 'Trouver un repas'}</button>
       </div>
-      <p className="pf-hint" style=${{ margin: 0 }}>Écris ce que tu as, ou prends en photo ton frigo, ton placard ou ton congélo : l’IA te propose 2 repas faisables tout de suite.</p>
+      <p className="pf-hint" style=${{ margin: 0 }}>Écris ce que tu as, ou prends en photo ton frigo, ton placard ou ton congélo : l’assistant te propose 2 repas faisables tout de suite.</p>
       ${err && html`<div className="note"><${Icon} n="alert" /><div><span>${err}</span></div></div>`}<//>`
     : html`<div className="stack">${res.map((x, i) => html`<div key=${i} className="frigo-i"><div className="row sb"><b>${x.nom}</b><em>${f0(x.t.k)} kcal</em></div>
         <span className="mut">P ${f0(x.t.p)} · G ${f0(x.t.g)} · L ${f0(x.t.l)}</span>
@@ -5542,7 +5551,7 @@ function PlanCard({ cfg, date, onIA, onIAJour, onLib, onImp, onFrigo }) {
   const mode = cfg.repasMode === 'perso' || cfg.repasMode === 'programme' ? 'perso' : 'libre', pesee = cfg.repasPesee !== false, setCfg = p => Store.patch('cfg', null, p);
   const nSem = cfg.repasSemaine ? Object.keys(cfg.repasSemaine).length : 0, base = cfg.repasProg || Apex.programmeConseille(cfg);
   const rj = ((useStore().get().journal[date] || {}).repas || []).filter(m => (m.items || []).length), mangeJ = rj.some(m => m.ok);
-  const iaJour = mangeJ ? 'L’IA complète ma journée' : rj.length ? 'L’IA refait ma journée' : 'L’IA fait ma journée';
+  const iaJour = mangeJ ? 'Complète ma journée' : rj.length ? 'Refais ma journée' : 'Compose ma journée';
   const iaJourSous = mangeJ ? 'Garde ce que tu as mangé, propose le reste selon tes macros et ta séance' : 'Selon tes macros, ta séance et l’heure';
   /* ancien mode « Menus faits » : devient une fois pour toutes « Ma semaine » à partir du menu choisi */
   useEffect(() => { if (cfg.repasMode === 'programme') setCfg({ repasMode: 'perso', repasSemaine: cfg.repasSemaine || Apex.semaineDepuis(cfg, base) }); }, [cfg.repasMode]);
@@ -5555,8 +5564,8 @@ function PlanCard({ cfg, date, onIA, onIAJour, onLib, onImp, onFrigo }) {
     <div className="tg tg-plan">
       ${(() => { /* mêmes 5 cases dans les deux modes ; seule la première change (journée ou semaine) */
         const tJour = tuile('sparkles', iaJour, iaJourSous, onIAJour, mode === 'libre' && 'pri');
-        const tSem = tuile('clock', html`${nSem ? 'L’IA refait ma semaine' : 'L’IA fait ma semaine'} <${ProTag} />`, 'Sept jours calés sur tes macros et tes séances', onIA, mode === 'perso' && 'pri');
-        const tFrigo = tuile('note', html`Avec ce que j’ai <${ProTag} />`, 'Frigo, placard, congélo : l’IA te fait un repas', onFrigo);
+        const tSem = tuile('clock', html`${nSem ? 'Refais ma semaine' : 'Compose ma semaine'} <${ProTag} />`, 'Sept jours calés sur tes macros et tes séances', onIA, mode === 'perso' && 'pri');
+        const tFrigo = tuile('note', html`Avec ce que j’ai <${ProTag} />`, 'Frigo, placard, congélo : l’assistant te fait un repas', onFrigo);
         if (mode === 'libre') return html`<${React.Fragment}>${tJour}${tFrigo}
           ${tuile('note', 'Coller mon menu du jour', 'Ta journée écrite, repas par repas', () => onImp(true))}
           ${tuile('utensils', 'Menu tout fait du jour', 'Un style de journée, calé sur tes macros', () => setFaits('jour'))}
@@ -5614,13 +5623,13 @@ function MenuIASheet({ onClose, jour }) {
         const demande = p => iaEssais(signal => sample.json(p, { modelTier: 'default', cache: false, maxTokens: 6144, signal }), 20000, () => setRetry(true)); // menu du jour normal ≈ 3 s
         let v = Apex.menuJourIA(await demande(prompt), cfg, reste, Apex.dow(jour), opts);
         if (!v) { setRetry(true); v = Apex.menuJourIA(await demande(prompt + '\n\nRAPPEL : réponds uniquement avec l’objet JSON demandé, chaque repas avec au moins un aliment de la liste ou un plat chiffré.'), cfg, reste, Apex.dow(jour), opts); }
-        if (!v) setErr('La proposition de l’IA était incomplète. Relance, ou reformule ta demande.'); else setRes(v);
+        if (!v) setErr('La proposition de l’assistant était incomplète. Relance, ou reformule ta demande.'); else setRes(v);
       } else {
         const prompt = Apex.promptMenuSemaine({ cfg, repas, contraintes: txt, recents, refus: refus.current });
         const demande = p => iaEssais(signal => sample.json(p, { modelTier: 'default', cache: false, maxTokens: 8192, signal }), 45000, () => setRetry(true));
         let v = Apex.validerMenuSemaine(await demande(prompt), cfg, opts);
         if (!v) { setRetry(true); v = Apex.validerMenuSemaine(await demande(prompt + '\n\nRAPPEL : réponds uniquement avec l’objet JSON demandé, les 7 jours remplis.'), cfg, opts); }
-        if (!v) setErr('La proposition de l’IA était incomplète. Relance, ou simplifie ta demande.');
+        if (!v) setErr('La proposition de l’assistant était incomplète. Relance, ou simplifie ta demande.');
         else setRes(Object.assign({ manquants: v.manquants }, Apex.etalonnerSemaine(cfg, v.semaine, opts)));
       }
     } catch (e) { setErr(aiMsg(e) || 'Échec de la demande. Réessaie.'); }
@@ -5635,15 +5644,15 @@ function MenuIASheet({ onClose, jour }) {
     Store.patch('cfg', null, { repasMode: 'perso', repasSemaine: res.semaine }); toast('Ta semaine est prête. Charge le menu de chaque jour dans l’onglet Repas.'); onClose();
   };
   const t = day && res ? (res.tot || res.meals.reduce((s, m) => Apex.add(s, Apex.totMeal(m, foods)), Apex.Z())) : null;
-  const titre = day ? (manges.length ? 'L’IA complète ma journée' : meals.some(m => (m.items || []).length) ? 'L’IA refait ma journée' : 'L’IA fait ma journée') : 'L’IA fait ma semaine';
+  const titre = day ? (manges.length ? 'Complète ma journée' : meals.some(m => (m.items || []).length) ? 'Refais ma journée' : 'Compose ma journée') : 'Compose ma semaine';
   const semExiste = !day && !!(Store.cfg().repasSemaine && Object.keys(Store.cfg().repasSemaine).length);
   const prevus = day ? ((Store.get().journal[jour] || {}).repas || []).filter(m => !m.ok && m.items && m.items.length).length : 0;
   return html`<${Sheet} title=${titre} onClose=${onClose}>
-    ${!sample ? html`<div className="note"><${Icon} n="alert" /><div><span><b>L’IA n’est pas connectée.</b> Active-la dans Paramètres › IA, ou compose tes repas toi-même.</span></div></div>`
+    ${!sample ? html`<div className="note"><${Icon} n="alert" /><div><span><b>L’assistant n’est pas activé.</b> Active-le dans Paramètres › IA, ou compose tes repas toi-même.</span></div></div>`
     : !res ? html`<${React.Fragment}>
       ${day ? html`<div className="ia-reste"><span>${manges.length ? 'Il te reste' : 'Objectif du ' + dMid(jour)}</span><b>${f0(Math.max(0, reste.kcal))} kcal</b><small>P ${reste.p} · G ${reste.g} · L ${reste.l}${manges.length ? ' · ' + manges.length + ' repas déjà mangé' + (manges.length > 1 ? 's' : '') + ', gardé' + (manges.length > 1 ? 's' : '') : ''}${seanceEtat === 'passee' ? ' · séance faite : on mise sur la récup' : seanceEtat === 'avenir' ? ' · séance à ' + seanceO.h + ' : repas placés autour' : ''}</small></div>`
-      : html`<p className="sec" style=${{ fontSize: 13 }}>L’IA compose les 7 jours, l’app calcule les quantités sur tes macros.</p>`}
-      ${day && reste.kcal < 150 && html`<div className="note"><${Icon} n="info" /><div><span>Ton objectif du jour est déjà atteint : l’IA proposera des idées très légères.</span></div></div>`}
+      : html`<p className="sec" style=${{ fontSize: 13 }}>L’assistant compose les 7 jours, l’app calcule les quantités sur tes macros.</p>`}
+      ${day && reste.kcal < 150 && html`<div className="note"><${Icon} n="info" /><div><span>Ton objectif du jour est déjà atteint : l’assistant proposera des idées très légères.</span></div></div>`}
       <div className="stack"><span className="fld-l">${day ? 'Repas à composer' : 'Repas par jour'}<b>${repas}</b></span><div className="chips">${(day ? [1, 2, 3, 4, 5].filter(n => n <= Math.max(dispo, 2)) : [2, 3, 4, 5, 6]).map(n => html`<button key=${n} type="button" className="chip" aria-pressed=${repas === n} onClick=${() => setRepas(n)}>${n}</button>`)}</div></div>
       ${salle && html`<div className="pf-c"><${HeureSeance} id="menu-hs" label="À quelle heure est ta séance aujourd’hui ?" aide="Pour aujourd’hui seulement. « Ça varie » : repas sans placement autour de la séance." value=${hS} onPick=${setHS} /></div>`}
       ${day && html`<p className="sec" style=${{ fontSize: 13 }} aria-live="polite"><b>Tes repas :</b> ${Apex.horairesJour(heure(), repas, seanceO).map(x => x[0] + ' ' + x[1].replace(':', ' h ').replace(/ h 00$/, ' h')).join(' · ')}</p>`}
@@ -5652,8 +5661,8 @@ function MenuIASheet({ onClose, jour }) {
         <textarea id="menu-txt" className="inp" maxLength="700" rows="3" placeholder=${day ? 'ex. resto japonais ce soir, je veux un burger ce midi, que des plats froids, pas le temps de cuisiner…' : 'ex. cantine le midi, séance à 18 h, vendredi soir resto, cuisine du monde, petit budget…'} value=${txt} onChange=${e => setTxt(e.target.value)}></textarea></label>
       <div className="chips">${IDEES.map(p => html`<button key=${p} type="button" className="chip" onClick=${() => ajoute(p)}>${p}</button>`)}</div>
       ${err && html`<div className="note"><${Icon} n="alert" /><div><span>${err}</span></div></div>`}
-      <button type="button" className="btn pri wide" disabled=${busy} onClick=${() => run(false)}><${IAIcon} busy=${busy} />${busy ? (retry ? 'L’IA est chargée, nouvel essai…' : day ? 'L’IA compose ta journée…' : 'L’IA compose ta semaine (≈ 30 s)…') : day ? 'Composer ma journée' : 'Générer ma semaine'}</button>
-      <p className="mut" style=${{ fontSize: 12 }}>${day ? 'Une demande d’IA. Les repas déjà cochés restent ; les autres sont remplacés.' : 'Une demande d’IA. Remplace « Ma semaine » ; tes journées saisies ne changent pas.'} Menus variés : l’IA évite tes plats des derniers jours.</p>
+      <button type="button" className="btn pri wide" disabled=${busy} onClick=${() => run(false)}><${IAIcon} busy=${busy} />${busy ? (retry ? 'Service chargé, nouvel essai…' : day ? 'Composition de ta journée…' : 'L’assistant compose ta semaine (≈ 30 s)…') : day ? 'Composer ma journée' : 'Générer ma semaine'}</button>
+      <p className="mut" style=${{ fontSize: 12 }}>${day ? 'Une seule demande. Les repas déjà cochés restent ; les autres sont remplacés.' : 'Une seule demande. Remplace « Ma semaine » ; tes journées saisies ne changent pas.'} Menus variés : l’assistant évite tes plats des derniers jours.</p>
     <//>` : day ? html`<${React.Fragment}>
       <div className="row sb"><${Pill} st="good">Journée prête<//><span className="mut" style=${{ fontSize: 12 }}>${t ? '≈ ' + f0(t.k) + ' kcal · P ' + f0(t.p) + ' · G ' + f0(t.g) + ' · L ' + f0(t.l) : ''}${reste.kcal > 0 ? ' / ' + f0(reste.kcal) + ' restants' : ''}</span></div>
       ${manges.length > 0 && html`<p className="mut" style=${{ fontSize: 12 }}>Déjà mangé, gardé : ${manges.map(m => m.nom).join(', ')}.</p>`}
@@ -5778,8 +5787,6 @@ function Repas({ date }) {
           ${man && html`<div className="note"><${Icon} n="info" /><div><span>Ce bilan vient du check-in. Les repas cochés ne comptent pas tant qu’il est actif.</span>
             <${Confirm} label="Revenir au planner" sure="Effacer le bilan saisi ?" onYes=${() => Store.patch('journal', date, { date, man: null })} /></div></div>`}
         <//>
-        <${PlanCard} cfg=${cfg} date=${date} onWeek=${setWk} onIA=${() => (estPro() ? setIa(true) : ouvrirPro())} onIAJour=${() => setIaJ(true)} onLib=${() => setLib(true)} onImp=${j => setImp(j ? 'jour' : true)} onFrigo=${() => (estPro() ? setFrigo(true) : ouvrirPro())} />
-        <${RecettesCard} date=${date} />
         <${Card} title="Repas" right=${html`<button type="button" className="btn sm" onClick=${addMeal}><${Icon} n="plus" s=${16} />Ajouter</button>`}>
           ${!man && vide && html`<div className="rp-nb"><span>Repas par jour</span><div className="chips">${[2, 3, 4, 5, 6].map(n => html`<button key=${n} type="button" className="chip" aria-pressed=${repasNb(cfg) === n} onClick=${() => setNb(n)}>${n}</button>`)}</div></div>`}
           ${vide && mode !== 'libre' && !man && html`<div className="note acc"><${Icon} n="utensils" /><div><span>${mode === 'perso' && !semOk ? 'Remplis tes repas, ou charge le menu de base puis enregistre-le pour les ' + jourNom + 's.' : 'Remplis tes repas toi-même, ou charge le menu du ' + jourNom + ' calé sur ' + f0(c.kcal) + ' kcal.'}</span><button type="button" className="btn sm pri" onClick=${gen}><${Icon} n="utensils" s=${16} />${mode === 'perso' && semOk ? 'Charger mon menu du ' + jourNom : 'Charger le menu du ' + jourNom}</button></div></div>`}
@@ -5799,6 +5806,8 @@ function Repas({ date }) {
           ${meals.length > 0 && mode === 'programme' && html`<div className="row sb"><span className="mut" style=${{ fontSize: 12 }}>Plan type ${c.statut} : ${tplOk ? 'le tien' : 'par défaut'}</span>
             <div className="row"><button type="button" className="btn sm ghost" onClick=${saveTpl}>Enregistrer comme plan type</button>${tplOk && html`<${Confirm} label="Rétablir" sure="Rétablir le défaut ?" cls="ghost" onYes=${resetTpl} />`}</div></div>`}
         <//>
+        <${PlanCard} cfg=${cfg} date=${date} onWeek=${setWk} onIA=${() => (estPro() ? setIa(true) : ouvrirPro())} onIAJour=${() => setIaJ(true)} onLib=${() => setLib(true)} onImp=${j => setImp(j ? 'jour' : true)} onFrigo=${() => (estPro() ? setFrigo(true) : ouvrirPro())} />
+        <${RecettesCard} date=${date} />
         ${j.repasTxt && html`<${Card} title="Journal du jour" sub="Texte repris du QG Sèche"><div className="pre">${j.repasTxt}</div><//>`}
       </div>
       <div className="c5 stack" style=${{ gap: 14, alignContent: 'start' }}>
@@ -5977,12 +5986,14 @@ function MusclesSeance({ date }) {
   const prim = Object.keys(dir).sort((a, b) => dir[b] - dir[a]), sec = Object.keys(ind).filter(k => !dir[k]).sort((a, b) => ind[b] - ind[a]), top = Math.max.apply(null, prim.map(k => dir[k]).concat(1));
   if (!prim.length) return html`<${Card} title="Muscles de la séance" sub=${se ? se.type : type}><div className="empty"><span>Aucun exercice dans cette séance.</span></div><//>`;
   return html`<${Card} title="Muscles de la séance" sub=${(se ? se.type : type || 'Séance libre') + ' · ' + prim.length + ' muscle' + (prim.length > 1 ? 's' : '')}>
+    <details className="more"><summary>Voir le schéma et les séries par muscle</summary>
     <div className="mfig-lg"><${MuscleFig} m=${prim} s=${sec} h=${280} both /><span><i style=${{ background: 'var(--acc-hi)' }}></i>Travaillés${sec.length ? html` · <i style=${{ background: 'color-mix(in oklab, var(--acc-hi) 42%, #52625e)' }}></i>Sollicités en aide` : ''}</span></div>
     <div className="msc">${prim.map(k => html`<div key=${k} className="msc-r" role="group" aria-label=${(Apex.MUSCLES[k] || k) + ' : ' + dir[k] + ' série' + (dir[k] > 1 ? 's' : '')}>
       <span className="mfig-box"><${MuscleFig} m=${k} h=${50} /></span>
       <div className="msc-n"><b>${Apex.MUSCLES[k] || k}</b><div className="msc-d" aria-hidden="true">${Array.from({ length: Math.min(dir[k], 12) }, (_, n) => html`<i key=${n}></i>`)}</div></div>
       <div className="msc-v"><b>${dir[k]}</b><small>série${dir[k] > 1 ? 's' : ''}</small></div></div>`)}</div>
     ${sec.length > 0 && html`<div className="msc-aide"><span>Sollicités en aide</span>${sec.map(k => html`<em key=${k}>${Apex.MUSCLES[k] || k}</em>`)}</div>`}
+    </details>
   <//>`;
 }
 
@@ -6535,8 +6546,8 @@ function ProgrammeTab() {
   const sp = sheet && sheet.t === 'params' ? sheet : null;
   return html`<div className="grid">
     <${Card} cls="c12 phero" title="Ton programme" sub=${rs.seances + ' séance' + (rs.seances > 1 ? 's' : '') + ' par semaine · ' + rs.sets + ' séries · ≈ ' + rs.minutes + ' min par séance'}
-      right=${html`<button type="button" className="btn pri" onClick=${() => setSheet({ t: 'week' })}><${Icon} n="sparkles" s=${18} />${sample ? 'Construire avec l’IA' : 'Construire ma semaine'}</button>`}>
-      <p className="sec" style=${{ fontSize: 13 }}>${sample ? 'L’IA propose un programme selon tes points faibles, tes jours, ton temps, ton matériel et le découpage de ton choix.' : 'L’app construit ton programme selon tes points faibles, tes jours, ton temps et ton matériel.'} Tu peux ensuite tout régler exercice par exercice.</p>
+      right=${html`<button type="button" className="btn pri" onClick=${() => setSheet({ t: 'week' })}><${Icon} n="sparkles" s=${18} />${sample ? 'Construire mon programme' : 'Construire ma semaine'}</button>`}>
+      <p className="sec" style=${{ fontSize: 13 }}>${sample ? 'L’assistant propose un programme selon tes points faibles, tes jours, ton temps, ton matériel et le découpage de ton choix.' : 'L’app construit ton programme selon tes points faibles, tes jours, ton temps et ton matériel.'} Tu peux ensuite tout régler exercice par exercice.</p>
     <//>
     <${PlanningCard} cfg=${cfg} />
     <${SportsCard} cfg=${cfg} />
@@ -6941,7 +6952,7 @@ function CoachCard({ date }) {
     catch (e) { if (e && e.code === 'cancelled') { setOut(e.text || ''); } else { setErr(aiErr(e)); if (!e || e.code === 'refused') setOut(''); else if (e.text) setOut(e.text); } }
     setBusy(false);
   };
-  return html`<${Card} cls="c5" title=${html`Bilan coach <${ProTag} />`} sub="Analyse des 14 derniers jours par l’IA">
+  return html`<${Card} cls="c5" title=${html`Bilan coach <${ProTag} />`} sub="Analyse des 14 derniers jours par l’assistant">
     ${out ? html`<div className="pre" aria-live="polite">${out}</div><${IaNote} />` : html`<div className="empty"><span>Verdict, constats chiffrés et ajustements à partir de tes données. Utilise ton quota d’IA gratuit.</span></div>`}
     ${err && html`<div className="note"><${Icon} n="alert" /><div><span>${err}</span></div></div>`}
     <div className="row">
@@ -7210,22 +7221,22 @@ function AdaptSheet({ date, plan, type, onApply, onClose }) {
       const r = await Promise.race([sample.json(prompt, { modelTier: 'default', cache: false }), new Promise((_, ko) => setTimeout(() => ko({ code: 'upstream_error' }), 90000))]);
       const v = Apex.validerSeanceIA(r, { cfg, equip: eq, minutes: min, douleurs: dou });
       if (v) setRes({ src: 'ia', plan: v.plan, duree: v.duree, notes: v.notes.concat(app.notes.filter(n => n.indexOf('zone sensible') >= 0)) });
-      else setRes(Object.assign({ src: 'app', warn: 'La proposition de l’IA ne respectait pas le temps ou le matériel : séance adaptée par l’app.' }, app));
-    } catch (e) { setRes(Object.assign({ src: 'app', warn: aiMsg(e) || 'IA indisponible : séance adaptée par l’app.' }, app)); }
+      else setRes(Object.assign({ src: 'app', warn: 'La proposition de l’assistant ne respectait pas le temps ou le matériel : séance adaptée par l’app.' }, app));
+    } catch (e) { setRes(Object.assign({ src: 'app', warn: aiMsg(e) || 'Assistant indisponible : séance adaptée par l’app.' }, app)); }
     setBusy(false);
   };
   return html`<${Sheet} title="Adapter ma séance" onClose=${onClose}>
     ${!res ? html`<${React.Fragment}>
-      <p className="sec" style=${{ fontSize: 13 }}>Dis ce que tu as aujourd’hui, l’app réorganise la séance ${sample ? 'avec l’IA' : ''} en gardant tes points faibles.</p>
+      <p className="sec" style=${{ fontSize: 13 }}>Dis ce que tu as aujourd’hui, l’app réorganise la séance ${sample ? 'avec l’assistant' : ''} en gardant tes points faibles.</p>
       <${Dispos} min=${min} setMin=${setMin} eq=${eq} setEq=${setEq} foc=${foc} setFoc=${setFoc} groupes=${GR} />
       <button type="button" className="chip" style=${{ justifySelf: 'start' }} aria-pressed=${more} onClick=${() => setMore(!more)}>${more ? 'Moins d’options' : 'Une gêne ou une remarque ?'}</button>
       ${more && html`<div className="stack">
         <label className="fld" htmlFor="ad-dou"><span className="fld-l">Zone sensible</span><input id="ad-dou" className="inp" type="text" maxLength="80" placeholder="ex. épaule droite, genou" value=${dou} onChange=${e => setDou(e.target.value)} /></label>
-        ${sample && html`<label className="fld" htmlFor="ad-note"><span className="fld-l">Remarque pour l’IA</span><input id="ad-note" className="inp" type="text" maxLength="120" placeholder="ex. je veux finir par des bras" value=${note} onChange=${e => setNote(e.target.value)} /></label>`}</div>`}
-      <button type="button" className="btn pri wide" disabled=${busy} onClick=${run}><${Icon} n="sparkles" s=${18} />${busy ? (sample ? 'L’IA optimise ta séance…' : 'Adaptation…') : (sample ? 'Optimiser avec l’IA' : 'Adapter la séance')}</button>
-      ${!sample && html`<p className="mut" style=${{ fontSize: 12 }}>Sans IA connectée, l’adaptation suit les règles de l’app (temps, matériel, priorité). Connecte une IA dans Paramètres pour des conseils personnalisés.</p>`}
+        ${sample && html`<label className="fld" htmlFor="ad-note"><span className="fld-l">Remarque pour l’assistant</span><input id="ad-note" className="inp" type="text" maxLength="120" placeholder="ex. je veux finir par des bras" value=${note} onChange=${e => setNote(e.target.value)} /></label>`}</div>`}
+      <button type="button" className="btn pri wide" disabled=${busy} onClick=${run}><${Icon} n="sparkles" s=${18} />${busy ? (sample ? 'Optimisation de ta séance…' : 'Adaptation…') : (sample ? 'Optimiser' : 'Adapter la séance')}</button>
+      ${!sample && html`<p className="mut" style=${{ fontSize: 12 }}>Sans assistant connecté, l’adaptation suit les règles de l’app (temps, matériel, priorité). Connecte une IA dans Paramètres pour des conseils personnalisés.</p>`}
     <//>` : html`<${React.Fragment}>
-      <div className="row sb"><${Pill} st=${res.src === 'ia' ? 'good' : ''}>${res.src === 'ia' ? 'Optimisée par l’IA' : 'Adaptée par l’app'}<//><span className="mut">≈ ${res.duree} min · ${res.plan.reduce((s, x) => s + x.n, 0)} séries</span></div>
+      <div className="row sb"><${Pill} st=${res.src === 'ia' ? 'good' : ''}>${res.src === 'ia' ? 'Optimisée' : 'Adaptée par l’app'}<//><span className="mut">≈ ${res.duree} min · ${res.plan.reduce((s, x) => s + x.n, 0)} séries</span></div>
       <div className="rows">${res.plan.map(x => html`<div key=${x.e} className="mini"><span>${exos[x.e] ? exos[x.e].n : x.e}</span><span className="mut">${exos[x.e] ? Apex.nomMuscles(exos[x.e]) : ''}</span><b>${x.n}<small>séries</small></b></div>`)}</div>
       ${res.warn && html`<div className="note"><${Icon} n="alert" /><div><span>${res.warn}</span></div></div>`}
       ${res.notes.length > 0 && html`<div className="note acc"><${Icon} n="sparkles" /><div>${res.notes.map((n, i) => html`<span key=${i}>${n}</span>`)}</div></div>`}
@@ -7254,15 +7265,15 @@ function DayPlan({ date }) {
     <div className="chips" role="group" aria-label="Séance de ce jour">${types.map(t => html`<button key=${t} type="button" className="chip" aria-pressed=${type === t} onClick=${() => setType(t)}>${t}</button>`)}
       <button type="button" className="chip" aria-pressed=${libre} onClick=${() => Store.patch('journal', date, { date, statut: 'salle', seance: 'Libre', plan: [], planNote: null })}>Libre</button></div>
     ${nb && html`<div className="note acc"><${Icon} n="sparkles" /><div>
-      <div className="row sb"><b>${nb.src === 'ia' ? 'Adaptée par l’IA' : 'Séance adaptée'}</b><${Confirm} label="Revenir au programme" sure="Revenir ?" cls="ghost sm" onYes=${() => Store.patch('journal', date, { date, plan: null, planNote: null })} /></div>
+      <div className="row sb"><b>${nb.src === 'ia' ? 'Adaptée' : 'Séance adaptée'}</b><${Confirm} label="Revenir au programme" sure="Revenir ?" cls="ghost sm" onYes=${() => Store.patch('journal', date, { date, plan: null, planNote: null })} /></div>
       ${(nb.notes || []).map((n, i) => html`<span key=${i}>${n}</span>`)}</div></div>`}
+    <button type="button" className="btn pri wide" disabled=${!plan.length && !libre} onClick=${start}><${Icon} n="play" s=${18} />Démarrer la séance</button>
     ${plan.length ? html`<ol className="sj">${plan.map((x, i) => { const e0 = exos[x.e] || { n: x.e, m: '', lo: 8, hi: 12, inc: 2.5 }, e = Object.assign({}, e0, { rir: Apex.rirDefaut(e0) }, Apex.ovOf(x));
       return html`<li key=${x.e + '-' + i}><span className="mfig-box"><${MuscleFig} m=${Apex.prim(e)} s=${e.s} h=${44} /></span><div><b>${e.n}</b><span>${x.n} × ${e.lo}–${e.hi} · RIR ${e.rir} · repos ${Apex.restTxt(Apex.restDe(e0, x))}</span></div></li>`; })}</ol>`
       : html`<div className="empty"><span>${libre ? html`<b>Séance libre.</b> Démarre et ajoute tes exercices au fur et à mesure.` : html`<b>Séance vide.</b> Ajoute des exercices dans l’onglet Programme.`}</span></div>`}
-    <button type="button" className="btn pri wide" disabled=${!plan.length && !libre} onClick=${start}><${Icon} n="play" s=${18} />Démarrer la séance</button>
     <div className="row">
-      ${plan.length > 0 && html`<button type="button" className="btn grow" onClick=${() => setAdapt(true)}><${Icon} n="sparkles" s=${18} />Adapter à aujourd’hui</button>`}
-      ${!libre && html`<button type="button" className="btn grow" onClick=${versProgramme}><${Icon} n="sliders" s=${18} />Modifier le programme</button>`}
+      ${plan.length > 0 && html`<button type="button" className="btn grow wrap" onClick=${() => setAdapt(true)}><${Icon} n="sparkles" s=${18} />Adapter à aujourd’hui</button>`}
+      ${!libre && html`<button type="button" className="btn grow wrap" onClick=${versProgramme}><${Icon} n="sliders" s=${18} />Modifier le programme</button>`}
     </div>
     ${adapt && html`<${AdaptSheet} date=${date} plan=${plan} type=${libre ? 'libre' : type} onClose=${() => setAdapt(false)} onApply=${r => Store.patch('journal', date, { date, plan: r.plan, planNote: { src: r.src, notes: r.notes, duree: r.duree } })} />`}
   <//>`;
@@ -7296,13 +7307,13 @@ function WeekSheet({ onClose }) {
       <div className="stack"><span className="fld-l">Jours où tu peux t’entraîner<b>${jours.length}</b></span><div className="chips">${JOURS_C.map(d => html`<button key=${d[0]} type="button" className="chip" aria-pressed=${jours.indexOf(d[0]) >= 0} onClick=${() => tog(d[0])}>${d[1]}</button>`)}</div></div>
       <${Dispos} min=${min} setMin=${setMin} eq=${eq} setEq=${setEq} />
       <div className="stack"><span className="fld-l">Exercices max par séance<b>${mx}</b></span><${Stepper} label="Maximum" value=${mx} min=${3} max=${12} onChange=${setMx} /></div>
-      <div className="stack"><span className="fld-l">Découpage des séances</span><div className="chips">${[['auto', sample ? 'Au choix de l’IA' : 'Automatique']].concat(Apex.SPLIT_CHOIX.filter(x => x[0] !== 'aucun').map(x => [x[0], x[1]])).map(x => html`<button key=${x[0]} type="button" className="chip" aria-pressed=${split === x[0]} onClick=${() => setSplit(x[0])}>${x[1]}</button>`)}</div>
+      <div className="stack"><span className="fld-l">Découpage des séances</span><div className="chips">${[['auto', sample ? 'Au choix de l’app' : 'Automatique']].concat(Apex.SPLIT_CHOIX.filter(x => x[0] !== 'aucun').map(x => [x[0], x[1]])).map(x => html`<button key=${x[0]} type="button" className="chip" aria-pressed=${split === x[0]} onClick=${() => setSplit(x[0])}>${x[1]}</button>`)}</div>
         ${split === 'perso' && html`<div className="stack"><span className="mut" style=${{ fontSize: 12 }}>Types de séances, dans l’ordre où tu les enchaînes :</span><div className="chips">${Apex.SPLIT_TYPES.map(t => html`<button key=${t} type="button" className="chip" aria-pressed=${perso.indexOf(t) >= 0} onClick=${() => setPerso(perso.indexOf(t) >= 0 ? perso.filter(x => x !== t) : perso.concat(t))}>${t}</button>`)}</div></div>`}</div>
       ${GR.length > 0 && html`<div className="stack"><span className="fld-l">Points faibles à prioriser<b>${foc.length} / ${GR.length}</b></span><div className="chips">${GR.map(g => html`<button key=${g.id} type="button" className="chip" aria-pressed=${foc.indexOf(g.id) >= 0} onClick=${() => setFoc(foc.indexOf(g.id) >= 0 ? foc.filter(x => x !== g.id) : foc.concat(g.id))}>${g.n}</button>`)}</div></div>`}
-      <button type="button" className="btn pri wide" disabled=${busy || !jours.length || (split === 'perso' && !perso.length)} onClick=${run}><${Icon} n="sparkles" s=${18} />${busy ? (sample ? 'L’IA construit ta semaine…' : 'Calcul…') : (sample ? 'Construire avec l’IA' : 'Construire ma semaine')}</button>
+      <button type="button" className="btn pri wide" disabled=${busy || !jours.length || (split === 'perso' && !perso.length)} onClick=${run}><${Icon} n="sparkles" s=${18} />${busy ? (sample ? 'Construction de ta semaine…' : 'Calcul…') : (sample ? 'Construire mon programme' : 'Construire ma semaine')}</button>
       <p className="mut" style=${{ fontSize: 12 }}>Tes points faibles et ton matériel sont pris en compte. Ça remplace ton programme actuel ; tes séances déjà faites sont conservées.</p>
     <//>` : html`<${React.Fragment}>
-      <div className="row sb"><${Pill} st=${res.src === 'ia' ? 'good' : ''}>${res.src === 'ia' ? 'Optimisée par l’IA' : 'Calculée par l’app'}<//></div>
+      <div className="row sb"><${Pill} st=${res.src === 'ia' ? 'good' : ''}>${res.src === 'ia' ? 'Optimisée' : 'Calculée par l’app'}<//></div>
       ${res.completions && res.completions.length > 0 && html`<div className="note acc"><${Icon} n="sparkles" /><div><span><b>Complété par l’app</b> pour atteindre tes cibles de points faibles :</span>${res.completions.map((c, i) => html`<span key=${i}>${c}</span>`)}</div></div>`}
       <div className="rows">${JOURS_C.map(d => { const t = res.planning[d[0]]; return html`<div key=${d[0]} className="mini"><span><b style=${{ color: 'var(--ink)', fontWeight: 500 }}>${d[1]}</b></span><span className="mut">${t ? (res.programme[t] || []).length + ' exercices' : ''}</span><b>${t || 'Repos'}</b></div>`; })}</div>
       <p className="sec" style=${{ fontSize: 13 }}>Tu peux encore tout changer avant d’appliquer : déplace, retire, ajoute un exercice ou règle les séries.</p>
@@ -7584,9 +7595,9 @@ function Coach({ date }) {
   const key = e => { if (e.key === 'Enter' && !e.shiftKey && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) { e.preventDefault(); send(); } };
   const SUG = ['Ce midi j’ai mangé ', 'Check-in : poids … kg, sommeil … h, énergie …/10, récup …/10', 'Que manger ce soir pour boucler la journée ?', 'Analyse ma semaine et dis-moi quoi ajuster.'];
   if (!sample) return html`<div>
-    <div className="view-h"><h1>Coach</h1><p>IA intégrée à l’app.</p></div>
+    <div className="view-h"><h1>Coach</h1><p>Ton coach, intégré à l’app.</p></div>
     <${Card} title="Coach indisponible dans cette vue">
-      <div className="empty"><span><b>Le coach a besoin d’une IA.</b> ${STANDALONE ? 'Active l’IA gratuite dans Paramètres › Intelligence artificielle : ' : 'Ouvre Macrolya depuis l’app Claude ou claude.ai, connecté à ton compte : '}le coach lit tes données et enregistre repas, debrief et séries quand tu lui parles.</span></div>
+      <div className="empty"><span><b>Le coach a besoin de l’assistant.</b> ${STANDALONE ? 'Active l’assistant gratuit dans Paramètres › Intelligence artificielle : ' : 'Ouvre Macrolya depuis l’app Claude ou claude.ai, connecté à ton compte : '}le coach lit tes données et enregistre repas, debrief et séries quand tu lui parles.</span></div>
     <//>
   </div>`;
   return html`<div>
@@ -7600,10 +7611,10 @@ function Coach({ date }) {
       ${!msgs.length && html`<div className="note acc"><${Icon} n="sparkles" /><div>
         <span><b>Dis-lui ce que tu fais, il remplit l’app.</b> Repas, écart, poids, pas, séries : chaque enregistrement s’affiche et s’annule d’un geste. ${lim && !lim.tools ? 'Dans cette vue il conseille mais ne peut pas écrire.' : ''}</span>
         <div className="chips">${SUG.map((s, i) => html`<button key=${i} type="button" className="chip" onClick=${() => { setTxt(s); if (box.current) box.current.focus(); }}>${s.length > 44 ? s.slice(0, 42) + '…' : s}</button>`)}</div>
-        <span className="mut">Utilise ton quota d’IA gratuit. « Rapide » répond en quelques secondes, « Précis » réfléchit plus longtemps.</span>
+        <span className="mut">Utilise ton quota gratuit. « Rapide » répond en quelques secondes, « Précis » réfléchit plus longtemps.</span>
       </div></div>`}
       ${msgs.map((m, mi) => html`<${React.Fragment} key=${mi}>
-        ${(m.t || m.wait) && html`<div className=${cx('msg', m.r, m.wait && 'wait')}>${m.t || 'L’IA réfléchit…'}</div>`}
+        ${(m.t || m.wait) && html`<div className=${cx('msg', m.r, m.wait && 'wait')}>${m.t || 'Réflexion…'}</div>`}
         ${m.a && m.a.length > 0 && html`<div className="acts">${m.a.map((a, ai) => html`<div key=${a.id || ai} className=${cx('act', a.undone && 'off')}>
           <${Icon} n=${a.undone ? 'x' : 'check'} s=${16} w=${2.4} /><span>${a.lab}</span>
           ${a.undo && !a.undone ? html`<button type="button" className="btn sm ghost" onClick=${() => undo(mi, ai)}>Annuler</button>` : html`<span></span>`}
@@ -7626,7 +7637,9 @@ function Coach({ date }) {
    S'affiche à la première ouverture (profil vide) ou via Réglages › Refaire le questionnaire. */
 const REPAS_TXT = { 2: 'Déjeuner et dîner. Les jours actifs, le repas après la séance sert de post-séance, avec plus de glucides.', 3: 'Petit-déj, déjeuner, dîner.', 4: 'Petit-déj, déjeuner, collation (pré-séance les jours de salle), dîner.', 5: 'Jours de salle : petit-déj, déjeuner, pré-séance, post-séance, dîner. Repos : 2 collations.', 6: 'Petit-déj, collation, déjeuner, pré et post-séance, dîner (collation du soir au repos).' };
 const STEPS = ['bienvenue', 'prenom', 'objectif', 'intensite', 'profil', 'activite', 'sport', 'sports', 'training', 'focus', 'alim', 'supps', 'resultat', 'claude'];
-const METIERS = [['sedentaire', 'Sédentaire', 'Bureau, études, télétravail : peu de déplacements.', 'clock'], ['debout', 'Debout ou mobile', 'Commerce, enseignement, service : tu bouges dans la journée.', 'steps'], ['actif', 'Physique', 'Manutention, chantier, métier très actif.', 'bolt']];
+/* Première ouverture : 4 écrans et le plan s'affiche. Le reste (sports, points faibles, compléments, IA) se règle ensuite via « Affiner mon plan ». */
+const STEPS_RAPIDE = ['bienvenue', 'objectif', 'profil', 'activite', 'resultat'];
+const METIERS =[['sedentaire', 'Sédentaire', 'Bureau, études, télétravail : peu de déplacements.', 'clock'], ['debout', 'Debout ou mobile', 'Commerce, enseignement, service : tu bouges dans la journée.', 'steps'], ['actif', 'Physique', 'Manutention, chantier, métier très actif.', 'bolt']];
 const NIVEAUX = [['debutant', 'Débutant', 'Moins d’un an de musculation régulière.', 'target'], ['intermediaire', 'Intermédiaire', '1 à 3 ans, tu connais les mouvements de base.', 'dumbbell'], ['avance', 'Avancé', 'Plus de 3 ans, progression lente.', 'trend']];
 const REGIMES = [['omnivore', 'Je mange de tout', '', 'utensils'], ['pescetarien', 'Pescétarien', 'Pas de viande, poisson oui.', 'droplet'], ['vegetarien', 'Végétarien', 'Ni viande ni poisson, œufs et laitages oui.', 'check'], ['vegan', 'Végan', 'Aucun produit animal.', 'sparkles']];
 const WHEY_DEFAUT = { n: 'Ma whey', k: 380, p: 80, g: 6, l: 5, f: 0, dose: 30, verified: false };
@@ -7677,7 +7690,8 @@ function Wizard({ redo, onClose }) {
   const togSport = id => setA(x => Object.assign({}, x, { autre: true, sports: x.sports.some(s => s.id === id) ? x.sports.filter(s => s.id !== id) : x.sports.concat({ id, n: '', jours: [], duree: 60, int: 'moyenne', h: null }) }));
   const updSport = (id, p) => setA(x => Object.assign({}, x, { sports: x.sports.map(s => (s.id === id ? Object.assign({}, s, typeof p === 'function' ? p(s) : p) : s)) }));
   const togJour = d => { const cur = gj.slice(), i = cur.indexOf(d); if (i >= 0) cur.splice(i, 1); else { cur.push(d); while (cur.length > a.seances) cur.shift(); } set({ jours: cur }); };
-  const steps = STEPS.filter(s => !(s === 'intensite' && a.objectif === 'neutre') && !(s === 'sports' && !(a.autre && a.sports.length)) && !(s === 'training' && !a.muscu)), cur = steps[step] || 'bienvenue', last = step === steps.length - 1;
+  const rapide = !redo && !cfg.q;
+  const steps = (rapide ? STEPS_RAPIDE : STEPS).filter(s => !(s === 'intensite' && a.objectif === 'neutre') && !(s === 'sports' && !(a.autre && a.sports.length)) && !(s === 'training' && !a.muscu)), cur = steps[step] || 'bienvenue', last = step === steps.length - 1;
   const num = v => typeof v === 'number' && isFinite(v);
   const valid = cur === 'prenom' ? a.prenom.trim().length >= 1 : cur === 'profil' ? num(a.age) && a.age >= 14 && a.age <= 90 && num(a.taille) && a.taille >= 120 && a.taille <= 230 && num(a.poids) && a.poids >= 35 && a.poids <= 250
     : cur === 'training' ? (a.split !== 'perso' || a.seances >= 1) && (a.seances === 0 || (num(a.duree) && a.duree >= 15)) && (a.split === 'perso' || !a.seances || gj.length === a.seances)
@@ -7697,7 +7711,7 @@ function Wizard({ redo, onClose }) {
     try {
       const r = await s.json('Donne les valeurs nutritionnelles moyennes de cette protéine en poudre : « ' + a.whey.n.slice(0, 80) + ' ». Réponds uniquement par un JSON {"kcal": pour 100 g, "p": protéines g pour 100 g, "g": glucides g pour 100 g, "l": lipides g pour 100 g, "f": fibres g pour 100 g, "dose_g": portion usuelle en grammes}.', { modelTier: 'quick', cache: false });
       const k = Number(r.kcal); if (!(k > 100 && k < 600)) throw { code: 'invalid_json' };
-      set({ whey: Object.assign({}, a.whey, { k: Math.round(k), p: r1(+r.p || 0), g: r1(+r.g || 0), l: r1(+r.l || 0), f: r1(+r.f || 0), dose: Math.round(+r.dose_g) > 0 ? Math.round(+r.dose_g) : a.whey.dose, verified: false }) }); setWmsg('Valeurs estimées par l’IA : vérifie-les avec l’étiquette.');
+      set({ whey: Object.assign({}, a.whey, { k: Math.round(k), p: r1(+r.p || 0), g: r1(+r.g || 0), l: r1(+r.l || 0), f: r1(+r.f || 0), dose: Math.round(+r.dose_g) > 0 ? Math.round(+r.dose_g) : a.whey.dose, verified: false }) }); setWmsg('Valeurs estimées par l’assistant : vérifie-les avec l’étiquette.');
     } catch (e) { setWmsg(aiMsg(e) || 'Estimation impossible.'); }
     setWbusy(false);
   };
@@ -7707,11 +7721,11 @@ function Wizard({ redo, onClose }) {
     try {
       const cfgNow = Store.cfg(), p = Apex.calcPlan(aCalc), base = Apex.planToCfg(aCalc, p), groupes = Apex.focusGroupes(a.focus, a), foods = Apex.allFoods(Object.assign({}, cfgNow, { aliments: Object.assign({}, cfgNow.aliments, Apex.wheyAliments(a.whey)) }));
       let prog = Apex.genProgramme(aCalc, groupes, cfgNow), ia = '';
-      if (sample && aCalc.seances > 0 && !a.persoVide) {
-        setBusy('L’IA conçoit ton programme selon tes points faibles (≈ 30 s)…');
-        try { const r = await optimiserProgramme(sample, aCalc, groupes, cfgNow); if (r) { prog = r; ia = ' Programme optimisé par l’IA.'; } else ia = ' Programme calculé par l’app (la proposition de l’IA n’était pas valide).'; } catch (e) { ia = ' Programme calculé par l’app (IA indisponible).'; }
+      if (sample && !rapide && aCalc.seances > 0 && !a.persoVide) {
+        setBusy('L’assistant conçoit ton programme selon tes points faibles (≈ 30 s)…');
+        try { const r = await optimiserProgramme(sample, aCalc, groupes, cfgNow); if (r) { prog = r; ia = ' Programme optimisé par l’assistant.'; } else ia = ' Programme calculé par l’app (la proposition de l’assistant n’était pas valide).'; } catch (e) { ia = ' Programme calculé par l’app (IA indisponible).'; }
       }
-      const q = { prenom: a.prenom.trim().slice(0, 24), objectif: a.objectif, intensite: a.intensite, sexe: a.sexe, age: a.age, taille: a.taille, poids: a.poids, mg: a.mg, poidsCible: a.poidsCible, metier: a.metier, pas: a.pas, seances: aCalc.seances, duree: a.duree, muscu: a.muscu, sports: aCalc.sports, jours: aCalc.jours, cardio: a.cardio, niveau: a.niveau, split: aCalc.split, splitPerso: a.splitPerso, persoJours: a.persoJours, persoVide: a.persoVide, regime: a.regime, repasNb: a.repasNb, hSeance: a.hSeance, exclus: a.exclus, focus: a.focus, focusNon: a.focusNon || null, supps: a.supps, suppsAutre: a.suppsAutre, whey: a.whey, fait: Apex.today() };
+      const q = { prenom: a.prenom.trim().slice(0, 24), objectif: a.objectif, intensite: a.intensite, sexe: a.sexe, age: a.age, taille: a.taille, poids: a.poids, mg: a.mg, poidsCible: a.poidsCible, metier: a.metier, pas: a.pas, seances: aCalc.seances, duree: a.duree, muscu: a.muscu, sports: aCalc.sports, jours: aCalc.jours, cardio: a.cardio, niveau: a.niveau, split: aCalc.split, splitPerso: a.splitPerso, persoJours: a.persoJours, persoVide: a.persoVide, regime: a.regime, repasNb: a.repasNb, hSeance: a.hSeance, exclus: a.exclus, focus: a.focus, focusNon: a.focusNon || null, supps: a.supps, suppsAutre: a.suppsAutre, whey: a.whey, rapide: rapide || null, fait: Apex.today() };
       Store.patch('cfg', null, Object.assign({ onboarded: true, q }, base, {
         focus: groupes, supps: Apex.suppsListe(a.supps, a.suppsAutre), seanceTypes: prog.seanceTypes, programme: prog.programme, planning: prog.planning, photosJour: 0, repasNb: a.repasNb || 4,
         repasModeles: Apex.modelesPour(a, foods), aliments: Object.assign({}, cfgNow.aliments, Apex.wheyAliments(a.whey)),
@@ -7724,14 +7738,17 @@ function Wizard({ redo, onClose }) {
     bienvenue: () => html`<div className="welcome"><div className="intro-mark xl"><${Icon} n="apex" s=${54} w=${2.4} /></div>
       <span className="kicker">Bienvenue sur</span><h1 className="w-name">${APP_NAME}</h1>
       <p className="w-tag">Ton coach muscu et nutrition, qui s’adapte à ton corps, tes horaires et tes contraintes.</p>
-      <ul className="intro-list">
+      ${rapide ? html`<ul className="intro-list">
+        <li><${Icon} n="check" s=${16} w=${2.4} /><span><b>Tes calories et tes macros</b>, calculées pour toi</span></li>
+        <li><${Icon} n="check" s=${16} w=${2.4} /><span><b>Un programme de muscu</b> adapté à ta semaine</span></li>
+        <li><${Icon} n="check" s=${16} w=${2.4} /><span><b>Un coach IA</b> qui répond à tes questions</span></li></ul>` : html`<ul className="intro-list">
         <li><${Icon} n="check" s=${16} w=${2.4} /><span><b>Calories au plus juste</b> : équations de référence Mifflin-St Jeor, ou Katch-McArdle si tu connais ta masse grasse</span></li>
         <li><${Icon} n="check" s=${16} w=${2.4} /><span><b>Programme bâti sur les méta-analyses</b> : 10 à 20 séries par muscle et par semaine (Schoenfeld 2017, Pelland 2024), plus sur tes points faibles</span></li>
         <li><${Icon} n="check" s=${16} w=${2.4} /><span><b>Repas calés sur ta séance</b> : glucides et protéines au bon moment, selon l’ISSN (International Society of Sports Nutrition)</span></li>
-        <li><${Icon} n="check" s=${16} w=${2.4} /><span><b>Valeurs nutritionnelles officielles</b> : table Ciqual de l’ANSES, plus des centaines de plats du quotidien</span></li></ul>
+        <li><${Icon} n="check" s=${16} w=${2.4} /><span><b>Valeurs nutritionnelles officielles</b> : table Ciqual de l’ANSES, plus des centaines de plats du quotidien</span></li></ul>`}
       <button type="button" className="w-sci" onClick=${() => setSci(true)}><${Icon} n="info" s=${16} />Voir la méthode et les sources</button>
-      <div className="w-src" aria-label="Sources">${['ANSES', 'ISSN', 'Méta-analyses', 'Études récentes'].map(x => html`<span key=${x}>${x}</span>`)}</div>
-      <p className="mut" style=${{ fontSize: 13 }}>Quelques questions, environ 3 minutes. Tout reste modifiable ensuite dans les réglages.</p>
+      ${!rapide && html`<div className="w-src" aria-label="Sources">${['ANSES', 'ISSN', 'Méta-analyses', 'Études récentes'].map(x => html`<span key=${x}>${x}</span>`)}</div>`}
+      <p className="mut" style=${{ fontSize: 13 }}>${rapide ? '4 questions, environ 1 minute.' : 'Quelques questions, environ 3 minutes.'} Tout reste modifiable ensuite dans les réglages.</p>
       <p className="mut" style=${{ fontSize: 11 }}>Macrolya accompagne ton entraînement et ton alimentation ; ce n’est pas un avis médical.</p></div>
       ${(redo || cfg.q) && html`<div className="note"><${Icon} n="alert" /><div><span><b>Refaire le questionnaire remplace</b> tes cibles, ton programme, tes points faibles, tes compléments et ton plan repas type. Tes journées, pesées et séances déjà notées sont conservées.</span></div></div>`}
       <button type="button" className="btn ghost" onClick=${skip}>Passer, je règle tout à la main</button>`,
@@ -7745,17 +7762,19 @@ function Wizard({ redo, onClose }) {
       <p className="sec">${a.objectif === 'seche' ? 'Plus le déficit est fort, plus la perte est rapide, mais plus la faim, la fatigue et le risque de perdre du muscle augmentent. L’app plafonne la perte à 1 % du poids par semaine.' : 'Un surplus plus fort fait prendre plus vite, avec plus de gras.'}</p>
       <${Opts} items=${Apex.intensites(a.objectif).map(x => [x[0], x[1] + ' · ' + (a.objectif === 'seche' ? '−' : '+') + Math.round(x[2] * 100) + ' %', x[3]])} value=${a.intensite} onPick=${v => set({ intensite: v })} />`,
     profil: () => html`<h1>Qui es-tu ?</h1>
+      ${rapide && html`<label className="fld" htmlFor="w-prenom"><span className="fld-l">Prénom (facultatif)</span><input id="w-prenom" className="inp" type="text" maxLength="24" autoComplete="given-name" autoCapitalize="words" placeholder="ex. Léa" value=${a.prenom} onChange=${e => set({ prenom: e.target.value })} /></label>`}
       <div className="fld"><span className="fld-l">Sexe</span><${Seg} neutral label="Sexe" value=${a.sexe} onChange=${v => set({ sexe: v })} options=${[['H', 'Homme'], ['F', 'Femme']]} /></div>
       <div className="form">
         <${Num} id="w-age" label="Âge" unit="ans" value=${a.age} onChange=${v => set({ age: v })} dec=${0} min=${14} max=${90} />
         <${Num} id="w-taille" label="Taille" unit="cm" value=${a.taille} onChange=${v => set({ taille: v })} dec=${0} min=${120} max=${230} />
         <${Num} id="w-poids" label="Poids actuel" unit="kg" value=${a.poids} onChange=${v => set({ poids: v })} dec=${1} min=${35} max=${250} />
-        <${Num} id="w-pcible" label="Poids visé" unit="kg" value=${a.poidsCible} onChange=${v => set({ poidsCible: v })} dec=${1} min=${35} max=${250} />
-        <div className="full"><${Num} id="w-mg" label="% de masse grasse (facultatif)" unit="%" value=${a.mg} onChange=${v => set({ mg: v })} dec=${1} min=${4} max=${55} placeholder="ex. 15" /></div>
+        ${!rapide && html`<${Num} id="w-pcible" label="Poids visé" unit="kg" value=${a.poidsCible} onChange=${v => set({ poidsCible: v })} dec=${1} min=${35} max=${250} />
+        <div className="full"><${Num} id="w-mg" label="% de masse grasse (facultatif)" unit="%" value=${a.mg} onChange=${v => set({ mg: v })} dec=${1} min=${4} max=${55} placeholder="ex. 15" /></div>`}
       </div>
-      <p className="mut" style=${{ fontSize: 12 }}>Si tu connais ton % de masse grasse, le calcul de ton métabolisme de base est plus précis. Sinon, laisse vide.</p>`,
+      ${!rapide && html`<p className="mut" style=${{ fontSize: 12 }}>Si tu connais ton % de masse grasse, le calcul de ton métabolisme de base est plus précis. Sinon, laisse vide.</p>`}`,
     activite: () => html`<h1>Ton activité</h1>
       <div className="stack"><span className="fld-l">Ton quotidien (hors sport)</span><${Opts} items=${METIERS} value=${a.metier} onPick=${v => set({ metier: v })} /></div>
+      ${rapide && html`<button type="button" className="chip" style=${{ justifySelf: 'start' }} aria-pressed=${a.muscu} onClick=${() => setMuscu(!a.muscu)}>Je fais de la musculation</button>`}
       <div className="form">
         <${Num} id="w-pas" label="Pas par jour (moyenne)" value=${a.pas} onChange=${v => set({ pas: v })} dec=${0} min=${0} max=${40000} placeholder="0" />
         <${Num} id="w-cardio" label="Cardio par jour (moyenne)" unit="min" value=${a.cardio ? Math.round(a.cardio / 7) : null} onChange=${v => set({ cardio: v ? v * 7 : 0 })} dec=${0} min=${0} max=${240} placeholder="0" />
@@ -7813,7 +7832,7 @@ function Wizard({ redo, onClose }) {
           <span><b>Laquelle précisément ?</b> Donne le nom, puis scanne le code-barres${STANDALONE ? '' : ' (dans l’app installée)'} ou fais estimer les valeurs.</span>
           <label className="fld" htmlFor="w-wn"><span className="fld-l">Marque et produit</span><input id="w-wn" className="inp" type="text" maxLength="60" placeholder="ex. Prozis Clear Whey Isolate" value=${a.whey.n} onChange=${e => set({ whey: Object.assign({}, a.whey, { n: e.target.value, verified: false }) })} /></label>
           <div className="row">${CAN_SCAN && html`<button type="button" className="btn sm" onClick=${() => setScan(true)}><${Icon} n="camera" s=${16} />Scanner le code-barres</button>`}
-            ${sample && html`<button type="button" className="btn sm" disabled=${wbusy || !a.whey.n.trim()} onClick=${estimerWhey}><${Icon} n="sparkles" s=${16} />${wbusy ? 'Estimation…' : 'Estimer avec l’IA'}</button>`}</div>
+            ${sample && html`<button type="button" className="btn sm" disabled=${wbusy || !a.whey.n.trim()} onClick=${estimerWhey}><${Icon} n="sparkles" s=${16} />${wbusy ? 'Estimation…' : 'Estimer les macros'}</button>`}</div>
           <div className="form f4">
             <${Num} id="w-wk" label="kcal / 100 g" value=${a.whey.k} onChange=${v => set({ whey: Object.assign({}, a.whey, { k: v == null ? 0 : v, verified: true }) })} dec=${0} min=${0} max=${600} />
             <${Num} id="w-wp" label="Prot. / 100 g" value=${a.whey.p} onChange=${v => set({ whey: Object.assign({}, a.whey, { p: v == null ? 0 : v, verified: true }) })} dec=${1} min=${0} max=${100} />
@@ -7842,7 +7861,7 @@ function Wizard({ redo, onClose }) {
     claude: () => html`<h1>${STANDALONE ? 'Connecte une IA gratuite' : 'Lie Claude à ton compte'}</h1>
       <p className="sec">Avec une IA connectée, ton coach enregistre tes repas et tes séances quand tu lui parles, recale ta journée après un écart, et optimise ton programme selon tes points faibles. Sans IA, l’app fonctionne avec ses calculs.</p>
       <${ClaudeLink} onChange=${setLinked} />
-      ${busy ? html`<div className="note acc"><${Icon} n="sparkles" /><div><span>${busy}</span></div></div>` : html`<button type="button" className="btn pri wide" onClick=${finish}><${Icon} n="check" s=${18} />${sample ? 'Suivant : créer mon plan' : 'Créer mon plan sans IA'}</button>${sample && html`<p className="mut" style=${{ fontSize: 12, textAlign: 'center' }}>L’IA optimise ton programme selon tes points faibles (environ 30 secondes).</p>`}`}`,
+      ${busy ? html`<div className="note acc"><${Icon} n="sparkles" /><div><span>${busy}</span></div></div>` : html`<button type="button" className="btn pri wide" onClick=${finish}><${Icon} n="check" s=${18} />${sample ? 'Suivant : créer mon plan' : 'Créer mon plan sans IA'}</button>${sample && html`<p className="mut" style=${{ fontSize: 12, textAlign: 'center' }}>L’assistant optimise ton programme selon tes points faibles (environ 30 secondes).</p>`}`}`,
   };
   return ReactDOM.createPortal(html`<div className="wiz" role="dialog" aria-modal="true" aria-label="Configuration">
     <div className="wiz-top"><div className="wiz-bar" role="progressbar" aria-valuenow=${pct} aria-valuemin="0" aria-valuemax="100"><i style=${{ width: pct + '%' }}></i></div><span className="mut" style=${{ fontSize: 12 }}>${step + 1}/${steps.length}</span>
@@ -7850,7 +7869,7 @@ function Wizard({ redo, onClose }) {
     <div className="wiz-body"><div className="wiz-in">${cur !== 'bienvenue' && html`<span className="kicker">Étape ${step + 1} sur ${steps.length}</span>`}${(body[cur] || body.bienvenue)()}</div></div>
     <div className="wiz-foot"><div className="wiz-in" style=${{ gridTemplateColumns: 'auto 1fr', display: 'grid', gap: 10 }}>
       <button type="button" className="btn" disabled=${step === 0 || !!busy} onClick=${() => go(-1)}>Retour</button>
-      ${!last ? html`<button type="button" className="btn pri" disabled=${!valid} onClick=${() => go(1)}>${cur === 'bienvenue' ? 'C’est parti' : 'Suivant'}</button>` : html`<span></span>`}</div></div>
+      ${!last ? html`<button type="button" className="btn pri" disabled=${!valid} onClick=${() => go(1)}>${cur === 'bienvenue' ? 'C’est parti' : 'Suivant'}</button>` : rapide ? html`<button type="button" className="btn pri" disabled=${!plan || !!busy} onClick=${finish}>${busy || 'Créer mon plan'}</button>` : html`<span></span>`}</div></div>
     ${sci && html`<${Sheet} title="La science derrière Macrolya" onClose=${() => setSci(false)}><${ScienceBody} /><//>`}
     ${scan && html`<${ScanSheet} title="Scanner ta whey" onClose=${() => setScan(false)} onProduct=${p => { set({ whey: { n: p.n, k: p.k, p: p.p, g: p.g, l: p.l, f: p.f, dose: p.dose || (a.whey && a.whey.dose) || 30, verified: true } }); setWmsg('Produit trouvé dans Open Food Facts. Vérifie la dose.'); }} />`}
   </div>`, document.body);
@@ -8408,13 +8427,13 @@ function SanteDiag({ d, ios }) {
 const PRO = { actif: false, prix: 'environ 3,99 € par mois' };
 /* Avantages Pro, par thème (« § » = titre de section). */
 const PRO_LISTE = [
-  ['§', 'Ton coach IA, sans compter'],
-  ['sparkles', '150 messages IA par jour', 'Au lieu de 20 en gratuit : pose toutes tes questions, autant de fois que tu veux'],
-  ['camera', '30 photos de repas par jour', 'Au lieu de 3 en gratuit : assiette, emballage ou ticket, l’IA compte les calories à ta place'],
+  ['§', 'Ton coach, sans compter'],
+  ['sparkles', '150 messages au coach par jour', 'Au lieu de 20 en gratuit : pose toutes tes questions, autant de fois que tu veux'],
+  ['camera', '30 photos de repas par jour', 'Au lieu de 3 en gratuit : assiette, emballage ou ticket, l’assistant compte les calories à ta place'],
   ['chart', 'Bilan coach approfondi sur 14 jours', 'Verdict, poids et rythme, nutrition, entraînement, récupération, ajustements justifiés et plan des 7 prochains jours'],
   ['§', 'Nutrition sur pilote automatique'],
-  ['clock', 'Ta semaine de repas par l’IA', 'Sept jours calés sur tes macros, tes goûts, ton budget et tes contraintes'],
-  ['utensils', 'Estimations IA illimitées au quotidien', 'Décris ton plat, l’IA le découpe aliment par aliment avec les vraies portions'],
+  ['clock', 'Ta semaine de repas par l’assistant', 'Sept jours calés sur tes macros, tes goûts, ton budget et tes contraintes'],
+  ['utensils', 'Estimations illimitées au quotidien', 'Décris ton plat, l’assistant le découpe aliment par aliment avec les vraies portions'],
   ['§', 'Analyse avancée de ta progression'],
   ['target', 'Date d’arrivée à ton objectif', 'Projection de ton poids au rythme actuel, mise à jour chaque jour'],
   ['trend', 'Tes mouvements clés', 'L’évolution de ta force sur chaque point faible : ce qui avance et ce qui stagne'],
@@ -8453,8 +8472,8 @@ function ProBody() {
   };
   return html`<div className="stack">
     ${fete && html`<${VipFete} fin=${fete} onClose=${() => setFete(null)} />`}
-    <div className="pro-hero"><${ProTag} /><b>${vip ? 'Macrolya Pro · VIP' : 'Macrolya Pro'}</b><span>${vip ? (aVie ? 'Actif à vie. Merci 🙏' : 'Actif jusqu’au ' + dMid(vip) + '.') : PRO.actif ? (estPro() ? 'Ton abonnement est actif.' : 'Débloque les outils avancés pour ' + PRO.prix + '.') : 'Fonctions Pro offertes pendant le lancement. L’IA : 20 messages par jour en gratuit, 150 en Pro.'}</span></div>
-    ${q && q.l > 0 && html`<div className="pro-q"><span>IA aujourd’hui</span><b>${q.u} / ${q.l}</b><i style=${{ width: Math.min(100, Math.round(q.u / q.l * 100)) + '%' }}></i></div>`}
+    <div className="pro-hero"><${ProTag} /><b>${vip ? 'Macrolya Pro · VIP' : 'Macrolya Pro'}</b><span>${vip ? (aVie ? 'Actif à vie. Merci 🙏' : 'Actif jusqu’au ' + dMid(vip) + '.') : PRO.actif ? (estPro() ? 'Ton abonnement est actif.' : 'Débloque les outils avancés pour ' + PRO.prix + '.') : 'Fonctions Pro offertes pendant le lancement. L’assistant : 20 messages par jour en gratuit, 150 en Pro.'}</span></div>
+    ${q && q.l > 0 && html`<div className="pro-q"><span>Messages aujourd’hui</span><b>${q.u} / ${q.l}</b><i style=${{ width: Math.min(100, Math.round(q.u / q.l * 100)) + '%' }}></i></div>`}
     <div className="pro-l">${PRO_LISTE.map(x => x[0] === '§' ? html`<h4 key=${x[1]} className="pro-sec">${x[1]}</h4>` : html`<div key=${x[1]} className="pro-r"><i><${Icon} n=${x[0]} s=${18} /></i><span><b>${x[1]}</b><small>${x[2]}</small></span></div>`)}</div>
     <div className="pro-code"><label className="fld" htmlFor="pro-code"><span className="fld-l">Code cadeau</span><input id="pro-code" type="text" autoComplete="off" autoCapitalize="characters" maxLength="30" placeholder="VIP-XXXX-XXXX" aria-invalid=${ko} className=${cx('inp', ko && 'inp-ko')} value=${code} onChange=${e => { setCode(e.target.value.toUpperCase()); setKo(false); }} /></label>
       <button type="button" className="btn" disabled=${busy || !code.trim()} onClick=${activer}>${busy ? 'Vérification…' : 'Activer'}</button></div>
@@ -8597,9 +8616,9 @@ function ExportBody() {
 
 /* ---------- Bienvenue (1er lancement de l'app installée) ---------- */
 const BIENV = [
-  ['utensils', 'Ta nutrition, calculée pour toi', 'Calories et macros selon ton objectif, tes repas du jour prêts, le scan des codes-barres et l’IA qui compose tes menus.'],
+  ['utensils', 'Ta nutrition, calculée pour toi', 'Calories et macros selon ton objectif, tes repas du jour prêts, le scan des codes-barres et l’assistant qui compose tes menus.'],
   ['dumbbell', 'Un entraînement qui s’adapte', 'Ton programme selon ton niveau et tes points faibles, la récupération muscle par muscle et le chrono de repos.'],
-  ['chart', 'Tes progrès, sans te prendre la tête', 'Routine du matin, photos, mensurations, courbes et coach IA : tu vois ce qui marche et quoi ajuster.'],
+  ['chart', 'Tes progrès, sans te prendre la tête', 'Routine du matin, photos, mensurations, courbes et coach : tu vois ce qui marche et quoi ajuster.'],
 ];
 /* ---------- Demande d'avis ----------
    Après une semaine et au moins 5 jours d'utilisation : 4-5 étoiles → Google Play ; 1-3 → suggestion privée envoyée au relais. */
@@ -8664,7 +8683,7 @@ const SCIENCE = [
     'Dépense totale : métabolisme × activité du quotidien, plus tes pas, tes séances et ton cardio, comptés à part.',
     'Sèche : déficit de 10 à 20 % selon le rythme choisi, plafonné à 1 % du poids par semaine pour garder le muscle. Prise de masse : surplus de 5 à 10 %.',
     'Planchers de sécurité : jamais sous 1 500 kcal (homme) ou 1 200 kcal (femme), ni sous 90 % du métabolisme de base.',
-    'Coach : l’IA écrit chaque semaine le bilan de tes résultats. Toutes les 2 semaines, ta dépense réelle est recalculée (ce que tu manges et l’évolution de ta moyenne 7 jours, 1 kg ≈ 7 700 kcal) et tes calories sont recalées toutes seules (annulable) pour viser −0,75 % du poids par semaine en sèche ou +0,35 % en prise de masse, au plus ±150 kcal par jour d’un coup, et rien n’est appliqué si la mesure s’écarte de plus de 15 % de l’estimation de départ.'],
+    'Coach : l’assistant écrit chaque semaine le bilan de tes résultats. Toutes les 2 semaines, ta dépense réelle est recalculée (ce que tu manges et l’évolution de ta moyenne 7 jours, 1 kg ≈ 7 700 kcal) et tes calories sont recalées toutes seules (annulable) pour viser −0,75 % du poids par semaine en sèche ou +0,35 % en prise de masse, au plus ±150 kcal par jour d’un coup, et rien n’est appliqué si la mesure s’écarte de plus de 15 % de l’estimation de départ.'],
     ['Mifflin MD, St Jeor ST et al. (1990), Am J Clin Nutr 51:241-247', 'Frankenfield D et al. (2005), J Am Diet Assoc 105:775-789', 'Helms ER et al. (2014), J Int Soc Sports Nutr 11:20', 'Hall KD (2008), Int J Obes 32:573-576 (déficit par kilo perdu)', 'Iraki J et al. (2019), Sports 7:154 (prise de masse chez le pratiquant naturel)']],
   ['target', 'Tes macros', [
     'Protéines : 2,0 à 2,4 g/kg en sèche, 1,8 g/kg en prise de masse, 1,9 g/kg au maintien. Au-delà de 1,6 g/kg, le gain de muscle plafonne chez la plupart ; en déficit, viser plus haut protège la masse maigre.',
@@ -8739,7 +8758,7 @@ function VipFete({ fin, onClose }) {
   return html`<div className="fete vip-f" role="dialog" aria-modal="true" aria-label="Code VIP activé" onClick=${e => { if (e.target === e.currentTarget) onClose(); }}><${Confettis} /><div className="fin-rays" aria-hidden="true"></div>
     <div className="fete-c"><div className="vip-b" aria-hidden="true"><span>VIP</span></div><span className="eyebrow">Code activé</span>
       <h2>Bienvenue dans Macrolya Pro !</h2><p className="mut">${vie ? 'Pro à vie. Merci de faire partie des premiers 🙏' : 'Pro jusqu’au ' + dMid(fin) + '.'}</p>
-      <ul className="vip-l">${['150 messages IA par jour', '30 photos de repas par jour', 'Ta semaine de repas par l’IA', 'Analyses avancées et bilan coach'].map((t, i) => html`<li key=${t} style=${{ animationDelay: (0.5 + i * 0.12) + 's' }}><i>✓</i>${t}</li>`)}</ul>
+      <ul className="vip-l">${['150 messages au coach par jour', '30 photos de repas par jour', 'Ta semaine de repas par l’assistant', 'Analyses avancées et bilan coach'].map((t, i) => html`<li key=${t} style=${{ animationDelay: (0.5 + i * 0.12) + 's' }}><i>✓</i>${t}</li>`)}</ul>
       <button type="button" className="btn pri wide" onClick=${onClose}>C’est parti</button></div></div>`;
 }
 
@@ -8988,7 +9007,7 @@ function SettingsSheet({ onClose, sec0 }) {
     ['Mon compte', [].concat(STANDALONE && Cloud.on() ? [['compte', 'Compte', 'user', cu ? cu.email : 'Sauvegarde et synchro entre téléphones']] : [], [['profil', 'Profil et objectifs', 'target', 'Taille, poids, cibles, planning']])],
     ['Entraînement', [['seances', 'Séances', 'dumbbell', 'Types de séances et exercices'], ['focus', 'Points faibles', 'trend', 'Muscles à prioriser'], ['phases', 'Phases', 'clock', 'Calage, deload, maintenance']]],
     ['Nutrition', [['repas', 'Repas et aliments', 'utensils', 'Compléments, aliments perso, étiquettes']]],
-    ['Connexions', [].concat(STANDALONE ? [['sante', 'Santé et montres', 'heart', se && se.on ? 'Connecté' : 'Apple Santé, Health Connect']] : [], [['claude', 'Intelligence artificielle', 'sparkles', st.caps().sample ? 'Activée' : 'Coach, menus et séances par l’IA']])],
+    ['Connexions', [].concat(STANDALONE ? [['sante', 'Santé et montres', 'heart', se && se.on ? 'Connecté' : 'Apple Santé, Health Connect']] : [], [['claude', 'Intelligence artificielle', 'sparkles', st.caps().sample ? 'Activée' : 'Coach, menus et séances par l’assistant']])],
     ['Application', [['apparence', 'Apparence', 'sparkles', 'Thème de couleur'], ['science', 'La science derrière Macrolya', 'check', 'Méthode, études et sources'], ['pro', 'Macrolya Pro', 'sparkles', PRO.actif ? (estPro() ? 'Actif' : 'Outils avancés') : 'Quota IA, code cadeau'], ['rappels', 'Rappels', 'clock', 'Pesée, repas, bilan du soir'], ['partage', 'Partager l’app', 'send', 'Lien, QR code, installation'], ['data', 'Données', 'download', 'Export CSV, bilan PDF, sauvegarde']]],
   ].filter(g => g[1].length);
   const cur = sec ? [].concat.apply([], GR.map(g => g[1])).find(x => x[0] === sec) : null;
@@ -9094,7 +9113,12 @@ function App() {
   /* Avent : s'ouvre seul une fois par lancement, données chargées et aucun autre écran d'accueil devant */
   const noel = Apex.aventJour(auj) > 0, [avent, setAvent] = useState(false), aventVu = useRef(false);
   const libre = noel && (sy.mode === 'ok' || sy.mode === 'local') && !needAuth && !auth && !wiz && !fetching && !bv;
-  useEffect(() => { if (libre && !aventVu.current) { aventVu.current = true; setAvent(true); } }, [libre]);
+  /* une seule ouverture automatique par jour ; le bouton cadeau du haut le rouvre à la demande */
+  useEffect(() => {
+    if (!libre || aventVu.current) return; aventVu.current = true;
+    let deja = false; try { deja = localStorage.getItem('apexhq:aventauto') === auj; localStorage.setItem('apexhq:aventauto', auj); } catch (e) { /* stockage refusé : ouverture à chaque lancement */ }
+    if (!deja) setAvent(true);
+  }, [libre]);
   const View = tab === 'repas' ? Repas : tab === 'training' ? Training : tab === 'analytics' ? Analytics : tab === 'coach' ? Coach : Dashboard;
   return html`<div>
     <header className="top"><div className=${cx('wrap top-in', (proReel || dev || ser > 0 || noel) && 'has-pro')}>
@@ -9113,7 +9137,7 @@ function App() {
         <${Seg} label="Statut du jour" value=${statut} onChange=${setStatut} options=${[['repos', 'Repos'], ['salle', 'Salle']]} />
       </div>`}
     </div></header>
-    <main className="wrap"><${RappelBanner} go=${go} /><${AbimeBanner} /><${AvisDemande} /><${InstallBanner} /><${IABanner} /><${Boundary} key=${tab}><${View} date=${tab === 'coach' ? today : date} setDate=${setDate} go=${go} /><//></main>
+    <main className="wrap"><${RappelBanner} go=${go} /><${AbimeBanner} /><${AvisDemande} />${!(cfg.q && cfg.q.rapide && !cfg.affinerNon) && html`<${InstallBanner} /><${IABanner} />`}<${Boundary} key=${tab}><${View} date=${tab === 'coach' ? today : date} setDate=${setDate} go=${go} /><//></main>
     <div className="dock"><${SessionPill} tab=${tab} go=${go} /><${Chrono} /></div>
     <nav className="tabs" aria-label="Sections" style=${{ gridTemplateColumns: 'repeat(' + tabs.length + ', 1fr)' }}>${tabs.map(t => html`<button key=${t[0]} type="button" aria-current=${nav === t[0] ? 'page' : undefined} onClick=${() => go(t[0])}><${Icon} n=${t[2]} s=${22} />${t[1]}</button>`)}</nav>
     ${open && html`<${SettingsSheet} sec0=${typeof open === 'string' ? open : null} onClose=${() => setOpen(false)} />`}
