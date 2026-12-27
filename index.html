@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ektUYD4qYao+xyvLhexI1jg8THR9yrTdhVZeR3tPjXc=' 'sha256-21c9w9tYd+HzBMnVeu8jBQTBkHz1iw+uQg8ppYH5cVY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://api.anthropic.com https://world.openfoodfacts.org https://search.openfoodfacts.org https://fonts.googleapis.com https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-uF3SCzYZ6X+gbaJYcgU6K3Pycv6iHNf81U2Tzlo0BKI=' 'sha256-21c9w9tYd+HzBMnVeu8jBQTBkHz1iw+uQg8ppYH5cVY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://script.google.com https://script.googleusercontent.com https://generativelanguage.googleapis.com https://api.anthropic.com https://world.openfoodfacts.org https://search.openfoodfacts.org https://fonts.googleapis.com https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Macrolya</title>
@@ -1481,41 +1481,6 @@ body[data-theme="rose"] { --acc: #e11d74; --acc-hi: #f9a8d4; --acc-ink: #1a0310;
 .rad-c{font-size:11.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.rad-b i{transition:none}}
 
-/* Calendrier de l'Avent */
-.avent-g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-.avent-c{display:grid;place-items:center;gap:2px;min-height:52px;padding:4px 0;border-radius:12px;border:1px solid rgba(201,164,92,.5);background:#14503a;color:#fff;cursor:pointer;font:inherit}
-.avent-c b{font-size:14px}.avent-c span{font-size:15px;line-height:1}
-.avent-c.auj{background:#a51d2d}.avent-c.ouv{background:transparent;color:inherit}
-.avent-c.sel{outline:2px solid var(--acc);outline-offset:1px}
-.avent-c:disabled{background:rgba(127,127,127,.14);color:var(--ink-2);border-color:transparent;cursor:default}
-.avent-o{margin-top:12px;font-size:14px}.avent-o p{margin:6px 0}
-.avent-r{margin:8px 0}.avent-r small{display:block;color:var(--ink-2)}
-.avent-don{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;margin:8px 0;padding:14px;border-radius:14px;background:linear-gradient(135deg,#a51d2d,#7a1420);color:#fff}
-.avent-don i{font-style:normal;font-size:44px;line-height:1;animation:avent-pop .6s cubic-bezier(.2,1.6,.4,1) both}
-.avent-don span{display:grid}.avent-don b{font-size:18px}.avent-don small{color:#ffd166;font-size:12px}
-.avent-don em{position:absolute;top:-18px;font-style:normal;font-size:12px;pointer-events:none;animation:avent-neige 1.8s ease-in both}
-@keyframes avent-pop{from{transform:scale(0) rotate(-40deg)}to{transform:none}}
-@keyframes avent-neige{from{transform:none;opacity:1}to{transform:translateY(100px);opacity:0}}
-.avent-r h4{margin:8px 0 6px;font-size:16px}.avent-r ul{list-style:disc;margin:8px 0;padding-left:18px}
-.avent-m{display:flex;flex-wrap:wrap;gap:6px}.avent-m span{padding:3px 10px;border-radius:99px;background:rgba(255,209,102,.18);border:1px solid rgba(255,209,102,.45);font-size:12px}
-@media (prefers-reduced-motion:reduce){.avent-don i,.avent-don em{animation:none}.avent-don em{display:none}}
-.avent-g{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.avent-g .avent-c{aspect-ratio:auto;height:84px;border-radius:18px;align-content:center;gap:1px}
-.avent-c.fin{grid-column:span 3}
-.avent-g .avent-c b{position:absolute;top:5px;left:9px;font-size:13px;z-index:1}.avent-c span{font-size:30px}.avent-c small{position:relative;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.6)}
-.avent-c:not(.ouv):not(:disabled)::after{content:"🎀";position:absolute;top:-2px;right:4px;font-size:20px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
-.avent-c.ouv,.avent-c.ouv:nth-child(even){box-shadow:inset 0 0 0 2px #ffd166,inset 0 10px 22px rgba(255,255,255,.22),0 6px 16px -8px rgba(0,0,0,.8)}
-.avent-c.ouv::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.35) 50%,transparent 62%);transform:translateX(-120%);animation:avent-reflet 4.5s ease-in-out infinite}
-@keyframes avent-reflet{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
-.avent-c.ouv.k-r{background:linear-gradient(150deg,#ffb347,#c2410c)}.avent-c.ouv.k-d{background:linear-gradient(150deg,#34d399,#047857)}.avent-c.ouv.k-q{background:linear-gradient(150deg,#a78bfa,#5b21b6)}
-.avent-c.ouv.k-a{background:linear-gradient(150deg,#38bdf8,#1e40af)}.avent-c.ouv.k-t{background:linear-gradient(150deg,#f472b6,#9d174d)}.avent-c.ouv.k-f{background:linear-gradient(150deg,#ffe39a,#b7791f)}
-.avent-rec li.ok{background:linear-gradient(160deg,rgba(255,209,102,.34),rgba(255,120,80,.14));box-shadow:0 0 22px rgba(255,209,102,.35)}
-.avent-rec li i{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:rgba(0,0,0,.28)}
-.avent-rec li.ok i{background:radial-gradient(circle at 30% 25%,#fff3c4,#e8930c);box-shadow:0 0 0 3px rgba(255,209,102,.4)}
-@media (prefers-reduced-motion:reduce){.avent-c.ouv::before{animation:none}}
-.avent-q{display:flex;flex-wrap:wrap;gap:8px}.avent-q .btn:disabled{opacity:.75}.avent-q .btn.ok{opacity:1;border-color:#22c55e}.avent-q .btn.ko{opacity:1;border-color:#ef4444}
-
-.cadeau{width:34px;height:34px;flex:none;display:grid;place-items:center;padding:0;border-radius:99px;border:1px solid rgba(201,164,92,.6);background:rgba(165,29,45,.35);font-size:17px;line-height:1;cursor:pointer}
 
 /* Thème de Noël (case 1 de l'Avent) : rouge et vert, guirlande et neige */
 body[data-theme="noel"] { --acc: #e5484d; --acc-hi: #ff9a9a; --acc-ink: #1c0304; --acc-glow: rgba(46, 160, 100, .32); background: radial-gradient(120% 55% at 50% -5%, rgba(31, 122, 80, .38), transparent 65%), var(--bg); }
@@ -1542,49 +1507,6 @@ body[data-theme="royal"] { --acc: #c99b2e; --acc-hi: #ffd166; --acc-ink: #1a1202
 body[data-theme="galaxie"] { --acc: #a21caf; --acc-hi: #f0abfc; --acc-ink: #1b0220; --acc-glow: rgba(232, 121, 249, .28); background: radial-gradient(80% 45% at 15% 0%, rgba(124, 58, 237, .42), transparent 65%), radial-gradient(70% 40% at 90% 20%, rgba(219, 39, 119, .3), transparent 65%), radial-gradient(1px 1px at 20% 30%, #fff 50%, transparent 51%) 0 0 / 130px 150px, radial-gradient(1px 1px at 70% 80%, #cbd5ff 50%, transparent 51%) 0 0 / 190px 210px, #0a0614; }
 body[data-theme="noel"] main { margin-top: 18px; } /* place pour la guirlande */
 
-/* Écran de l'Avent : nuit étoilée, cases façon paquets cadeaux */
-.sheet:has(.avent-hero){background:radial-gradient(130% 55% at 50% 0%,#17503a 0%,#0e2219 45%,#101014 100%)}
-.avent-hero{position:relative;display:grid;justify-items:center;gap:6px;text-align:center;color:#fff;padding:14px 12px;margin-bottom:14px;border-radius:20px;border:1px solid rgba(255,209,102,.45);
-  background:radial-gradient(1.5px 1.5px at 12% 22%,#fff 50%,transparent 52%),radial-gradient(2px 2px at 84% 16%,#fff 50%,transparent 52%),radial-gradient(1.5px 1.5px at 70% 62%,#fff 50%,transparent 52%),radial-gradient(1.5px 1.5px at 22% 74%,#fff 50%,transparent 52%),linear-gradient(160deg,#a51d2d,#5a0f1c)}
-.avent-sapin{font-size:40px;line-height:1;animation:avent-flotte 3s ease-in-out infinite}
-.avent-hero b{font-size:22px;letter-spacing:.2px}.avent-hero small{font-size:12.5px;color:#ffe9e9}
-.avent-bar{position:relative;width:100%;height:12px;margin:4px 0;border-radius:99px;background:rgba(0,0,0,.35)}
-.avent-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffd166,#fff3c4);transition:width .6s}
-.avent-bar span{position:absolute;right:-4px;top:-7px;font-size:21px;line-height:1}
-.avent-cta{min-height:46px;width:100%;margin-top:6px;border:0;border-radius:99px;background:linear-gradient(90deg,#ffd166,#ffb347);color:#3a1d00;font:inherit;font-weight:800;cursor:pointer;animation:avent-bat 1.8s ease-in-out infinite}
-.avent-g{gap:8px}
-.avent-c{position:relative;overflow:hidden;aspect-ratio:1;min-height:52px;border-radius:14px;border:0;background:linear-gradient(160deg,#1f7a50,#12503a);box-shadow:inset 0 -3px 0 rgba(0,0,0,.28);color:#fff;transition:transform .15s}
-.avent-c:nth-child(even){background:linear-gradient(160deg,#c22b3d,#8d1626)}
-.avent-c:not(:disabled):active{transform:scale(.93)}
-.avent-c:not(.ouv)::before{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 3px);width:6px;background:linear-gradient(#ffe39a,#d9a935);opacity:.55}
-.avent-c b,.avent-c span{position:relative;text-shadow:0 1px 3px rgba(0,0,0,.6)}.avent-c b{font-size:17px;font-weight:800}
-.avent-c.auj{background:linear-gradient(160deg,#ffd166,#e8930c);color:#2c1600;animation:avent-bat 1.8s ease-in-out infinite;box-shadow:0 0 18px rgba(255,209,102,.75)}.avent-c.auj b{text-shadow:none}
-.avent-c.ouv,.avent-c.ouv:nth-child(even){color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,209,102,.65)}
-.avent-c:disabled,.avent-c:disabled:nth-child(even){background:rgba(255,255,255,.07);color:rgba(255,255,255,.72);box-shadow:none}.avent-c:disabled::before{opacity:.14}
-.avent-o{padding:4px 14px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,209,102,.45);animation:avent-ouvre .35s ease-out}
-.avent-t{margin:18px 0 8px;font-size:15px}
-.avent-rec{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.avent-rec li{display:grid;justify-items:center;align-content:start;gap:6px;padding:12px 6px;text-align:center;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
-.avent-rec li.ok{border-color:#ffd166;box-shadow:0 0 16px rgba(255,209,102,.28)}
-.avent-rec i{font-style:normal;font-size:30px;line-height:1}.avent-rec b{font-size:12.5px;line-height:1.25}.avent-rec small{font-size:11px;color:var(--ink-2);line-height:1.35}
-@keyframes avent-bat{50%{transform:scale(1.045)}}
-@keyframes avent-flotte{50%{transform:translateY(-5px)}}
-@keyframes avent-ouvre{from{opacity:0;transform:translateY(10px) scale(.96)}}
-@media (prefers-reduced-motion:reduce){.avent-sapin,.avent-cta,.avent-c.auj,.avent-o{animation:none}}
-.sheet:has(.avent-hero) .sheet-h{background:#164733;color:#fff;border-radius:14px}
-/* Cases de l’Avent en paquets cadeaux : papier à pois, quatre couleurs en alternance, couvercle et reflet. */
-.avent-g .avent-c:not(.ouv){--p1:#e0344a;--p2:#8e1228}
-.avent-g .avent-c:not(.ouv):nth-child(4n+2){--p1:#1fa36a;--p2:#0b5537}
-.avent-g .avent-c:not(.ouv):nth-child(4n+3){--p1:#3d7bea;--p2:#1b3a94}
-.avent-g .avent-c:not(.ouv):nth-child(4n){--p1:#9a5cf0;--p2:#4c1d95}
-.avent-g .avent-c:not(.ouv),.avent-g .avent-c:not(.ouv):disabled{background:radial-gradient(rgba(255,255,255,.22) 1.6px,transparent 2.2px) 0 0/14px 14px,linear-gradient(180deg,rgba(255,255,255,.22) 0 16%,rgba(0,0,0,.22) 16% 19%,transparent 19%),linear-gradient(160deg,var(--p1),var(--p2));color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,209,102,.55),inset 0 -5px 10px rgba(0,0,0,.25),0 8px 16px -10px #000}
-.avent-g .avent-c:not(.ouv)::before{display:none}
-.avent-g .avent-c:not(.ouv) span{font-size:38px;filter:drop-shadow(0 4px 5px rgba(0,0,0,.45));text-shadow:none}
-.avent-g .avent-c:disabled{filter:saturate(.8) brightness(.78)}
-.avent-g .avent-c.auj{--p1:#ffd166;--p2:#e8930c}
-.avent-g .avent-c.auj span{animation:avent-flotte 1.6s ease-in-out infinite}
-.avent-rec li:not(.ok) i{filter:grayscale(.45);opacity:.85}
-@media (prefers-reduced-motion:reduce){.avent-g .avent-c.auj span{animation:none}}
 
 /* Prénom ou titre très long : il passe à la ligne au lieu d'élargir l'écran */
 .card-h>div{min-width:0;overflow-wrap:anywhere}
@@ -1610,7 +1532,7 @@ body[data-theme="noel"] main { margin-top: 18px; } /* place pour la guirlande */
 </style>
 </head><body>
 <div id="app" class="app"><p style="padding:48px 16px;color:#85847e;font-family:system-ui,sans-serif">Chargement de Macrolya…</p></div>
-<script>window.APEX_STANDALONE = true; window.APEX_VERSION = '20261225182123'; window.APEX_URL = "https://blueskyte.github.io/apexhq/"; window.APEX_RELAY = "https://script.google.com/macros/s/AKfycbxO8jSVN56K2yio_DV3wzEUJuUFTh3Xd0xmj77j6CejCK5R26ftBlWnprUg3Xsv_PF-/exec";  window.APEX_FB = {"apiKey":"AIzaSyAAM7fLuA42_fmWuwLzI_O6c6oFC8wME-M","projectId":"macrovamacrova"}; window.APEX_QR = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 31 31\" shape-rendering=\"crispEdges\"><path fill=\"#ffffff\" d=\"M0 0h31v31H0z\"/><path stroke=\"#000000\" d=\"M1 1.5h7m1 0h2m1 0h2m2 0h2m2 0h2m1 0h7M1 2.5h1m5 0h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h2m1 0h1m1 0h1m5 0h1M1 3.5h1m1 0h3m1 0h1m2 0h2m1 0h4m2 0h2m2 0h1m1 0h3m1 0h1M1 4.5h1m1 0h3m1 0h1m1 0h1m1 0h3m4 0h1m1 0h1m2 0h1m1 0h3m1 0h1M1 5.5h1m1 0h3m1 0h1m3 0h1m1 0h2m3 0h1m1 0h1m2 0h1m1 0h3m1 0h1M1 6.5h1m5 0h1m2 0h3m2 0h1m2 0h1m1 0h1m2 0h1m5 0h1M1 7.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 8.5h1m2 0h7M1 9.5h1m1 0h2m1 0h3m1 0h2m1 0h6m1 0h2m1 0h1m2 0h1m1 0h2M3 10.5h2m1 0h1m1 0h2m8 0h4m1 0h3m3 0h1M2 11.5h2m1 0h1m1 0h4m1 0h1m2 0h1m1 0h1m1 0h1m7 0h2M1 12.5h1m1 0h2m3 0h1m1 0h6m1 0h1m2 0h1m1 0h1m1 0h1m4 0h1M2 13.5h3m2 0h1m2 0h2m4 0h3m1 0h1m5 0h2M1 14.5h1m2 0h1m1 0h1m2 0h3m1 0h2m1 0h2m2 0h1m2 0h1m3 0h3M2 15.5h3m2 0h1m2 0h3m2 0h1m1 0h1m2 0h2m2 0h1m2 0h3M1 16.5h1m1 0h3m2 0h3m3 0h1m1 0h1m3 0h2m1 0h3m2 0h1M1 17.5h1m4 0h4m1 0h2m3 0h1m2 0h1m1 0h2m2 0h2m1 0h1M6 18.5h1m2 0h1m2 0h3m1 0h1m1 0h1m2 0h2m1 0h1m1 0h3M1 19.5h1m2 0h4m2 0h1m1 0h2m2 0h1m1 0h1m3 0h2m1 0h1m1 0h1M3 20.5h2m3 0h1m2 0h1m1 0h1m4 0h3m1 0h1m2 0h1m1 0h1M2 21.5h3m1 0h2m1 0h2m1 0h3m1 0h1m1 0h1m2 0h7M9 22.5h2m3 0h2m1 0h3m1 0h1m3 0h5M1 23.5h7m1 0h1m2 0h3m2 0h1m1 0h3m1 0h1m1 0h2m1 0h1M1 24.5h1m5 0h1m1 0h1m9 0h3m3 0h2m1 0h1M1 25.5h1m1 0h3m1 0h1m2 0h4m1 0h2m1 0h1m2 0h5m1 0h2M1 26.5h1m1 0h3m1 0h1m1 0h1m5 0h4m1 0h3m1 0h3m2 0h1M1 27.5h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m2 0h1m4 0h1m1 0h1m2 0h1m1 0h1M1 28.5h1m5 0h1m2 0h1m1 0h1m1 0h1m1 0h1m4 0h1m4 0h1m1 0h1M1 29.5h7m1 0h1m2 0h1m1 0h1m2 0h1m1 0h3m2 0h1m3 0h1\"/></svg>";
+<script>window.APEX_STANDALONE = true; window.APEX_VERSION = '20261227025846'; window.APEX_URL = "https://blueskyte.github.io/apexhq/"; window.APEX_RELAY = "https://script.google.com/macros/s/AKfycbxO8jSVN56K2yio_DV3wzEUJuUFTh3Xd0xmj77j6CejCK5R26ftBlWnprUg3Xsv_PF-/exec";  window.APEX_FB = {"apiKey":"AIzaSyAAM7fLuA42_fmWuwLzI_O6c6oFC8wME-M","projectId":"macrovamacrova"}; window.APEX_QR = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 31 31\" shape-rendering=\"crispEdges\"><path fill=\"#ffffff\" d=\"M0 0h31v31H0z\"/><path stroke=\"#000000\" d=\"M1 1.5h7m1 0h2m1 0h2m2 0h2m2 0h2m1 0h7M1 2.5h1m5 0h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h2m1 0h1m1 0h1m5 0h1M1 3.5h1m1 0h3m1 0h1m2 0h2m1 0h4m2 0h2m2 0h1m1 0h3m1 0h1M1 4.5h1m1 0h3m1 0h1m1 0h1m1 0h3m4 0h1m1 0h1m2 0h1m1 0h3m1 0h1M1 5.5h1m1 0h3m1 0h1m3 0h1m1 0h2m3 0h1m1 0h1m2 0h1m1 0h3m1 0h1M1 6.5h1m5 0h1m2 0h3m2 0h1m2 0h1m1 0h1m2 0h1m5 0h1M1 7.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 8.5h1m2 0h7M1 9.5h1m1 0h2m1 0h3m1 0h2m1 0h6m1 0h2m1 0h1m2 0h1m1 0h2M3 10.5h2m1 0h1m1 0h2m8 0h4m1 0h3m3 0h1M2 11.5h2m1 0h1m1 0h4m1 0h1m2 0h1m1 0h1m1 0h1m7 0h2M1 12.5h1m1 0h2m3 0h1m1 0h6m1 0h1m2 0h1m1 0h1m1 0h1m4 0h1M2 13.5h3m2 0h1m2 0h2m4 0h3m1 0h1m5 0h2M1 14.5h1m2 0h1m1 0h1m2 0h3m1 0h2m1 0h2m2 0h1m2 0h1m3 0h3M2 15.5h3m2 0h1m2 0h3m2 0h1m1 0h1m2 0h2m2 0h1m2 0h3M1 16.5h1m1 0h3m2 0h3m3 0h1m1 0h1m3 0h2m1 0h3m2 0h1M1 17.5h1m4 0h4m1 0h2m3 0h1m2 0h1m1 0h2m2 0h2m1 0h1M6 18.5h1m2 0h1m2 0h3m1 0h1m1 0h1m2 0h2m1 0h1m1 0h3M1 19.5h1m2 0h4m2 0h1m1 0h2m2 0h1m1 0h1m3 0h2m1 0h1m1 0h1M3 20.5h2m3 0h1m2 0h1m1 0h1m4 0h3m1 0h1m2 0h1m1 0h1M2 21.5h3m1 0h2m1 0h2m1 0h3m1 0h1m1 0h1m2 0h7M9 22.5h2m3 0h2m1 0h3m1 0h1m3 0h5M1 23.5h7m1 0h1m2 0h3m2 0h1m1 0h3m1 0h1m1 0h2m1 0h1M1 24.5h1m5 0h1m1 0h1m9 0h3m3 0h2m1 0h1M1 25.5h1m1 0h3m1 0h1m2 0h4m1 0h2m1 0h1m2 0h5m1 0h2M1 26.5h1m1 0h3m1 0h1m1 0h1m5 0h4m1 0h3m1 0h3m2 0h1M1 27.5h1m1 0h3m1 0h1m1 0h1m2 0h1m1 0h1m2 0h1m4 0h1m1 0h1m2 0h1m1 0h1M1 28.5h1m5 0h1m2 0h1m1 0h1m1 0h1m1 0h1m4 0h1m4 0h1m1 0h1M1 29.5h7m1 0h1m2 0h1m1 0h1m2 0h1m1 0h3m2 0h1m3 0h1\"/></svg>";
 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__bip = e; window.dispatchEvent(new Event('apex-bip')); });
 window.addEventListener('appinstalled', function () { window.__bip = null; });</script>
 <script src="vendor/react.min.js"></script><script src="vendor/react-dom.min.js"></script><script src="vendor/htm.js"></script>
